@@ -21,5 +21,7 @@ Pod::Spec.new do |s|
   s.pod_target_xcconfig    = { "CLANG_CXX_LANGUAGE_STANDARD" => rct_cxx_language_standard(),
                                "DEFINES_MODULE" => "YES" }
 
+  s.dependency "React-hostplatform-apple-headers"
+
   resolve_use_frameworks(s, header_mappings_dir: "hostplatform", module_name: "React_hostplatform")
 end

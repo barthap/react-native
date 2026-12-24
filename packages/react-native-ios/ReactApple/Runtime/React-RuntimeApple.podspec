@@ -5,7 +5,7 @@
 
 require "json"
 
-package = JSON.parse(File.read(File.join(__dir__, "../../../../..", "package.json")))
+package = JSON.parse(File.read(File.join(__dir__, "..", "..", "package.json")))
 version = package['version']
 
 source = { :git => 'https://github.com/facebook/react-native.git' }
@@ -19,8 +19,8 @@ end
 header_search_paths = [
   "$(PODS_ROOT)/Headers/Private/React-Core",
   "$(PODS_ROOT)/Headers/Private/Yoga",
-  "$(PODS_TARGET_SRCROOT)/../../../..",
-  "$(PODS_TARGET_SRCROOT)/../../../../..",
+  ReactNativeHostPlatform.react_common_search_path(__dir__),
+  ReactNativeHostPlatform.react_common_search_path(__dir__, ".."),
 ]
 
 Pod::Spec.new do |s|

@@ -22,18 +22,45 @@ class HostPlatformTest < Test::Unit::TestCase
     def test_iosGraphics_usesTheIosFolder
         ReactNativeHostPlatform.use!('ios')
 
-        assert_equal(["react/renderer/graphics/platform/ios"], ReactNativeHostPlatform.include_dirs("react/renderer/graphics"))
-        assert_equal(["platform/ios"], ReactNativeHostPlatform.local_include_dirs("react/renderer/graphics"))
-        assert_equal(["platform/ios/**/*.{m,mm,cpp,h}"], ReactNativeHostPlatform.local_sources("react/renderer/graphics"))
+        assert_equal([], ReactNativeHostPlatform.include_dirs("react/renderer/graphics"))
+        assert_true(File.exist?(File.join(ReactNativeHostPlatform.base_dir, "hostplatform/react/renderer/graphics/HostPlatformColor.h")))
     end
 
-    def test_iosScrollView_keepsPortableBeforeIos
+    def test_iosScrollView_usesThePortableProps
         ReactNativeHostPlatform.use!('ios')
 
-        assert_equal([
-            "react/renderer/components/scrollview/platform/cxx",
-            "react/renderer/components/scrollview/platform/ios",
-        ], ReactNativeHostPlatform.include_dirs("react/renderer/components/scrollview"))
+        assert_equal(["react/renderer/components/scrollview/platform/cxx"], ReactNativeHostPlatform.include_dirs("react/renderer/components/scrollview"))
+        assert_equal(["platform/cxx"], ReactNativeHostPlatform.local_include_dirs("react/renderer/components/scrollview"))
+    end
+
+    # iOS and macOS compile the same Apple code.
+    def test_macosBase_isTheAppleFolderOfTheIosPackage
+        ReactNativeHostPlatform.use!('ios')
+        ios_base = ReactNativeHostPlatform.base_dir
+        ReactNativeHostPlatform.use!(File.expand_path("../../../../react-native-macos/package.json", __dir__))
+
+        assert_equal(ios_base, ReactNativeHostPlatform.base_dir)
+    end
+
+    def test_whenThePlatformHasNoBase_baseDirIsNil
+        with_platform_package("custom", "custom") do |_, platform|
+            ReactNativeHostPlatform.use!(File.join(platform, "package.json"))
+
+            assert_nil(ReactNativeHostPlatform.base_dir)
+        end
+    end
+
+    def test_whenTheBaseDoesNotExist_raisesWithItsName
+        assert_manifest_error(/\.\/NoSuchBase/, {}, base: "./NoSuchBase")
+        assert_manifest_error(/no-such-package/, {}, base: "no-such-package/Base")
+    end
+
+    # A pod cannot use a path outside its folder in `source_files`, but it can in a search path.
+    def test_reactCommonSearchPath_isRelativeToThePod
+        pod = File.join(ReactNativeHostPlatform::REACT_COMMON, "..", "..", "react-native-ios", "ReactApple", "Runtime")
+
+        assert_equal("\"$(PODS_TARGET_SRCROOT)/../../../react-native/ReactCommon/react/renderer\"",
+            ReactNativeHostPlatform.react_common_search_path(pod, "react/renderer"))
     end
 
     def test_sourcesAndHeaders_areRelativeToReactCommon
@@ -47,8 +74,8 @@ class HostPlatformTest < Test::Unit::TestCase
     def test_searchPaths_areQuotedPodTargetPaths
         ReactNativeHostPlatform.use!('ios')
 
-        assert_equal(["\"$(PODS_TARGET_SRCROOT)/react/utils/platform/ios\""], ReactNativeHostPlatform.search_paths("react/utils"))
-        assert_equal(["\"$(PODS_TARGET_SRCROOT)/platform/ios\""], ReactNativeHostPlatform.local_search_paths("react/utils"))
+        assert_equal(["\"$(PODS_TARGET_SRCROOT)/react/renderer/components/view/platform/cxx\""], ReactNativeHostPlatform.search_paths("react/renderer/components/view"))
+        assert_equal(["\"$(PODS_TARGET_SRCROOT)/platform/cxx\""], ReactNativeHostPlatform.local_search_paths("react/renderer/components/view"))
     end
 
     def test_selected_tellsIfAPlatformIsSet
@@ -99,7 +126,7 @@ class HostPlatformTest < Test::Unit::TestCase
     end
 
     def test_whenSourcesMatchNoFile_raisesWithTheGlob
-        assert_manifest_error(/platform\/ios\/\*\.swift/, {"react/utils" => {"sources" => ["platform/ios/*.swift"]}})
+        assert_manifest_error(/platform\/cxx\/\*\.swift/, {"react/utils" => {"sources" => ["platform/cxx/*.swift"]}})
     end
 
     # CocoaPods ignores files outside the folder of a pod and does not report it.
@@ -151,7 +178,7 @@ class HostPlatformTest < Test::Unit::TestCase
         ReactNativeHostPlatform.check_target!(:osx)
 
         assert_equal("react-native-macos", File.basename(ReactNativeHostPlatform.package_dir))
-        assert_equal(["React-hostplatform", "React-hostplatform-macos"], ReactNativeHostPlatform.pods)
+        assert_equal(["React-hostplatform", "React-hostplatform-apple", "React-hostplatform-apple-headers", "React-hostplatform-macos"], ReactNativeHostPlatform.pods.keys.sort)
         # The published frameworks of React Native do not work on macOS, so both must be built from source.
         assert_equal("0", ENV["RCT_USE_RN_DEP"])
         assert_equal("0", ENV["RCT_USE_PREBUILT_RNCORE"])
@@ -163,7 +190,8 @@ class HostPlatformTest < Test::Unit::TestCase
         ReactNativeHostPlatform.use!('ios')
 
         assert_equal("react-native-ios", File.basename(ReactNativeHostPlatform.package_dir))
-        assert_equal(["React-hostplatform"], ReactNativeHostPlatform.pods)
+        assert_equal(["React-hostplatform", "React-hostplatform-apple", "React-hostplatform-apple-headers"], ReactNativeHostPlatform.pods.keys.sort)
+        assert_equal(ReactNativeHostPlatform.base_dir, ReactNativeHostPlatform.pods["React-hostplatform-apple"])
     end
 
     # A platform compiles its own sources in a second pod, which can depend on
@@ -173,7 +201,7 @@ class HostPlatformTest < Test::Unit::TestCase
             FileUtils.touch(["React-hostplatform", "React-custom-sources"].map { |pod| File.join(platform, "#{pod}.podspec") })
             ReactNativeHostPlatform.use!(File.join(platform, "package.json"))
 
-            assert_equal(["React-custom-sources", "React-hostplatform"], ReactNativeHostPlatform.pods)
+            assert_equal({"React-custom-sources" => platform, "React-hostplatform" => platform}, ReactNativeHostPlatform.pods)
         end
     end
 
@@ -186,21 +214,21 @@ class HostPlatformTest < Test::Unit::TestCase
         end
     end
 
-    def with_platform_package(folder, name, libraries = {})
+    def with_platform_package(folder, name, libraries = {}, base: nil)
         Dir.mktmpdir do |tmp|
             root = File.realpath(tmp)
             platform = File.join(root, folder)
             FileUtils.mkdir_p([File.join(platform, "hostplatform"), File.join(root, "ios")])
             File.write(File.join(platform, "package.json"), JSON.generate({
                 "name" => "@rn-agnostic/#{name}",
-                "reactNative" => {"platform" => {"name" => name, "hostPlatform" => "./hostplatform", "libraries" => libraries}},
+                "reactNative" => {"platform" => {"name" => name, "hostPlatform" => "./hostplatform", "base" => base, "libraries" => libraries}.compact},
             }))
             yield root, platform
         end
     end
 
-    def assert_manifest_error(pattern, libraries)
-        with_platform_package("custom", "custom", libraries) do |_, platform|
+    def assert_manifest_error(pattern, libraries, base: nil)
+        with_platform_package("custom", "custom", libraries, base: base) do |_, platform|
             error = assert_raises(RuntimeError) { ReactNativeHostPlatform.use!(File.join(platform, "package.json")) }
             assert_match(pattern, error.message)
         end

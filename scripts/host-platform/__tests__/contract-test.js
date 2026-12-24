@@ -23,6 +23,9 @@ const os = require('os');
 const path = require('path');
 
 const ROOT = path.resolve(__dirname, '../../..');
+const REACT_APPLE = path.join(ROOT, 'packages/react-native-ios/ReactApple');
+const APPLE_HEADERS = path.join(REACT_APPLE, 'hostplatform');
+const APPLE_IMAGE_MANAGER = path.join(REACT_APPLE, 'ImageManager');
 
 // The libraries that have a `React/` folder with an umbrella header.
 const UMBRELLA_LIBRARIES = findUmbrellaLibraries(REACT_COMMON);
@@ -104,12 +107,13 @@ function includeDirs(manifest, {without = []} = {}) {
       `Run "yarn fantom" once to get the third-party headers: ${missing.join(', ')}`,
     );
   }
-  const {hostPlatform, libraries} = JSON.parse(
+  const {hostPlatform, libraries, base} = JSON.parse(
     fs.readFileSync(manifest, 'utf8'),
   ).reactNative.platform;
   return [
     dir,
     path.resolve(path.dirname(manifest), hostPlatform),
+    ...(base == null ? [] : [APPLE_HEADERS, APPLE_IMAGE_MANAGER]),
     REACT_COMMON,
     ...['callinvoker', 'jsi', 'runtimeexecutor', 'yoga'].map(library =>
       path.join(REACT_COMMON, library),

@@ -215,8 +215,9 @@ def use_react_native! (
   rncore_pod 'React-Core/RCTWebSocket', :path => "#{prefix}/"
   pod 'React-cxxreact', :path => "#{prefix}/ReactCommon/cxxreact"
   pod 'React-cxxstableapi', :path => "#{prefix}/ReactCommon/react/cxxstableapi"
-  host_platform_path = Pathname.new(ReactNativeHostPlatform.package_dir).relative_path_from(Pod::Config.instance.installation_root.realpath).to_s
-  ReactNativeHostPlatform.pods.each { |name| pod name, :path => host_platform_path }
+  podfile_path = lambda { |dir| Pathname.new(dir).relative_path_from(Pod::Config.instance.installation_root.realpath).to_s }
+  ReactNativeHostPlatform.pods.each { |name, dir| pod name, :path => podfile_path.call(dir) }
+  apple_path = podfile_path.call(ReactNativeHostPlatform.base_dir)
   pod 'React-debug', :path => "#{prefix}/ReactCommon/react/debug"
   pod 'React-utils', :path => "#{prefix}/ReactCommon/react/utils"
   pod 'React-featureflags', :path => "#{prefix}/ReactCommon/react/featureflags"
@@ -265,10 +266,10 @@ def use_react_native! (
   pod 'React-oscompat', :path => "#{prefix}/ReactCommon/oscompat"
   pod 'React-logger', :path => "#{prefix}/ReactCommon/logger"
   pod 'ReactCommon/turbomodule/core', :path => "#{prefix}/ReactCommon", :modular_headers => true
-  pod 'React-NativeModulesApple', :path => "#{prefix}/ReactCommon/react/nativemodule/core/platform/ios", :modular_headers => true
+  pod 'React-NativeModulesApple', :path => "#{apple_path}/NativeModule", :modular_headers => true
   rncore_pod 'Yoga', :path => "#{prefix}/ReactCommon/yoga", :modular_headers => true
-  setup_fabric!(:react_native_path => prefix)
-  setup_bridgeless!(:react_native_path => prefix, :use_hermes => hermes_enabled)
+  setup_fabric!(:react_native_path => prefix, :apple_path => apple_path)
+  setup_bridgeless!(:react_native_path => prefix, :apple_path => apple_path, :use_hermes => hermes_enabled)
 
   if ReactNativeDependenciesUtils.build_react_native_deps_from_source()
     pod 'DoubleConversion', :podspec => "#{prefix}/third-party-podspecs/DoubleConversion.podspec"

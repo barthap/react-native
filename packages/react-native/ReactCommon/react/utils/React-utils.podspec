@@ -57,10 +57,12 @@ Pod::Spec.new do |s|
 
   add_dependency(s, "React-debug")
 
-  s.subspec "platformios" do |ss|
-    ss.source_files        = podspec_sources(ReactNativeHostPlatform.local_sources("react/utils"), ReactNativeHostPlatform.local_headers("react/utils"))
-    ss.header_dir          = ""
-    ss.header_mappings_dir = ReactNativeHostPlatform.local_include_dirs("react/utils").first
+  unless ReactNativeHostPlatform.local_include_dirs("react/utils").empty?
+    s.subspec "platform" do |ss|
+      ss.source_files        = podspec_sources(ReactNativeHostPlatform.local_sources("react/utils"), ReactNativeHostPlatform.local_headers("react/utils"))
+      ss.header_dir          = ""
+      ss.header_mappings_dir = ReactNativeHostPlatform.local_include_dirs("react/utils").first
+    end
   end
 
   s.subspec "utilsUmbrella" do |ss|

@@ -7,11 +7,12 @@
 # It sets up the Fabric dependencies.
 #
 # @parameter react_native_path: relative path to react-native
-def setup_fabric!(react_native_path: "../node_modules/react-native")
+# @parameter apple_path: relative path to the ReactApple folder of the iOS package
+def setup_fabric!(react_native_path: "../node_modules/react-native", apple_path:)
     pod 'React-Fabric', :path => "#{react_native_path}/ReactCommon"
     pod 'React-FabricComponents', :path => "#{react_native_path}/ReactCommon"
     pod 'React-graphics', :path => "#{react_native_path}/ReactCommon/react/renderer/graphics"
     rncore_pod 'React-RCTFabric', :path => "#{react_native_path}/React", :modular_headers => true
-    pod 'React-ImageManager', :path => "#{react_native_path}/ReactCommon/react/renderer/imagemanager/platform/ios"
+    pod 'React-ImageManager', :path => "#{apple_path}/ImageManager"
     pod 'React-FabricImage', :path => "#{react_native_path}/ReactCommon"
 end

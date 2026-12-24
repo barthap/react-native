@@ -5,7 +5,7 @@
 
 require "json"
 
-package = JSON.parse(File.read(File.join(__dir__, "..", "..", "..", "..", "..", "..", "package.json")))
+package = JSON.parse(File.read(File.join(__dir__, "..", "..", "package.json")))
 version = package['version']
 
 source = { :git => 'https://github.com/facebook/react-native.git' }
@@ -19,12 +19,12 @@ end
 Pod::Spec.new do |s|
   source_files = "**/*.{m,mm,cpp,h}"
   header_search_paths = [
-    "\"$(PODS_TARGET_SRCROOT)/../../../\"",
+    ReactNativeHostPlatform.react_common_search_path(__dir__, "react/renderer"),
     "\"$(PODS_TARGET_SRCROOT)\"",
   ]
 
   if ENV['USE_FRAMEWORKS']
-    header_search_paths << "\"$(PODS_TARGET_SRCROOT)/../../../../..\"" # ReactCommon, for <react/cxxstableapi/...>
+    header_search_paths << ReactNativeHostPlatform.react_common_search_path(__dir__) # for <react/cxxstableapi/...>
   end
 
   s.name                   = "React-ImageManager"

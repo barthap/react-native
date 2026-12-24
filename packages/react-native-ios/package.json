@@ -8,6 +8,7 @@
     "platform": {
       "name": "ios",
       "hostPlatform": "./hostplatform",
+      "base": "./ReactApple",
       "libraries": {
         "react/nativemodule/samples": {
           "sources": [
@@ -17,22 +18,12 @@
             "platform/ios"
           ]
         },
-        "react/renderer/components/legacyviewmanagerinterop": {
-          "sources": [
-            "platform/ios/**/*.{m,mm,cpp,h}"
-          ],
-          "includeDirs": [
-            "platform/ios"
-          ]
-        },
         "react/renderer/components/scrollview": {
           "sources": [
-            "platform/cxx/**/*.{m,mm,cpp,h}",
-            "platform/ios/**/*.{m,mm,cpp,h}"
+            "platform/cxx/**/*.{m,mm,cpp,h}"
           ],
           "includeDirs": [
-            "platform/cxx",
-            "platform/ios"
+            "platform/cxx"
           ]
         },
         "react/renderer/components/text": {
@@ -43,57 +34,12 @@
             "platform/cxx"
           ]
         },
-        "react/renderer/components/textinput": {
-          "sources": [
-            "platform/ios/**/*.{m,mm,cpp,h}"
-          ],
-          "includeDirs": [
-            "platform/ios"
-          ]
-        },
         "react/renderer/components/view": {
           "sources": [
             "platform/cxx/**/*.{m,mm,cpp,h}"
           ],
           "includeDirs": [
             "platform/cxx"
-          ]
-        },
-        "react/renderer/graphics": {
-          "sources": [
-            "platform/ios/**/*.{m,mm,cpp,h}"
-          ],
-          "includeDirs": [
-            "platform/ios"
-          ]
-        },
-        "react/renderer/imagemanager": {
-          "includeDirs": [
-            "platform/ios"
-          ]
-        },
-        "react/renderer/textlayoutmanager": {
-          "sources": [
-            "platform/ios/**/*.{m,mm,cpp,h}"
-          ],
-          "includeDirs": [
-            "platform/ios"
-          ]
-        },
-        "react/utils": {
-          "sources": [
-            "platform/ios/**/*.{m,mm,cpp,h}"
-          ],
-          "includeDirs": [
-            "platform/ios"
-          ]
-        },
-        "runtimeexecutor": {
-          "sources": [
-            "platform/ios/**/*.{m,mm,cpp,h}"
-          ],
-          "includeDirs": [
-            "platform/ios"
           ]
         }
       }

@@ -27,7 +27,7 @@ class FabricTest < Test::Unit::TestCase
         prefix = "../.."
 
         # Act
-        setup_fabric!(:react_native_path => prefix)
+        setup_fabric!(:react_native_path => prefix, :apple_path => "../../../react-native-ios/ReactApple")
 
         # Assert
         check_installed_pods(prefix)
@@ -41,7 +41,7 @@ class FabricTest < Test::Unit::TestCase
         check_pod("React-FabricImage", :path => "#{prefix}/ReactCommon")
         check_pod("React-graphics", :path => "#{prefix}/ReactCommon/react/renderer/graphics")
         check_pod("React-RCTFabric", :path => "#{prefix}/React", :modular_headers => true)
-        check_pod("React-ImageManager", :path => "#{prefix}/ReactCommon/react/renderer/imagemanager/platform/ios")
+        check_pod("React-ImageManager", :path => "../../../react-native-ios/ReactApple/ImageManager")
     end
 
     def check_pod(name, path: nil, modular_headers: nil, podspec: nil)
