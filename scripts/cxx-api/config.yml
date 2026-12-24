@@ -55,6 +55,7 @@ platforms:
     inputs:
       - packages/react-native/ReactCommon
       - packages/react-native/ReactAndroid
+      - packages/react-native-android/hostplatform
     exclude_patterns:
       - '*/ReactAndroid/src/main/jni/react/featureflags/*'
       - '*/components/switch/iosswitch/*'

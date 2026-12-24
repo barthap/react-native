@@ -9,6 +9,8 @@ include_guard()
 # The platform is the package.json in RN_HOST_PLATFORM_MANIFEST. There is no
 # default platform. A library without an entry gets empty lists, except that
 # INCLUDE_DIRS always contains the folder with the platform's bindings.
+# A path that starts with "./" is relative to the platform package. Other paths
+# are relative to the library in ReactCommon.
 #
 # react_native_host_platform(react/renderer/graphics
 #   SOURCES platform_SRC INCLUDE_DIRS platform_DIR
@@ -55,7 +57,12 @@ function(react_native_host_platform library)
       foreach(index RANGE ${last})
         string(JSON value GET "${manifest}" reactNative platform libraries "${library}" ${field} ${index})
         if(NOT field STREQUAL "links")
-          set(value "${REACT_COMMON_DIR}/${library}/${value}")
+          if(value MATCHES "^\\./")
+            string(SUBSTRING "${value}" 2 -1 value)
+            set(value "${manifest_dir}/${value}")
+          else()
+            set(value "${REACT_COMMON_DIR}/${library}/${value}")
+          endif()
           file(GLOB matches "${value}")
           if(NOT matches)
             message(FATAL_ERROR "'${value}' in ${RN_HOST_PLATFORM_MANIFEST} matches no file or folder")

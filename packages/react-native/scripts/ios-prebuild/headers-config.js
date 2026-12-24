@@ -152,10 +152,7 @@ const PodspecExceptions /*: {[key: string]: PodSpecConfiguration} */ = {
             name: 'scrollview',
             headerPatterns: ['react/renderer/components/scrollview/**/*.h'],
             headerDir: 'react/renderer/components/scrollview',
-            excludePatterns: [
-              'react/renderer/components/scrollview/tests',
-              'react/renderer/components/scrollview/platform/android',
-            ],
+            excludePatterns: ['react/renderer/components/scrollview/tests'],
           },
 
           {
@@ -432,9 +429,6 @@ const PodspecExceptions /*: {[key: string]: PodSpecConfiguration} */ = {
           {
             name: 'textinput',
             headerPatterns: ['react/renderer/components/textinput/**/*.h'],
-            excludePatterns: [
-              'react/renderer/components/textinput/platform/android',
-            ],
             headerDir: 'react/renderer/components/textinput',
           },
 
@@ -485,7 +479,6 @@ const PodspecExceptions /*: {[key: string]: PodSpecConfiguration} */ = {
         ],
         excludePatterns: [
           'react/renderer/textlayoutmanager/tests',
-          'react/renderer/textlayoutmanager/platform/android',
           'react/renderer/textlayoutmanager/platform/cxx',
         ],
         headerDir: 'react/renderer/textlayoutmanager',

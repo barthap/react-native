@@ -21,10 +21,7 @@
         },
         "react/nativemodule/core": {
           "sources": [
-            "platform/android/ReactCommon/*.cpp"
-          ],
-          "includeDirs": [
-            "platform/android"
+            "./hostplatform/ReactCommon/*.cpp"
           ],
           "links": [
             "fbjni",
@@ -33,45 +30,38 @@
         },
         "react/renderer/components/modal": {
           "sources": [
-            "platform/android/*.cpp"
+            "./hostplatform/react/renderer/components/modal/*.cpp"
           ]
         },
         "react/renderer/components/scrollview": {
           "sources": [
-            "platform/android/react/renderer/components/scrollview/*.cpp"
-          ],
-          "includeDirs": [
-            "platform/android"
+            "./hostplatform/react/renderer/components/scrollview/*.cpp"
           ],
           "privateIncludeDirs": [
-            "platform/android/react/renderer/components/scrollview"
+            "./hostplatform/react/renderer/components/scrollview"
           ]
         },
         "react/renderer/components/text": {
           "sources": [
-            "platform/android/react/renderer/components/text/*.cpp"
-          ],
-          "includeDirs": [
-            "platform/android"
+            "./hostplatform/react/renderer/components/text/*.cpp"
           ],
           "privateIncludeDirs": [
-            "platform/android/react/renderer/components/text"
+            "./hostplatform/react/renderer/components/text"
+          ]
+        },
+        "react/renderer/components/textinput": {
+          "sources": [
+            "./hostplatform/react/renderer/components/androidtextinput/*.cpp"
           ]
         },
         "react/renderer/components/view": {
           "sources": [
-            "platform/android/react/renderer/components/view/*.cpp"
-          ],
-          "includeDirs": [
-            "platform/android"
+            "./hostplatform/react/renderer/components/view/*.cpp"
           ]
         },
         "react/renderer/graphics": {
           "sources": [
-            "platform/android/react/renderer/graphics/*.cpp"
-          ],
-          "includeDirs": [
-            "platform/android"
+            "./hostplatform/react/renderer/graphics/*.cpp"
           ],
           "links": [
             "fbjni"
@@ -79,10 +69,7 @@
         },
         "react/renderer/imagemanager": {
           "sources": [
-            "platform/android/react/renderer/imagemanager/*.cpp"
-          ],
-          "includeDirs": [
-            "platform/android"
+            "./hostplatform/react/renderer/imagemanager/*.cpp"
           ],
           "links": [
             "mapbufferjni",
@@ -91,10 +78,7 @@
         },
         "react/renderer/textlayoutmanager": {
           "sources": [
-            "platform/android/react/renderer/textlayoutmanager/*.cpp"
-          ],
-          "includeDirs": [
-            "platform/android"
+            "./hostplatform/react/renderer/textlayoutmanager/*.cpp"
           ],
           "links": [
             "fbjni",
@@ -116,10 +100,7 @@
         },
         "react/utils": {
           "sources": [
-            "platform/android/react/utils/*.cpp"
-          ],
-          "includeDirs": [
-            "platform/android"
+            "./hostplatform/react/utils/*.cpp"
           ]
         },
         "runtimeexecutor": {

@@ -64,16 +64,25 @@ endforeach()
 
 const GRAPHICS = 'react/renderer/graphics';
 
-test('android graphics uses the Android sources and links fbjni', () => {
+// A path that starts with "./" is in the platform package.
+test('android graphics uses the sources in the Android package and links fbjni', () => {
+  const hostplatform = path.join(
+    ROOT,
+    'packages/react-native-android/hostplatform',
+  );
   const result = select(GRAPHICS, MANIFESTS.android);
-  expect(result.sources).toEqual([
-    `${REACT_COMMON}/${GRAPHICS}/platform/android/${GRAPHICS}/*.cpp`,
-  ]);
-  expect(result.include_dirs).toEqual([
-    `${REACT_COMMON}/${GRAPHICS}/platform/android`,
-    path.join(ROOT, 'packages/react-native-android/hostplatform'),
-  ]);
+  expect(result.sources).toEqual([`${hostplatform}/${GRAPHICS}/*.cpp`]);
+  expect(result.include_dirs).toEqual([hostplatform]);
   expect(result.links).toEqual(['fbjni']);
+});
+
+// The samples are test modules of RNTester, not host platform code.
+test('ReactCommon contains no Android host platform code', () => {
+  const folders = fs
+    .readdirSync(REACT_COMMON, {recursive: true})
+    .filter(file => file.endsWith(path.join('platform', 'android')))
+    .filter(file => !file.includes('samples'));
+  expect(folders).toEqual([]);
 });
 
 test('fantom graphics uses the portable sources and links nothing', () => {
@@ -220,7 +229,10 @@ test('every path in every manifest exists', () => {
         ...(entry.sources ?? []).map(glob => glob.split('/*')[0]),
       ];
       for (const relative of dirs) {
-        if (!fs.existsSync(path.join(REACT_COMMON, library, relative))) {
+        const base = relative.startsWith('./')
+          ? path.dirname(manifest)
+          : path.join(REACT_COMMON, library);
+        if (!fs.existsSync(path.join(base, relative))) {
           missing.push(`${name}: ${library}/${relative}`);
         }
       }

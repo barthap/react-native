@@ -23,20 +23,20 @@ means the platform package, and `bindings` means the bindings header itself.
 
 | Point | Declaring header | The platform supplies | iOS | macOS | Android | Fantom |
 | --- | --- | --- | --- | --- | --- | --- |
-| `view.ViewProps` | `react/renderer/components/view/HostViewProps.h` | The props class of `View`. It derives from `BaseViewProps`. | `cxx` | package | `android` | `cxx` |
-| `view.ViewEventEmitter` | `react/renderer/components/view/HostViewEventEmitter.h` | The event emitter of `View`. It derives from `BaseViewEventEmitter`. | `cxx` | package | `android` | `cxx` |
-| `view.Touch` | `react/renderer/components/view/HostTouch.h` | The touch type. It derives from `BaseTouch`. `setTouchPayload(jsi::Runtime &, jsi::Object &, const Touch &)` adds the fields that only this platform has to the event payload. | `cxx` | package | `android` | `cxx` |
-| `view.ViewTraits` | `react/renderer/components/view/HostViewTraits.h` | `formsStackingContext`, `formsView`, and `isKeyboardFocusable`. Each takes `const ViewProps &` and returns `bool`. | `cxx` | package | `android` | `cxx` |
-| `scrollview.ScrollViewProps` | `react/renderer/components/scrollview/HostScrollViewProps.h` | The props class of `ScrollView`. It derives from `BaseScrollViewProps`. | `cxx` | `cxx` | `android` | `cxx` |
-| `text.ParagraphProps` | `react/renderer/components/text/HostParagraphProps.h` | The props class of a paragraph. It derives from `BaseParagraphProps`. | `cxx` | `cxx` | `android` | `cxx` |
-| `text.ParagraphState` | `react/renderer/components/text/HostParagraphState.h` | The state of a paragraph. It has `attributedString`, `paragraphAttributes`, and `layoutManager`. | `cxx` | `cxx` | `android` | `cxx` |
-| `graphics.Float` | `react/renderer/graphics/HostFloat.h` | The floating-point type of the platform. | `ios` | `ios` | `android` | `cxx` |
-| `graphics.Color` | `react/renderer/graphics/HostColor.h` | `Color`, `UndefinedColor`, and the color functions. See below. | `ios` | `ios` | `android` | `cxx` |
+| `view.ViewProps` | `react/renderer/components/view/HostViewProps.h` | The props class of `View`. It derives from `BaseViewProps`. | `cxx` | package | package | `cxx` |
+| `view.ViewEventEmitter` | `react/renderer/components/view/HostViewEventEmitter.h` | The event emitter of `View`. It derives from `BaseViewEventEmitter`. | `cxx` | package | package | `cxx` |
+| `view.Touch` | `react/renderer/components/view/HostTouch.h` | The touch type. It derives from `BaseTouch`. `setTouchPayload(jsi::Runtime &, jsi::Object &, const Touch &)` adds the fields that only this platform has to the event payload. | `cxx` | package | package | `cxx` |
+| `view.ViewTraits` | `react/renderer/components/view/HostViewTraits.h` | `formsStackingContext`, `formsView`, and `isKeyboardFocusable`. Each takes `const ViewProps &` and returns `bool`. | `cxx` | package | package | `cxx` |
+| `scrollview.ScrollViewProps` | `react/renderer/components/scrollview/HostScrollViewProps.h` | The props class of `ScrollView`. It derives from `BaseScrollViewProps`. | `cxx` | `cxx` | package | `cxx` |
+| `text.ParagraphProps` | `react/renderer/components/text/HostParagraphProps.h` | The props class of a paragraph. It derives from `BaseParagraphProps`. | `cxx` | `cxx` | package | `cxx` |
+| `text.ParagraphState` | `react/renderer/components/text/HostParagraphState.h` | The state of a paragraph. It has `attributedString`, `paragraphAttributes`, and `layoutManager`. | `cxx` | `cxx` | package | `cxx` |
+| `graphics.Float` | `react/renderer/graphics/HostFloat.h` | The floating-point type of the platform. | `ios` | `ios` | package | `cxx` |
+| `graphics.Color` | `react/renderer/graphics/HostColor.h` | `Color`, `UndefinedColor`, and the color functions. See below. | `ios` | `ios` | package | `cxx` |
 | `graphics.DefaultTextColor` | `react/renderer/graphics/HostDefaultTextColor.h` | `defaultForegroundTextColor()`, the text color when the app does not set one. It returns `SharedColor`. | bindings | bindings | bindings | bindings |
-| `graphics.PlatformColorParser` | `react/renderer/graphics/HostPlatformColorParser.h` | `parsePlatformColor`. It returns `SharedColor`. | `ios` | `ios` | `android` | `cxx` |
-| `imagemanager.ImageRequestParams` | `react/renderer/imagemanager/HostImageRequestParams.h` | The parameters of an image request. The type is default constructible and equality comparable. | `ios` | `ios` | `android` | `cxx` |
-| `textlayoutmanager.TextLayoutManager` | `react/renderer/textlayoutmanager/HostTextLayoutManager.h` | The text measurement class. A `ContextContainer` constructs it, and `measure` returns `TextMeasurement`. | `ios` | `ios` | `android` | `cxx` |
-| `utils.LowPriorityExecutor` | `react/utils/HostLowPriorityExecutor.h` | `execute`, which runs work with low priority. | `ios` | `ios` | `android` | `cxx` |
+| `graphics.PlatformColorParser` | `react/renderer/graphics/HostPlatformColorParser.h` | `parsePlatformColor`. It returns `SharedColor`. | `ios` | `ios` | package | `cxx` |
+| `imagemanager.ImageRequestParams` | `react/renderer/imagemanager/HostImageRequestParams.h` | The parameters of an image request. The type is default constructible and equality comparable. | `ios` | `ios` | package | `cxx` |
+| `textlayoutmanager.TextLayoutManager` | `react/renderer/textlayoutmanager/HostTextLayoutManager.h` | The text measurement class. A `ContextContainer` constructs it, and `measure` returns `TextMeasurement`. | `ios` | `ios` | package | `cxx` |
+| `utils.LowPriorityExecutor` | `react/utils/HostLowPriorityExecutor.h` | `execute`, which runs work with low priority. | `ios` | `ios` | package | `cxx` |
 | `runtimeexecutor.SyncUIThread` | `ReactCommon/HostRuntimeExecutorSync.h` | `executeSynchronouslyOnSameThread_CAN_DEADLOCK`. | `ios` | `ios` | `cxx` | `cxx` |
 
 `graphics.Color` needs these symbols:
@@ -72,9 +72,11 @@ A platform is a package with `reactNative.platform` in its `package.json`:
 ```
 
 - `hostPlatform` is the folder with the bindings headers, relative to the package.
-- `libraries` selects files that are in `ReactCommon`. A key is a folder of `ReactCommon`,
-  and the paths are relative to that folder. Libraries without an entry have no platform
-  files. An unknown key, a missing folder, and a glob without a match are errors.
+- `libraries` selects the files that a platform adds to a library. A key is a folder of
+  `ReactCommon`. A path that starts with `./` is relative to the package, and other paths are
+  relative to the library. Libraries without an entry have no platform files. An unknown key,
+  a missing folder, and a glob without a match are errors.
+- Shared code finds the headers in `hostPlatform` without an entry in `includeDirs`.
 - `links` and `privateIncludeDirs` are for CMake only. CocoaPods ignores them.
 
 A platform for CocoaPods also needs:
@@ -82,7 +84,8 @@ A platform for CocoaPods also needs:
 - `React-hostplatform.podspec`, which supplies the headers in `hostPlatform`. Headers of the
   platform itself go there too, because each core pod can include them.
 - Another podspec in the same folder, if the platform compiles its own sources. CocoaPods
-  cannot compile files outside `ReactCommon` through the manifest. This pod can depend on
+  cannot compile files outside `ReactCommon` through the manifest, so a path with `./` is an
+  error there. This pod can depend on
   core pods such as `React-Fabric`; `React-hostplatform` cannot. `use_react_native!` installs
   every podspec in the package folder.
 

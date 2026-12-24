@@ -72,15 +72,10 @@ describe('prebuilt header layout', () => {
   );
 
   test('no Android text input header is shipped', () => {
-    const androidTextInputDir = path.join(
-      rendererSourceDir,
-      'components/textinput/platform/android',
-    );
-
     expect(
       headers
         .map(header => header.source)
-        .filter(source => source.startsWith(androidTextInputDir + path.sep)),
+        .filter(source => source.includes('androidtextinput')),
     ).toEqual([]);
   });
 

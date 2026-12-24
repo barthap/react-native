@@ -123,7 +123,7 @@ let reactUtils = RNTarget(
   path: "ReactCommon/react/utils",
   searchPaths: ["ReactCommon/react/utils/platform/ios"],
   linkedFrameworks: ["CoreFoundation"],
-  excludedPaths: ["tests", "platform/android", "platform/cxx", "platform/windows"],
+  excludedPaths: ["tests", "platform/cxx", "platform/windows"],
   dependencies: [.reactDebug, .jsi, .reactNativeDependencies]
 )
 
@@ -325,7 +325,7 @@ let reactTurboModuleCore = RNTarget(
     FBLazyVectorPath,
     "ReactCommon/react/nativemodule/core/platform/ios",
   ],
-  excludedPaths: ["platform/android", "iostests"],
+  excludedPaths: ["iostests"],
   dependencies: [.reactNativeDependencies, .reactDebug, .reactJsErrorHandler, .reactFeatureFlags, .reactUtils, .reactPerfLogger, .reactCxxReact, .reactTurboModuleBridging, .yoga, .reactRuntimeExecutor]
 )
 
@@ -474,11 +474,9 @@ let reactFabric = RNTarget(
     "attributedstring/tests",
     "core/tests",
     "components/view/tests",
-    "components/view/platform/android",
     "components/view/platform/windows",
     "components/view/platform/macos",
     "components/scrollview/tests",
-    "components/scrollview/platform/android",
     "mounting/tests",
     "uimanager/tests",
     "telemetry/tests",
@@ -517,7 +515,6 @@ let reactFabricModal = RNTarget(
   name: .reactFabricModal,
   path: "ReactCommon/react/renderer/components/modal",
   excludedPaths: [
-    "platform/android",
     "platform/cxx",
   ],
   dependencies: [.reactNativeDependencies, .reactCore, .reactJsiExecutor, .reactTurboModuleCore, .jsi, .logger, .reactDebug, .reactFeatureFlags, .reactUtils, .reactRuntimeScheduler, .reactCxxReact, .yoga, .reactRendererDebug, .reactGraphics, .reactFabric, .reactTurboModuleBridging]
@@ -540,7 +537,6 @@ let reactFabricTextLayoutManager = RNTarget(
   name: .reactFabricTextLayoutManager,
   path: "ReactCommon/react/renderer/textlayoutmanager",
   excludedPaths: [
-    "platform/android",
     "platform/cxx",
     "platform/windows",
     "platform/macos",
@@ -554,7 +550,6 @@ let reactFabricText = RNTarget(
   name: .reactFabricText,
   path: "ReactCommon/react/renderer/components/text",
   excludedPaths: [
-    "platform/android",
     "tests",
   ],
   dependencies: [.reactNativeDependencies, .reactCore, .reactJsiExecutor, .reactTurboModuleCore, .jsi, .logger, .reactDebug, .reactFeatureFlags, .reactUtils, .reactRuntimeScheduler, .reactCxxReact, .yoga, .reactRendererDebug, .reactGraphics, .reactFabric, .reactTurboModuleBridging, .reactFabricTextLayoutManager],
@@ -564,7 +559,7 @@ let reactFabricText = RNTarget(
 let reactFabricTextInput = RNTarget(
   name: .reactFabricTextInput,
   path: "ReactCommon/react/renderer/components/textinput",
-  excludedPaths: ["tests", "platform/android", "platform/macos"],
+  excludedPaths: ["tests", "platform/macos"],
   dependencies: [.reactNativeDependencies, .reactCore, .reactJsiExecutor, .reactTurboModuleCore, .jsi, .logger, .reactDebug, .reactFeatureFlags, .reactUtils, .reactRuntimeScheduler, .reactCxxReact, .yoga, .reactRendererDebug, .reactGraphics, .reactFabric, .reactTurboModuleBridging, .reactFabricTextLayoutManager, .reactImageManagerApple],
   sources: [".", "platform/ios"]
 )

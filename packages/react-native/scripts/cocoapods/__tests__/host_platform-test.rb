@@ -106,6 +106,7 @@ class HostPlatformTest < Test::Unit::TestCase
     def test_whenSourcesAreOutsideReactNative_raises
         assert_manifest_error(/React-hostplatform/, {"react/utils" => {"sources" => ["../../../../platform/*.cpp"]}})
         assert_manifest_error(/React-hostplatform/, {"react/utils" => {"includeDirs" => ["../../../../platform"]}})
+        assert_manifest_error(/React-hostplatform/, {"react/utils" => {"sources" => ["./hostplatform/*.cpp"]}})
     end
 
     def test_whenBindingsFolderDoesNotExist_raises

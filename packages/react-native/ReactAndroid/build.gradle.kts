@@ -57,8 +57,10 @@ fun hostPlatformHeaders(library: String): Array<Pair<String, String>> {
   val manifest = JsonSlurper().parse(File(hostPlatformManifest)) as Map<String, Any>
   val platform = (manifest["reactNative"] as Map<String, Any>)["platform"] as Map<String, Any>
   val entry = (platform["libraries"] as Map<String, Map<String, List<String>>>).getValue(library)
+  // Folders of the platform package are inside "hostplatform/", which is always exported.
   return entry
-      .getValue("includeDirs")
+      .getOrDefault("includeDirs", emptyList())
+      .filterNot { it.startsWith("./") }
       .map { Pair("../ReactCommon/$library/$it/", "") }
       .toTypedArray()
 }
@@ -247,10 +249,6 @@ val preparePrefab by
                       Pair(
                           "../ReactCommon/react/renderer/components/textinput/",
                           "react/renderer/components/textinput/",
-                      ),
-                      Pair(
-                          "../ReactCommon/react/renderer/components/textinput/platform/android/",
-                          "",
                       ),
                       // react_newarchdefaults
                       Pair("src/main/jni/react/newarchdefaults", ""),

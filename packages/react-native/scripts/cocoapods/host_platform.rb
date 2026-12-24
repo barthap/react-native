@@ -130,7 +130,8 @@ class ReactNativeHostPlatform
             sources = entry.fetch("sources", [])
             include_dirs = entry.fetch("includeDirs", [])
             (sources + include_dirs).each do |path|
-                next unless Pathname.new(path).absolute? || Pathname.new(path).cleanpath.to_s.start_with?("..")
+                in_library = !path.start_with?("./") && !Pathname.new(path).absolute? && !Pathname.new(path).cleanpath.to_s.start_with?("..")
+                next if in_library
 
                 raise "'#{path}' of #{library} in #{manifest} is outside the library. CocoaPods cannot use it. " \
                     "Put headers in the React-hostplatform pod and sources in another pod of the platform package."
