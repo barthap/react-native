@@ -14,7 +14,6 @@ import type {ExtendedExceptionData} from '../parseLogBoxLog';
 const {parseLogBoxException, parseLogBoxLog} = require('../parseLogBoxLog');
 
 describe('parseLogBoxLog', () => {
-  /* [macOS Github#1766: Disable this failing test for now
   describe('Handles component stack frames formatted as call stacks in JSC', () => {
     // In new versions of React, the component stack frame format changed to match call stacks.
     it('detects a component stack in an interpolated warning', () => {
@@ -363,7 +362,6 @@ describe('parseLogBoxLog', () => {
       });
     });
   });
-  macOS] */
 });
 
 describe('adversarial parser inputs', () => {

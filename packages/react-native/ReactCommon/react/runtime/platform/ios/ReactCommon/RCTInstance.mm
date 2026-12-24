@@ -688,11 +688,7 @@ using namespace facebook::react;
                             name:errorData[@"name"]
                   componentStack:errorData[@"componentStack"]
                      exceptionId:error.id
-#if !TARGET_OS_OSX // [macOS]
-                         isFatal:errorData[@"isFatal"]
-#else // [macOS Use boolValue for isFatal to ensure type safety
                          isFatal:[errorData[@"isFatal"] boolValue]
-#endif // macOS]
                        extraData:errorData[@"extraData"]]) {
     JS::NativeExceptionsManager::ExceptionData jsErrorData{errorData};
     id<NativeExceptionsManagerSpec> exceptionsManager = [_turboModuleManager moduleForName:"ExceptionsManager"];

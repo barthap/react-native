@@ -205,7 +205,6 @@ static BOOL RCTViewIsInteractiveAccessibilityElement(UIView *view, const ViewPro
 #if TARGET_OS_OSX // [macOS
     _contentView.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
 #endif // macOS]
-    [self addSubview:_contentView];
   }
 }
 
