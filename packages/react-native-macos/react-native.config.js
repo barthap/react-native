@@ -13,29 +13,40 @@
 // Adds the platform `macos` to the React Native CLI. The JavaScript for macOS is
 // in react-native, so `npmPackageName` is not set.
 
+// Expo apps do not have the community CLI. Expo autolinking reads only `dependency`.
+
 function findApplePlatform() {
-  const paths = [process.cwd()];
-  const ios = require.resolve('@react-native-community/cli-platform-ios', {
-    paths,
-  });
-  // $FlowFixMe[unsupported-syntax]
-  return require(
-    require.resolve('@react-native-community/cli-platform-apple', {
+  try {
+    const paths = [process.cwd()];
+    const ios = require.resolve('@react-native-community/cli-platform-ios', {
+      paths,
+    });
+    return require.resolve('@react-native-community/cli-platform-apple', {
       paths: [ios],
-    }),
-  );
+    });
+  } catch {
+    return null;
+  }
 }
 
-const apple = findApplePlatform();
-const macos = {platformName: 'macos'};
-
-module.exports = {
-  // The Podfile script installs the pods of this package.
-  dependency: {platforms: {android: null, ios: null, macos: null}},
-  platforms: {
+function getPlatforms() {
+  const applePath = findApplePlatform();
+  if (applePath == null) {
+    return {};
+  }
+  // $FlowFixMe[unsupported-syntax]
+  const apple = require(applePath);
+  const macos = {platformName: 'macos'};
+  return {
     macos: {
       projectConfig: apple.getProjectConfig(macos),
       dependencyConfig: apple.getDependencyConfig(macos),
     },
-  },
+  };
+}
+
+module.exports = {
+  // The Podfile script installs the pods of this package.
+  dependency: {platforms: {android: null, ios: null, macos: null}},
+  platforms: getPlatforms(),
 };

@@ -240,12 +240,18 @@ test('no host platform package with a podspec is autolinked on Apple platforms',
     );
   expect(packages.length).toBeGreaterThan(1);
 
+  // Expo apps do not install the community CLI, so the configs must load
+  // without it. They search for it from the working directory.
   for (const folder of packages) {
     const config = path.join(folder, 'react-native.config.js');
-    expect([config, fs.existsSync(config)]).toEqual([config, true]);
-    // The macOS config needs the community CLI, which is not in this repository.
-    expect(fs.readFileSync(config, 'utf8')).toContain(
-      'dependency: {platforms: {android: null, ios: null, macos: null}}',
+    const {stdout, stderr} = spawnSync(
+      process.execPath,
+      ['-p', 'JSON.stringify(require(process.argv[1]).dependency)', config],
+      {cwd: dir, encoding: 'utf8'},
     );
+    expect(stderr).toBe('');
+    expect(JSON.parse(stdout)).toEqual({
+      platforms: {android: null, ios: null, macos: null},
+    });
   }
 });
