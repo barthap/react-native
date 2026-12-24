@@ -10,6 +10,11 @@ script = "require.resolve('react-native/scripts/react_native_pods.rb', {paths: [
 react_native_pods = IO.popen(["node", "-p", script, __dir__], &:read).strip
 raise "react-native-macos: Node cannot resolve react-native" unless $?.success?
 
+# React Native publishes its frameworks for iOS only. The dependencies framework has a
+# macOS slice, but its layout is not valid on macOS: codesign rejects it.
+ENV["RCT_USE_RN_DEP"] = "0"
+ENV["RCT_USE_PREBUILT_RNCORE"] = "0"
+
 require File.realpath(react_native_pods)
 
 ReactNativeHostPlatform.use!(File.expand_path("../package.json", __dir__))

@@ -19,6 +19,6 @@ node scripts/js-api/build-types --skip-snapshot
 
 cd packages
 
-for package in react-native react-native-ios react-native-android virtualized-lists; do
+for package in react-native react-native-ios react-native-android react-native-macos virtualized-lists; do
   npm pack "./$package" --pack-destination "$OUTPUT" --silent
 done

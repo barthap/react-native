@@ -151,6 +151,9 @@ class HostPlatformTest < Test::Unit::TestCase
 
         assert_equal("react-native-macos", File.basename(ReactNativeHostPlatform.package_dir))
         assert_equal(["React-hostplatform", "React-hostplatform-macos"], ReactNativeHostPlatform.pods)
+        # The published frameworks of React Native do not work on macOS, so both must be built from source.
+        assert_equal("0", ENV["RCT_USE_RN_DEP"])
+        assert_equal("0", ENV["RCT_USE_PREBUILT_RNCORE"])
         assert_equal([], ReactNativeHostPlatform.sources("react/renderer/components/view"))
     end
 
