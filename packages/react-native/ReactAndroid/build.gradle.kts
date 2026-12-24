@@ -223,7 +223,9 @@ val preparePrefab by
                       ),
                       // runtimeexecutor
                       Pair("../ReactCommon/runtimeexecutor/", ""),
-                      Pair("../ReactCommon/runtimeexecutor/platform/cxx/", ""),
+                      *hostPlatformHeaders("runtimeexecutor"),
+                      // bindings of the host platform
+                      Pair(File(File(hostPlatformManifest).parentFile, "hostplatform/").absolutePath, ""),
                       Pair("../ReactCommon/runtimeexecutor/React/", "React/"),
                       // react_renderer_textlayoutmanager
                       Pair(

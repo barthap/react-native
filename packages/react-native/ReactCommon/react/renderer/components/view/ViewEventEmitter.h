@@ -9,7 +9,7 @@
 
 #include <react/cxxstableapi/UmbrellaGuard.h>
 
-#include <react/renderer/components/view/HostPlatformViewEventEmitter.h>
+#include <react/renderer/components/view/HostViewEventEmitter.h>
 
 namespace facebook::react {
 using ViewEventEmitter = HostPlatformViewEventEmitter;

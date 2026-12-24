@@ -67,6 +67,7 @@ Pod::Spec.new do |s|
   s.dependency "React-utils"
   s.dependency "Yoga"
   s.dependency "React-cxxstableapi"
+  s.dependency "React-hostplatform"
 
   add_dependency(s, "React-ImageManager", :additional_framework_paths => [
     *ReactNativeHostPlatform.include_dirs("react/renderer/components/view"),

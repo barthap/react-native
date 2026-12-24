@@ -11,7 +11,7 @@
 
 #include <react/renderer/debug/flags.h>
 #include <react/renderer/graphics/Color.h>
-#include <react/renderer/graphics/Float.h>
+#include <react/renderer/graphics/HostFloat.h>
 #include <react/renderer/graphics/ValueUnit.h>
 #include <optional>
 

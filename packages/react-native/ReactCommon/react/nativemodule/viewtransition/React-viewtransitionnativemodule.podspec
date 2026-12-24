@@ -54,6 +54,7 @@ Pod::Spec.new do |s|
   add_dependency(s, "React-Fabric")
   s.dependency "React-Fabric/bridging"
   s.dependency "React-cxxstableapi"
+  s.dependency "React-hostplatform"
   add_dependency(s, "React-runtimeexecutor", :additional_framework_paths => ReactNativeHostPlatform.local_include_dirs("runtimeexecutor"))
   add_dependency(s, "React-RCTFBReactNativeSpec")
 

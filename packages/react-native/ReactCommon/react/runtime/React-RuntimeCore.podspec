@@ -53,6 +53,7 @@ Pod::Spec.new do |s|
 
   s.dependency "React-jsinspector"
   s.dependency "React-cxxstableapi"
+  s.dependency "React-hostplatform"
   add_dependency(s, "React-jsitooling", :framework_name => "JSITooling")
 
   mark_as_react_native_build(s)

@@ -53,6 +53,7 @@ Pod::Spec.new do |s|
 
   s.dependency "React-jsi", version
   s.dependency "React-cxxstableapi"
+  s.dependency "React-hostplatform"
   add_dependency(s, "React-featureflags")
   add_dependency(s, "React-debug")
   add_dependency(s, "React-utils", :additional_framework_paths => ReactNativeHostPlatform.include_dirs("react/utils"))

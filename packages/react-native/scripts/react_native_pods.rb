@@ -197,6 +197,7 @@ def use_react_native! (
   rncore_pod 'React-Core/RCTWebSocket', :path => "#{prefix}/"
   pod 'React-cxxreact', :path => "#{prefix}/ReactCommon/cxxreact"
   pod 'React-cxxstableapi', :path => "#{prefix}/ReactCommon/react/cxxstableapi"
+  pod 'React-hostplatform', :path => Pathname.new(ReactNativeHostPlatform.package_dir).relative_path_from(Pod::Config.instance.installation_root.realpath).to_s
   pod 'React-debug', :path => "#{prefix}/ReactCommon/react/debug"
   pod 'React-utils', :path => "#{prefix}/ReactCommon/react/utils"
   pod 'React-featureflags', :path => "#{prefix}/ReactCommon/react/featureflags"

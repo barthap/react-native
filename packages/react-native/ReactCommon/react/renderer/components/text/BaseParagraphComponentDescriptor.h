@@ -11,7 +11,7 @@
 
 #include <React/RendererCore.h>
 #include <React/Utils.h>
-#include <react/renderer/textlayoutmanager/TextLayoutManager.h>
+#include <react/renderer/textlayoutmanager/HostTextLayoutManager.h>
 
 namespace facebook::react {
 

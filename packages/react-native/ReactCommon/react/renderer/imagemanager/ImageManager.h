@@ -14,7 +14,7 @@
 #include <React/RendererCore.h>
 #include <React/Utils.h>
 #include <react/renderer/imagemanager/ImageRequest.h>
-#include <react/renderer/imagemanager/ImageRequestParams.h>
+#include <react/renderer/imagemanager/HostImageRequestParams.h>
 #include <react/renderer/imagemanager/primitives.h>
 
 namespace facebook::react {

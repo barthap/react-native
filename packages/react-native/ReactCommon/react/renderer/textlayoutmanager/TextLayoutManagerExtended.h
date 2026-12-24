@@ -15,7 +15,7 @@
 #include <React/Graphics.h>
 #include <react/renderer/attributedstring/AttributedStringBox.h>
 #include <react/renderer/attributedstring/ParagraphAttributes.h>
-#include <react/renderer/textlayoutmanager/TextLayoutManager.h>
+#include <react/renderer/textlayoutmanager/HostTextLayoutManager.h>
 #include <react/renderer/textlayoutmanager/TextMeasureCache.h>
 
 namespace facebook::react {

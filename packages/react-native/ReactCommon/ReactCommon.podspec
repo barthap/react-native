@@ -67,6 +67,7 @@ Pod::Spec.new do |s|
   end
 
   s.dependency "React-cxxstableapi"
+  s.dependency "React-hostplatform"
 
   mark_as_react_native_build(s)
 end

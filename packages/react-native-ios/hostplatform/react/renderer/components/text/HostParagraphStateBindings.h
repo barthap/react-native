@@ -1,0 +1,18 @@
+/*
+ * Copyright (c) Meta Platforms, Inc. and affiliates.
+ *
+ * This source code is licensed under the MIT license found in the
+ * LICENSE file in the root directory of this source tree.
+ */
+
+#pragma once
+
+#include <react/cxxstableapi/FrameworksGuard.h>
+
+#include <react/renderer/components/text/ParagraphState.h>
+
+namespace facebook::react::hostplatform::text {
+
+using ParagraphState = facebook::react::ParagraphState;
+
+} // namespace facebook::react::hostplatform::text

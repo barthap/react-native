@@ -37,11 +37,11 @@
 #include <react/renderer/graphics/ColorComponents.h>
 #include <react/renderer/graphics/ColorStop.h>
 #include <react/renderer/graphics/Filter.h>
-#include <react/renderer/graphics/Float.h>
-#include <react/renderer/graphics/HostPlatformColor.h>
+#include <react/renderer/graphics/HostFloat.h>
+#include <react/renderer/graphics/HostColor.h>
 #include <react/renderer/graphics/Isolation.h>
 #include <react/renderer/graphics/LinearGradient.h>
-#include <react/renderer/graphics/PlatformColorParser.h>
+#include <react/renderer/graphics/HostPlatformColorParser.h>
 #include <react/renderer/graphics/Point.h>
 #include <react/renderer/graphics/RadialGradient.h>
 #include <react/renderer/graphics/Rect.h>

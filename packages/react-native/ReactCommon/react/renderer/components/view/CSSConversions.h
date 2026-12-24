@@ -12,7 +12,7 @@
 #include <react/renderer/core/PropsParserContext.h>
 #include <react/renderer/core/RawValue.h>
 #include <react/renderer/graphics/Color.h>
-#include <react/renderer/graphics/Float.h>
+#include <react/renderer/graphics/HostFloat.h>
 #include <optional>
 
 namespace facebook::react {

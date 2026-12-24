@@ -48,6 +48,7 @@ Pod::Spec.new do |s|
   s.dependency "React-debug", version
   s.dependency "React-timing", version
   s.dependency "React-cxxstableapi"
+  s.dependency "React-hostplatform"
   add_dependency(s, "React-utils", :additional_framework_paths => ReactNativeHostPlatform.include_dirs("react/utils"))
 
   s.resource_bundles = {'React-cxxreact_privacy' => 'PrivacyInfo.xcprivacy'}

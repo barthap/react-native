@@ -77,6 +77,14 @@
           "includeDirs": [
             "platform/cxx"
           ]
+        },
+        "runtimeexecutor": {
+          "sources": [
+            "platform/cxx/ReactCommon/*.cpp"
+          ],
+          "includeDirs": [
+            "platform/cxx"
+          ]
         }
       }
     }

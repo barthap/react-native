@@ -9,7 +9,7 @@
 
 #include <react/cxxstableapi/FrameworksGuard.h>
 
-#include <react/renderer/components/scrollview/HostPlatformScrollViewProps.h>
+#include <react/renderer/components/scrollview/HostScrollViewProps.h>
 
 #include <memory>
 

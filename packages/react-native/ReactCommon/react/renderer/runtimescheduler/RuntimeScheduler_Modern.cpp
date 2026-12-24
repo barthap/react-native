@@ -7,7 +7,7 @@
 
 #include "RuntimeScheduler_Modern.h"
 
-#include <ReactCommon/RuntimeExecutorSyncUIThreadUtils.h>
+#include <ReactCommon/HostRuntimeExecutorSync.h>
 #include <cxxreact/TraceSection.h>
 #include <jsinspector-modern/tracing/EventLoopReporter.h>
 #include <react/performance/timeline/PerformanceEntryReporter.h>

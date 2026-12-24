@@ -6,7 +6,7 @@
  */
 
 #include "ViewShadowNode.h"
-#include <react/renderer/components/view/HostPlatformViewTraitsInitializer.h>
+#include <react/renderer/components/view/HostViewTraits.h>
 #include <react/renderer/components/view/primitives.h>
 
 namespace facebook::react {

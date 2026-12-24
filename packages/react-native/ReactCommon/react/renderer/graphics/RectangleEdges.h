@@ -11,7 +11,7 @@
 
 #include <tuple>
 
-#include <react/renderer/graphics/Float.h>
+#include <react/renderer/graphics/HostFloat.h>
 #include <react/renderer/graphics/Rect.h>
 #include <react/utils/hash_combine.h>
 

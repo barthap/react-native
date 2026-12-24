@@ -44,6 +44,7 @@ Pod::Spec.new do |s|
   s.dependency "React-callinvoker"
   s.dependency "React-cxxreact"
   s.dependency "React-cxxstableapi"
+  s.dependency "React-hostplatform"
   s.dependency "React-rendererdebug"
   s.dependency "React-utils"
   s.dependency "React-featureflags"

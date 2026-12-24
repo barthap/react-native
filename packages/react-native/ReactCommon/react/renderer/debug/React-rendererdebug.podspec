@@ -47,6 +47,7 @@ Pod::Spec.new do |s|
   add_rncore_dependency(s)
 
   s.dependency "React-cxxstableapi"
+  s.dependency "React-hostplatform"
 
   s.subspec "debugUmbrella" do |ss|
     ss.source_files        = "React/*.h"

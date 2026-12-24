@@ -54,6 +54,7 @@ Pod::Spec.new do |s|
   s.dependency "ReactCommon/turbomodule/core"
   s.dependency "React-bridging"
   s.dependency "React-cxxstableapi"
+  s.dependency "React-hostplatform"
 
   add_dependency(s, "React-RCTFBReactNativeSpec")
   add_dependency(s, "React-performancetimeline")

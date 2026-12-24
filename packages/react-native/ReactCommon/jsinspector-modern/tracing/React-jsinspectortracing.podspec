@@ -45,6 +45,7 @@ Pod::Spec.new do |s|
 
   add_dependency(s, "React-jsinspectornetwork", :framework_name => 'jsinspector_modernnetwork')
   s.dependency "React-cxxstableapi"
+  s.dependency "React-hostplatform"
   s.dependency "React-jsi"
   s.dependency "React-oscompat"
   s.dependency "React-timing"

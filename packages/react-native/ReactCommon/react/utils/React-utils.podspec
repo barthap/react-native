@@ -47,6 +47,7 @@ Pod::Spec.new do |s|
 
   s.dependency "React-jsi", version
   s.dependency "React-cxxstableapi"
+  s.dependency "React-hostplatform"
 
   if use_hermes()
     s.dependency "hermes-engine"

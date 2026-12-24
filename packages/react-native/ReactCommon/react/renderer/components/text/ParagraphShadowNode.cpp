@@ -19,7 +19,7 @@
 #include <react/renderer/textlayoutmanager/TextLayoutContext.h>
 #include <react/utils/FloatComparison.h>
 
-#include <react/renderer/components/text/ParagraphState.h>
+#include <react/renderer/components/text/HostParagraphState.h>
 
 #define assert_valid_size(size, layoutConstraints)  \
   react_native_assert(                              \

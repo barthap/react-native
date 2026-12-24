@@ -10,7 +10,7 @@
 #include <react/cxxstableapi/PrivateGuard.h>
 
 #include <react/renderer/core/ShadowNode.h>
-#include <react/renderer/graphics/Float.h>
+#include <react/renderer/graphics/HostFloat.h>
 #include <react/renderer/runtimescheduler/RuntimeScheduler.h>
 #include <react/renderer/runtimescheduler/RuntimeSchedulerIntersectionObserverDelegate.h>
 #include <react/renderer/uimanager/UIManager.h>

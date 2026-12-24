@@ -49,6 +49,7 @@ Pod::Spec.new do |s|
   add_dependency(s, "React-oscompat")
   add_dependency(s, "React-jsitooling", :framework_name => "JSITooling")
   s.dependency "React-cxxstableapi"
+  s.dependency "React-hostplatform"
 
   add_rn_third_party_dependencies(s)
   add_rncore_dependency(s)

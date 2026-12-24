@@ -9,7 +9,7 @@
 
 #include <react/cxxstableapi/UmbrellaGuard.h>
 
-#include <react/renderer/components/view/HostPlatformViewProps.h>
+#include <react/renderer/components/view/HostViewProps.h>
 
 namespace facebook::react {
 using ViewProps = HostPlatformViewProps;

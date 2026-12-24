@@ -13,7 +13,7 @@
 #include <react/featureflags/ReactNativeFeatureFlags.h>
 #include <react/renderer/components/image/ImageShadowNode.h>
 #include <react/renderer/core/LayoutContext.h>
-#include <react/renderer/imagemanager/ImageRequestParams.h>
+#include <react/renderer/imagemanager/HostImageRequestParams.h>
 
 namespace facebook::react {
 

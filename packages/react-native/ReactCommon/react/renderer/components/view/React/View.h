@@ -37,10 +37,10 @@
 #include <react/renderer/components/view/BaseViewEventEmitter.h>
 #include <react/renderer/components/view/BaseViewProps.h>
 #include <react/renderer/components/view/ConcreteViewShadowNode.h>
-#include <react/renderer/components/view/HostPlatformTouch.h>
-#include <react/renderer/components/view/HostPlatformViewEventEmitter.h>
-#include <react/renderer/components/view/HostPlatformViewProps.h>
-#include <react/renderer/components/view/HostPlatformViewTraitsInitializer.h>
+#include <react/renderer/components/view/HostTouch.h>
+#include <react/renderer/components/view/HostViewEventEmitter.h>
+#include <react/renderer/components/view/HostViewProps.h>
+#include <react/renderer/components/view/HostViewTraits.h>
 #include <react/renderer/components/view/PointerEvent.h>
 #include <react/renderer/components/view/Touch.h>
 #include <react/renderer/components/view/TouchEvent.h>

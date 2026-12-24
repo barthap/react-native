@@ -121,6 +121,14 @@
           "includeDirs": [
             "platform/android"
           ]
+        },
+        "runtimeexecutor": {
+          "sources": [
+            "platform/cxx/ReactCommon/*.cpp"
+          ],
+          "includeDirs": [
+            "platform/cxx"
+          ]
         }
       }
     }

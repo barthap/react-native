@@ -16,7 +16,7 @@
 #include <react/renderer/css/CSSNumber.h>
 #include <react/renderer/css/CSSPercentage.h>
 #include <react/renderer/css/CSSValueParser.h>
-#include <react/renderer/graphics/PlatformColorParser.h>
+#include <react/renderer/graphics/HostPlatformColorParser.h>
 #include <optional>
 #include <string>
 #include <unordered_map>
