@@ -18,26 +18,28 @@ and the error names the host point.
 
 ## Host points
 
-The last four columns show the `platform/` folder that supplies the implementation. `package`
-means the platform package, and `bindings` means the bindings header itself.
+The last four columns show where the implementation is. `portable` means the folder
+`portable/` of the library in `ReactCommon`. `Apple` means `ReactApple/` in the iOS package,
+which iOS and macOS share. `package` means the platform package, and `bindings` means the
+bindings header itself.
 
 | Point | Declaring header | The platform supplies | iOS | macOS | Android | Fantom |
 | --- | --- | --- | --- | --- | --- | --- |
-| `view.ViewProps` | `react/renderer/components/view/HostViewProps.h` | The props class of `View`. It derives from `BaseViewProps`. | `cxx` | package | package | `cxx` |
-| `view.ViewEventEmitter` | `react/renderer/components/view/HostViewEventEmitter.h` | The event emitter of `View`. It derives from `BaseViewEventEmitter`. | `cxx` | package | package | `cxx` |
-| `view.Touch` | `react/renderer/components/view/HostTouch.h` | The touch type. It derives from `BaseTouch`. `setTouchPayload(jsi::Runtime &, jsi::Object &, const Touch &)` adds the fields that only this platform has to the event payload. | `cxx` | package | package | `cxx` |
-| `view.ViewTraits` | `react/renderer/components/view/HostViewTraits.h` | `formsStackingContext`, `formsView`, and `isKeyboardFocusable`. Each takes `const ViewProps &` and returns `bool`. | `cxx` | package | package | `cxx` |
-| `scrollview.ScrollViewProps` | `react/renderer/components/scrollview/HostScrollViewProps.h` | The props class of `ScrollView`. It derives from `BaseScrollViewProps`. | `cxx` | `cxx` | package | `cxx` |
-| `text.ParagraphProps` | `react/renderer/components/text/HostParagraphProps.h` | The props class of a paragraph. It derives from `BaseParagraphProps`. | `cxx` | `cxx` | package | `cxx` |
-| `text.ParagraphState` | `react/renderer/components/text/HostParagraphState.h` | The state of a paragraph. It has `attributedString`, `paragraphAttributes`, and `layoutManager`. | `cxx` | `cxx` | package | `cxx` |
-| `graphics.Float` | `react/renderer/graphics/HostFloat.h` | The floating-point type of the platform. | `ios` | `ios` | package | `cxx` |
-| `graphics.Color` | `react/renderer/graphics/HostColor.h` | `Color`, `UndefinedColor`, and the color functions. See below. | `ios` | `ios` | package | `cxx` |
+| `view.ViewProps` | `react/renderer/components/view/HostViewProps.h` | The props class of `View`. It derives from `BaseViewProps`. | `portable` | package | package | `portable` |
+| `view.ViewEventEmitter` | `react/renderer/components/view/HostViewEventEmitter.h` | The event emitter of `View`. It derives from `BaseViewEventEmitter`. | `portable` | package | package | `portable` |
+| `view.Touch` | `react/renderer/components/view/HostTouch.h` | The touch type. It derives from `BaseTouch`. `setTouchPayload(jsi::Runtime &, jsi::Object &, const Touch &)` adds the fields that only this platform has to the event payload. | `portable` | package | package | `portable` |
+| `view.ViewTraits` | `react/renderer/components/view/HostViewTraits.h` | `formsStackingContext`, `formsView`, and `isKeyboardFocusable`. Each takes `const ViewProps &` and returns `bool`. | `portable` | package | package | `portable` |
+| `scrollview.ScrollViewProps` | `react/renderer/components/scrollview/HostScrollViewProps.h` | The props class of `ScrollView`. It derives from `BaseScrollViewProps`. | `portable` | `portable` | package | `portable` |
+| `text.ParagraphProps` | `react/renderer/components/text/HostParagraphProps.h` | The props class of a paragraph. It derives from `BaseParagraphProps`. | `portable` | `portable` | package | `portable` |
+| `text.ParagraphState` | `react/renderer/components/text/HostParagraphState.h` | The state of a paragraph. It has `attributedString`, `paragraphAttributes`, and `layoutManager`. | `portable` | `portable` | package | `portable` |
+| `graphics.Float` | `react/renderer/graphics/HostFloat.h` | The floating-point type of the platform. | Apple | Apple | package | `portable` |
+| `graphics.Color` | `react/renderer/graphics/HostColor.h` | `Color`, `UndefinedColor`, and the color functions. See below. | Apple | Apple | package | `portable` |
 | `graphics.DefaultTextColor` | `react/renderer/graphics/HostDefaultTextColor.h` | `defaultForegroundTextColor()`, the text color when the app does not set one. It returns `SharedColor`. | bindings | bindings | bindings | bindings |
-| `graphics.PlatformColorParser` | `react/renderer/graphics/HostPlatformColorParser.h` | `parsePlatformColor`. It returns `SharedColor`. | `ios` | `ios` | package | `cxx` |
-| `imagemanager.ImageRequestParams` | `react/renderer/imagemanager/HostImageRequestParams.h` | The parameters of an image request. The type is default constructible and equality comparable. | `ios` | `ios` | package | `cxx` |
-| `textlayoutmanager.TextLayoutManager` | `react/renderer/textlayoutmanager/HostTextLayoutManager.h` | The text measurement class. A `ContextContainer` constructs it, and `measure` returns `TextMeasurement`. | `ios` | `ios` | package | `cxx` |
-| `utils.LowPriorityExecutor` | `react/utils/HostLowPriorityExecutor.h` | `execute`, which runs work with low priority. | `ios` | `ios` | package | `cxx` |
-| `runtimeexecutor.SyncUIThread` | `ReactCommon/HostRuntimeExecutorSync.h` | `executeSynchronouslyOnSameThread_CAN_DEADLOCK`. | `ios` | `ios` | `cxx` | `cxx` |
+| `graphics.PlatformColorParser` | `react/renderer/graphics/HostPlatformColorParser.h` | `parsePlatformColor`. It returns `SharedColor`. | Apple | Apple | package | `portable` |
+| `imagemanager.ImageRequestParams` | `react/renderer/imagemanager/HostImageRequestParams.h` | The parameters of an image request. The type is default constructible and equality comparable. | Apple | Apple | package | `portable` |
+| `textlayoutmanager.TextLayoutManager` | `react/renderer/textlayoutmanager/HostTextLayoutManager.h` | The text measurement class. A `ContextContainer` constructs it, and `measure` returns `TextMeasurement`. | Apple | Apple | package | `portable` |
+| `utils.LowPriorityExecutor` | `react/utils/HostLowPriorityExecutor.h` | `execute`, which runs work with low priority. | Apple | Apple | package | `portable` |
+| `runtimeexecutor.SyncUIThread` | `ReactCommon/HostRuntimeExecutorSync.h` | `executeSynchronouslyOnSameThread_CAN_DEADLOCK`. | Apple | Apple | `portable` | `portable` |
 
 `graphics.Color` needs these symbols:
 
@@ -72,6 +74,8 @@ A platform is a package with `reactNative.platform` in its `package.json`:
 ```
 
 - `hostPlatform` is the folder with the bindings headers, relative to the package.
+- `base` is optional. It is a folder with code that several platforms share, as `./<folder>` or
+  `<package>/<folder>`. CocoaPods installs every podspec in it. CMake ignores it.
 - `libraries` selects the files that a platform adds to a library. A key is a folder of
   `ReactCommon`. A path that starts with `./` is relative to the package, and other paths are
   relative to the library. Libraries without an entry have no platform files. An unknown key,
@@ -89,8 +93,23 @@ A platform for CocoaPods also needs:
   core pods such as `React-Fabric`; `React-hostplatform` cannot. `use_react_native!` installs
   every podspec in the package folder.
 
-CocoaPods always compiles the iOS files of `React-ImageManager`, `React-RuntimeApple`, and
-`React-NativeModulesApple`. A platform cannot replace them through the manifest.
+The base of iOS and macOS is `ReactApple/` in the iOS package:
+
+- `hostplatform/`: the code that implements host points. `React-hostplatform-apple-headers` has
+  the headers and `React-hostplatform-apple` has the sources. The core pods need the headers,
+  and the sources need the core pods, so one pod would be a dependency cycle.
+- `Runtime/`, `NativeModule/`, `ImageManager/`: the pods `React-RuntimeApple`,
+  `React-NativeModulesApple`, and `React-ImageManager`.
+- `tvos/`: files for tvOS. No build uses them.
+
+`use_react_native!` always installs the last three pods, so an Apple platform needs this base.
+
+Limits of this layout:
+
+- The core pods and `React-hostplatform-apple` use symbols of each other, so the app must link
+  them statically. Dynamic frameworks do not work. Static frameworks are not tested.
+- `Package.swift` and the scripts in `scripts/ios-prebuild` and `scripts/swiftpm` still expect
+  the old Apple folders. Build the core from source (`RCT_USE_PREBUILT_RNCORE=0`).
 
 ## Select a platform
 
