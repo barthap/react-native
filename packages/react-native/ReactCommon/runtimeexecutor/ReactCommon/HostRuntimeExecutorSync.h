@@ -19,20 +19,29 @@
 #include <functional>
 #include <utility>
 
-namespace facebook::react::hostplatform::runtimeexecutor {
+// If the platform does not supply a name, the check below finds this one.
+namespace facebook::react::hostplatform::unbound {
+void executeSynchronouslyOnSameThread_CAN_DEADLOCK();
+} // namespace facebook::react::hostplatform::unbound
+
+// The parentheses stop argument-dependent lookup.
+namespace facebook::react::hostplatform::runtimeexecutor::contract {
+using namespace unbound;
 
 template <typename WorkT>
 concept SyncUIThreadBinding = requires(const RuntimeExecutor &runtimeExecutor, WorkT work) {
-  executeSynchronouslyOnSameThread_CAN_DEADLOCK(runtimeExecutor, std::move(work));
+  (executeSynchronouslyOnSameThread_CAN_DEADLOCK)(runtimeExecutor, std::move(work));
 };
 
-} // namespace facebook::react::hostplatform::runtimeexecutor
+} // namespace facebook::react::hostplatform::runtimeexecutor::contract
 
 namespace facebook::react {
 
 static_assert(
-    hostplatform::runtimeexecutor::SyncUIThreadBinding<std::function<void(jsi::Runtime &)>>,
+    hostplatform::runtimeexecutor::contract::SyncUIThreadBinding<std::function<void(jsi::Runtime &)>>,
     "RN host point runtimeexecutor.SyncUIThread: executeSynchronouslyOnSameThread_CAN_DEADLOCK "
     "must take a RuntimeExecutor and a function that takes jsi::Runtime &");
+
+using hostplatform::runtimeexecutor::executeSynchronouslyOnSameThread_CAN_DEADLOCK;
 
 } // namespace facebook::react

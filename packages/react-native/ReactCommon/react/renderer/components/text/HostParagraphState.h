@@ -25,11 +25,23 @@ concept ParagraphStateBinding = requires(const StateT &state) {
 
 } // namespace facebook::react::hostplatform::text
 
+// If the platform does not supply a name, the check below finds this one.
+namespace facebook::react::hostplatform::unbound {
+struct ParagraphState {};
+} // namespace facebook::react::hostplatform::unbound
+
+namespace facebook::react::hostplatform::text::contract {
+using namespace unbound;
+using BoundParagraphState = ParagraphState;
+} // namespace facebook::react::hostplatform::text::contract
+
 namespace facebook::react {
 
 static_assert(
-    hostplatform::text::ParagraphStateBinding<hostplatform::text::ParagraphState>,
+    hostplatform::text::ParagraphStateBinding<hostplatform::text::contract::BoundParagraphState>,
     "RN host point text.ParagraphState: ParagraphState must have attributedString, "
     "paragraphAttributes, and layoutManager");
+
+using ParagraphState = hostplatform::text::ParagraphState;
 
 } // namespace facebook::react

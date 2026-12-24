@@ -16,10 +16,22 @@
 
 #include <concepts>
 
+// If the platform does not supply a name, the check below finds this one.
+namespace facebook::react::hostplatform::unbound {
+struct Float {};
+} // namespace facebook::react::hostplatform::unbound
+
+namespace facebook::react::hostplatform::graphics::contract {
+using namespace unbound;
+using BoundFloat = Float;
+} // namespace facebook::react::hostplatform::graphics::contract
+
 namespace facebook::react {
 
 static_assert(
-    std::floating_point<hostplatform::graphics::Float>,
+    std::floating_point<hostplatform::graphics::contract::BoundFloat>,
     "RN host point graphics.Float: Float must be a floating-point type");
+
+using Float = hostplatform::graphics::Float;
 
 } // namespace facebook::react

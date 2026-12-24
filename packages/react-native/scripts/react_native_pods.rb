@@ -49,10 +49,15 @@ end
 # all the target exposed by the framework.
 #
 # Parameters:
-# - host_platform: the platform package to build for, `@rn-agnostic/<host_platform>`
-def prepare_react_native_project!(host_platform: 'ios')
+# - host_platform: the platform to build for: the name of a package `@rn-agnostic/<name>`, or the path of
+#   the platform's package.json. Without it, the platform is iOS, and other targets are an error.
+def prepare_react_native_project!(host_platform: nil)
   ReactNativePodsUtils.error_if_spm_injected
-  ReactNativeHostPlatform.use!(host_platform)
+  if host_platform.nil?
+    ReactNativeHostPlatform.use_default!
+  else
+    ReactNativeHostPlatform.use!(host_platform, app_path: Pod::Config.instance.installation_root)
+  end
 
   # Temporary solution to suppress duplicated GUID error & master specs repo warning.
   # Can be removed once we move to generate files outside pod install.
@@ -106,8 +111,8 @@ def use_react_native! (
   ReactNativePodsUtils.error_if_spm_injected
   error_if_try_to_use_jsc_from_core()
   warn_if_new_arch_disabled()
-  # Podfiles that do not call prepare_react_native_project! build for iOS.
-  ReactNativeHostPlatform.use!('ios') unless ReactNativeHostPlatform.selected?
+  ReactNativeHostPlatform.use_default!
+  ReactNativeHostPlatform.check_target!(current_target_definition.platform&.name)
 
   react_native_path = Pod::Config.instance.installation_root.join(path)
   prefix = react_native_path.relative_path_from(Pod::Config.instance.installation_root)
@@ -197,7 +202,8 @@ def use_react_native! (
   rncore_pod 'React-Core/RCTWebSocket', :path => "#{prefix}/"
   pod 'React-cxxreact', :path => "#{prefix}/ReactCommon/cxxreact"
   pod 'React-cxxstableapi', :path => "#{prefix}/ReactCommon/react/cxxstableapi"
-  pod 'React-hostplatform', :path => Pathname.new(ReactNativeHostPlatform.package_dir).relative_path_from(Pod::Config.instance.installation_root.realpath).to_s
+  host_platform_path = Pathname.new(ReactNativeHostPlatform.package_dir).relative_path_from(Pod::Config.instance.installation_root.realpath).to_s
+  ReactNativeHostPlatform.pods.each { |name| pod name, :path => host_platform_path }
   pod 'React-debug', :path => "#{prefix}/ReactCommon/react/debug"
   pod 'React-utils', :path => "#{prefix}/ReactCommon/react/utils"
   pod 'React-featureflags', :path => "#{prefix}/ReactCommon/react/featureflags"

@@ -39,12 +39,24 @@ concept TextLayoutManagerBinding =
 
 } // namespace facebook::react::hostplatform::textlayoutmanager
 
+// If the platform does not supply a name, the check below finds this one.
+namespace facebook::react::hostplatform::unbound {
+struct TextLayoutManager {};
+} // namespace facebook::react::hostplatform::unbound
+
+namespace facebook::react::hostplatform::textlayoutmanager::contract {
+using namespace unbound;
+using BoundTextLayoutManager = TextLayoutManager;
+} // namespace facebook::react::hostplatform::textlayoutmanager::contract
+
 namespace facebook::react {
 
 static_assert(
     hostplatform::textlayoutmanager::TextLayoutManagerBinding<
-        hostplatform::textlayoutmanager::TextLayoutManager>,
+        hostplatform::textlayoutmanager::contract::BoundTextLayoutManager>,
     "RN host point textlayoutmanager.TextLayoutManager: TextLayoutManager must be "
     "constructible from a ContextContainer, and measure must return TextMeasurement");
+
+using TextLayoutManager = hostplatform::textlayoutmanager::TextLayoutManager;
 
 } // namespace facebook::react

@@ -118,6 +118,76 @@ test('a package without a platform manifest is an error', () => {
   expect(result.stderr).toContain('reactNative.platform');
 });
 
+function customManifest(libraries, {hostPlatform = '.'} = {}) {
+  const manifest = path.join(dir, 'package.json');
+  fs.writeFileSync(
+    manifest,
+    JSON.stringify({
+      reactNative: {platform: {name: 'custom', hostPlatform, libraries}},
+    }),
+  );
+  return manifest;
+}
+
+// CMake breaks long messages into lines.
+function flat(text) {
+  return text.replace(/\s+/g, '');
+}
+
+test('an unknown library in the manifest is an error that names it', () => {
+  const result = select(
+    GRAPHICS,
+    customManifest({'react/renderer/grafics': {}}),
+  );
+  expect(result.status).not.toBe(0);
+  expect(flat(result.stderr)).toContain('react/renderer/grafics');
+});
+
+test('an include folder that does not exist is an error that names it', () => {
+  const result = select(
+    GRAPHICS,
+    customManifest({[GRAPHICS]: {includeDirs: ['platform/custom']}}),
+  );
+  expect(result.status).not.toBe(0);
+  expect(flat(result.stderr)).toContain('platform/custom');
+});
+
+test('sources that match no file are an error that names the glob', () => {
+  const result = select(
+    GRAPHICS,
+    customManifest({[GRAPHICS]: {sources: ['platform/cxx/*.swift']}}),
+  );
+  expect(result.status).not.toBe(0);
+  expect(flat(result.stderr)).toContain('platform/cxx/*.swift');
+});
+
+test('a bindings folder that does not exist is an error that names it', () => {
+  const result = select(
+    GRAPHICS,
+    customManifest({}, {hostPlatform: './missing-bindings'}),
+  );
+  expect(result.status).not.toBe(0);
+  expect(flat(result.stderr)).toContain('missing-bindings');
+});
+
+// Without this, a platform can list sources that CocoaPods never compiles.
+test('a podspec reads the sources of every library in the iOS manifest', () => {
+  const ios = path.join(ROOT, 'packages/react-native-ios/package.json');
+  const {libraries} = JSON.parse(fs.readFileSync(ios, 'utf8')).reactNative
+    .platform;
+  const podspecs = fs
+    .readdirSync(REACT_COMMON, {recursive: true})
+    .filter(file => file.endsWith('.podspec'))
+    .map(file => fs.readFileSync(path.join(REACT_COMMON, file), 'utf8'))
+    .join('\n');
+  const unused = Object.keys(libraries).filter(
+    library =>
+      libraries[library].sources != null &&
+      !podspecs.includes(`ources("${library}")`),
+  );
+  expect(unused).toEqual([]);
+});
+
 test('every path in every manifest exists', () => {
   const missing = [];
   const all = {
@@ -125,7 +195,9 @@ test('every path in every manifest exists', () => {
     ios: path.join(ROOT, 'packages/react-native-ios/package.json'),
   };
   for (const [name, manifest] of Object.entries(all)) {
-    const {platform} = JSON.parse(fs.readFileSync(manifest, 'utf8')).reactNative;
+    const {platform} = JSON.parse(
+      fs.readFileSync(manifest, 'utf8'),
+    ).reactNative;
     expect(platform.name).toBe(name);
     for (const [library, entry] of Object.entries(platform.libraries)) {
       const dirs = [

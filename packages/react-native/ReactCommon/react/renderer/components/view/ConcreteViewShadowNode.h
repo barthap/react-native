@@ -112,7 +112,7 @@ class ConcreteViewShadowNode : public ConcreteShadowNode<
       BaseShadowNode::orderIndex_ = 0;
     }
 
-    bool isKeyboardFocusable = HostPlatformViewTraitsInitializer::isKeyboardFocusable(props) || props.accessible;
+    bool isKeyboardFocusable = hostplatform::view::isKeyboardFocusable(props) || props.accessible;
 
     if (isKeyboardFocusable) {
       BaseShadowNode::traits_.set(ShadowNodeTraits::Trait::KeyboardFocusable);

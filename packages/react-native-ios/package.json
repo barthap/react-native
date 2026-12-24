@@ -68,9 +68,6 @@
           ]
         },
         "react/renderer/imagemanager": {
-          "sources": [
-            "platform/ios/**/*.{m,mm,cpp,h}"
-          ],
           "includeDirs": [
             "platform/ios"
           ]

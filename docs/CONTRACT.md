@@ -9,7 +9,12 @@ supplies. Each one is a host point.
   Its name is the name of the declaring header with `Bindings`. It puts the symbols in
   `facebook::react::hostplatform::<library>`.
 
-A missing or wrong binding stops the build, and the error names the host point.
+Shared code uses the symbols from the bindings. A platform does not need the older header
+and type names, such as `HostPlatformViewProps.h` or `Float.h`. Third-party code can
+include those headers, so a platform that wants to support it must supply them too.
+
+A missing binding file, a missing symbol, or a symbol of the wrong type stops the build,
+and the error names the host point.
 
 ## Host points
 
@@ -25,23 +30,70 @@ The last three columns show the `platform/` folder that supplies the implementat
 | `text.ParagraphProps` | `react/renderer/components/text/HostParagraphProps.h` | The props class of a paragraph. It derives from `BaseParagraphProps`. | `cxx` | `android` | `cxx` |
 | `text.ParagraphState` | `react/renderer/components/text/HostParagraphState.h` | The state of a paragraph. It has `attributedString`, `paragraphAttributes`, and `layoutManager`. | `cxx` | `android` | `cxx` |
 | `graphics.Float` | `react/renderer/graphics/HostFloat.h` | The floating-point type of the platform. | `ios` | `android` | `cxx` |
-| `graphics.Color` | `react/renderer/graphics/HostColor.h` | The color type, `colorFromComponents`, and `colorComponentsFromColor`. | `ios` | `android` | `cxx` |
+| `graphics.Color` | `react/renderer/graphics/HostColor.h` | `Color`, `UndefinedColor`, and the color functions. See below. | `ios` | `android` | `cxx` |
 | `graphics.PlatformColorParser` | `react/renderer/graphics/HostPlatformColorParser.h` | `parsePlatformColor`. It returns `SharedColor`. | `ios` | `android` | `cxx` |
 | `imagemanager.ImageRequestParams` | `react/renderer/imagemanager/HostImageRequestParams.h` | The parameters of an image request. The type is default constructible and equality comparable. | `ios` | `android` | `cxx` |
 | `textlayoutmanager.TextLayoutManager` | `react/renderer/textlayoutmanager/HostTextLayoutManager.h` | The text measurement class. A `ContextContainer` constructs it, and `measure` returns `TextMeasurement`. | `ios` | `android` | `cxx` |
 | `utils.LowPriorityExecutor` | `react/utils/HostLowPriorityExecutor.h` | `execute`, which runs work with low priority. | `ios` | `android` | `cxx` |
 | `runtimeexecutor.SyncUIThread` | `ReactCommon/HostRuntimeExecutorSync.h` | `executeSynchronouslyOnSameThread_CAN_DEADLOCK`. | `ios` | `cxx` | `cxx` |
 
+`graphics.Color` needs these symbols:
+
+- `Color`: a regular type that converts to `int32_t` and has `std::hash`.
+- `UndefinedColor`: the value of a color that is not set.
+- `hostPlatformColorFromRGBA(uint8_t r, uint8_t g, uint8_t b, uint8_t a)` returns `Color`.
+- `hostPlatformColorFromComponents(ColorComponents)` returns `Color`.
+- `colorComponentsFromHostPlatformColor(Color)` returns `ColorComponents`.
+- `alphaFromHostPlatformColor`, `redFromHostPlatformColor`, `greenFromHostPlatformColor`,
+  and `blueFromHostPlatformColor` take a `Color` and return `float`.
+- `hostPlatformColorIsColorMeaningful(Color)` returns `bool`.
+
+## Write a platform package
+
+A platform is a package with `reactNative.platform` in its `package.json`:
+
+```json
+{
+  "reactNative": {
+    "platform": {
+      "name": "example",
+      "hostPlatform": "./hostplatform",
+      "libraries": {
+        "react/renderer/graphics": {
+          "sources": ["platform/cxx/**/*.cpp"],
+          "includeDirs": ["platform/cxx"]
+        }
+      }
+    }
+  }
+}
+```
+
+- `hostPlatform` is the folder with the bindings headers, relative to the package.
+- `libraries` selects files that are in `ReactCommon`. A key is a folder of `ReactCommon`,
+  and the paths are relative to that folder. Libraries without an entry have no platform
+  files. An unknown key, a missing folder, and a glob without a match are errors.
+- `links` and `privateIncludeDirs` are for CMake only. CocoaPods ignores them.
+
+A platform for CocoaPods also needs:
+
+- `React-hostplatform.podspec`, which supplies the headers in `hostPlatform`. Headers of the
+  platform itself go there too, because each core pod can include them.
+- Another podspec in the same folder, if the platform compiles its own sources. CocoaPods
+  cannot compile files outside `ReactCommon` through the manifest. This pod can depend on
+  core pods such as `React-Fabric`; `React-hostplatform` cannot. `use_react_native!` installs
+  every podspec in the package folder.
+
+CocoaPods always compiles the iOS files of `React-ImageManager`, `React-RuntimeApple`, and
+`React-NativeModulesApple`. A platform cannot replace them through the manifest.
+
 ## Select a platform
 
-A platform is a package with `reactNative.platform` in its `package.json`. The manifest
-lists the sources, include folders, and libraries for each `ReactCommon` library.
-
-- CMake: pass `-DRN_HOST_PLATFORM_MANIFEST=<package.json>`.
-- CocoaPods: call `prepare_react_native_project!(host_platform: "<name>")` in the Podfile.
-  The default is `ios`.
-
-There is no default platform for CMake.
+- CMake: pass `-DRN_HOST_PLATFORM_MANIFEST=<package.json>`. There is no default.
+- CocoaPods: call `prepare_react_native_project!(host_platform: "<platform>")` in the
+  Podfile. The value is the `<name>` of a package `@rn-agnostic/<name>`, or the path of the
+  platform's `package.json`. Without it, an iOS target gets the iOS platform, and another
+  target is an error.
 
 ## Change the contract
 

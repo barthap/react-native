@@ -17,10 +17,20 @@
 
 #include <concepts>
 
+// If the platform does not supply a name, the check below finds this one.
+namespace facebook::react::hostplatform::unbound {
+struct ParagraphProps {};
+} // namespace facebook::react::hostplatform::unbound
+
+namespace facebook::react::hostplatform::text::contract {
+using namespace unbound;
+using BoundParagraphProps = ParagraphProps;
+} // namespace facebook::react::hostplatform::text::contract
+
 namespace facebook::react {
 
 static_assert(
-    std::derived_from<hostplatform::text::ParagraphProps, BaseParagraphProps>,
+    std::derived_from<hostplatform::text::contract::BoundParagraphProps, BaseParagraphProps>,
     "RN host point text.ParagraphProps: ParagraphProps must derive from BaseParagraphProps");
 
 } // namespace facebook::react

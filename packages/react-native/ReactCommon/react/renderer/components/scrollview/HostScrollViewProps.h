@@ -17,10 +17,20 @@
 
 #include <concepts>
 
+// If the platform does not supply a name, the check below finds this one.
+namespace facebook::react::hostplatform::unbound {
+struct ScrollViewProps {};
+} // namespace facebook::react::hostplatform::unbound
+
+namespace facebook::react::hostplatform::scrollview::contract {
+using namespace unbound;
+using BoundScrollViewProps = ScrollViewProps;
+} // namespace facebook::react::hostplatform::scrollview::contract
+
 namespace facebook::react {
 
 static_assert(
-    std::derived_from<hostplatform::scrollview::ScrollViewProps, BaseScrollViewProps>,
+    std::derived_from<hostplatform::scrollview::contract::BoundScrollViewProps, BaseScrollViewProps>,
     "RN host point scrollview.ScrollViewProps: ScrollViewProps must derive from BaseScrollViewProps");
 
 } // namespace facebook::react

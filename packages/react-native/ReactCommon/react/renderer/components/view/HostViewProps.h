@@ -17,10 +17,20 @@
 
 #include <concepts>
 
+// If the platform does not supply a name, the check below finds this one.
+namespace facebook::react::hostplatform::unbound {
+struct ViewProps {};
+} // namespace facebook::react::hostplatform::unbound
+
+namespace facebook::react::hostplatform::view::contract {
+using namespace unbound;
+using BoundViewProps = ViewProps;
+} // namespace facebook::react::hostplatform::view::contract
+
 namespace facebook::react {
 
 static_assert(
-    std::derived_from<hostplatform::view::ViewProps, BaseViewProps>,
+    std::derived_from<hostplatform::view::contract::BoundViewProps, BaseViewProps>,
     "RN host point view.ViewProps: ViewProps must derive from BaseViewProps");
 
 } // namespace facebook::react

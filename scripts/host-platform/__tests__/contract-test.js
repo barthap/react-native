@@ -23,6 +23,20 @@ const path = require('path');
 
 const ROOT = path.resolve(__dirname, '../../..');
 
+// The libraries that have a `React/` folder with an umbrella header.
+const UMBRELLA_LIBRARIES = findUmbrellaLibraries(REACT_COMMON);
+
+function findUmbrellaLibraries(folder) {
+  return fs
+    .readdirSync(folder, {withFileTypes: true})
+    .filter(entry => entry.isDirectory())
+    .flatMap(entry =>
+      entry.name === 'React'
+        ? [path.relative(REACT_COMMON, folder)]
+        : findUmbrellaLibraries(path.join(folder, entry.name)),
+    );
+}
+
 let dir;
 beforeEach(() => {
   dir = fs.mkdtempSync(path.join(os.tmpdir(), 'host-contract-'));
@@ -37,22 +51,75 @@ function write(file, content) {
   fs.writeFileSync(target, content);
 }
 
-// Compiles only the declaring header, with the bindings from `dir`.
-function compile(point) {
-  const include = [dir, REACT_COMMON, path.join(REACT_COMMON, 'runtimeexecutor')];
-  const result = spawnSync(
+function clang(input, includeDirs) {
+  const {status, stderr} = spawnSync(
     'clang++',
     [
       '-std=c++20',
       '-fsyntax-only',
-      ...include.map(folder => `-I${folder}`),
+      '-DFOLLY_NO_CONFIG=1',
+      '-DFOLLY_MOBILE=0',
+      '-DFOLLY_USE_LIBCPP=1',
+      '-DFOLLY_HAVE_PTHREAD=1',
+      '-DFOLLY_CFG_NO_COROUTINES=1',
+      ...includeDirs.map(folder => `-I${folder}`),
       '-x',
       'c++',
       '-',
     ],
-    {encoding: 'utf8', input: `#include <${point.header}>\n`},
+    {encoding: 'utf8', input},
   );
-  return {status: result.status, stderr: result.stderr};
+  return {status, stderr};
+}
+
+// Compiles only the declaring header, with the bindings from `dir`.
+function compile(point) {
+  return clang(`#include <${point.header}>\n`, [
+    dir,
+    REACT_COMMON,
+    path.join(REACT_COMMON, 'runtimeexecutor'),
+  ]);
+}
+
+// The include folders of Fantom, with the bindings from `dir` first. Libraries
+// in `without` do not get their platform folders.
+function fantomIncludeDirs({without = []} = {}) {
+  const thirdParty = path.join(
+    ROOT,
+    'packages/react-native/ReactAndroid/build/third-party-ndk',
+  );
+  const folders = [
+    path.join(ROOT, 'private/react-native-fantom/build/third-party/folly'),
+    path.join(thirdParty, 'glog/exported'),
+    path.join(thirdParty, 'double-conversion'),
+    path.join(thirdParty, 'boost/boost_1_83_0'),
+    path.join(thirdParty, 'fmt/include'),
+    path.join(thirdParty, 'fast_float/include'),
+  ];
+  const missing = folders.filter(folder => !fs.existsSync(folder));
+  if (missing.length > 0) {
+    throw new Error(
+      `Run "yarn fantom" once to get the third-party headers: ${missing.join(', ')}`,
+    );
+  }
+  const {libraries} = JSON.parse(
+    fs.readFileSync(path.join(BINDINGS_DIRS.fantom, 'package.json'), 'utf8'),
+  ).reactNative.platform;
+  return [
+    dir,
+    BINDINGS_DIRS.fantom,
+    REACT_COMMON,
+    ...['callinvoker', 'jsi', 'runtimeexecutor', 'yoga'].map(library =>
+      path.join(REACT_COMMON, library),
+    ),
+    ...UMBRELLA_LIBRARIES.map(library => path.join(REACT_COMMON, library)),
+    ...Object.entries(libraries)
+      .filter(([library]) => !without.includes(library))
+      .flatMap(([library, {includeDirs = []}]) =>
+        includeDirs.map(folder => path.join(REACT_COMMON, library, folder)),
+      ),
+    ...folders,
+  ];
 }
 
 const points = findPoints();
@@ -80,24 +147,157 @@ test.each(points.map(point => [point.name, point]))(
   },
 );
 
-test('a binding of the wrong type is an error that names the point', () => {
-  const point = points.find(({name}) => name === 'graphics.Color');
+test.each(points.map(point => [point.name, point]))(
+  '%s: a binding file without the symbols is an error that names the point',
+  (name, point) => {
+    const bindings = fs.readFileSync(
+      path.join(BINDINGS_DIRS.fantom, point.bindings),
+      'utf8',
+    );
+    write(point.bindings, bindings.replace(/^namespace [^]*$/m, ''));
+    const {status, stderr} = clang(
+      `#include <${point.header}>\n`,
+      fantomIncludeDirs(),
+    );
+    expect(status).not.toBe(0);
+    expect(stderr.split('\n').find(line => / error: /.test(line))).toContain(
+      `RN host point ${name}: `,
+    );
+  },
+);
+
+test.each(points.map(point => [point.name, point]))(
+  '%s: the Fantom binding compiles',
+  (name, point) => {
+    expect(clang(`#include <${point.header}>\n`, fantomIncludeDirs())).toEqual({
+      status: 0,
+      stderr: '',
+    });
+  },
+);
+
+// An out-of-tree platform reads only docs/CONTRACT.md. It does not know the old
+// header and type names.
+test('a platform that supplies only the contract compiles with shared code', () => {
+  const guard = '#pragma once\n';
+  const open = library =>
+    `namespace facebook::react::hostplatform::${library} {\n`;
   write(
-    point.bindings,
-    `#pragma once
-#include <memory>
+    'react/renderer/graphics/HostFloatBindings.h',
+    `${guard}${open('graphics')}using Float = double; }`,
+  );
+  write(
+    'react/renderer/graphics/HostColorBindings.h',
+    `${guard}#include <cstdint>
+#include <functional>
 #include <react/renderer/graphics/ColorComponents.h>
-namespace facebook::react::hostplatform::graphics {
-using Color = std::unique_ptr<int>;
-Color colorFromComponents(ColorComponents components);
-ColorComponents colorComponentsFromColor(const Color &color);
+${open('graphics')}
+struct Color {
+  uint32_t argb{0};
+  bool operator==(const Color &) const = default;
+  explicit operator int32_t() const { return int32_t(argb); }
+};
+inline constexpr Color UndefinedColor{};
+inline Color hostPlatformColorFromRGBA(uint8_t r, uint8_t g, uint8_t b, uint8_t a) { return {uint32_t(a << 24 | r << 16 | g << 8 | b)}; }
+inline Color hostPlatformColorFromComponents(ColorComponents) { return {}; }
+inline ColorComponents colorComponentsFromHostPlatformColor(Color) { return {}; }
+inline float alphaFromHostPlatformColor(Color) { return 0; }
+inline float redFromHostPlatformColor(Color) { return 0; }
+inline float greenFromHostPlatformColor(Color) { return 0; }
+inline float blueFromHostPlatformColor(Color) { return 0; }
+inline bool hostPlatformColorIsColorMeaningful(Color) noexcept { return true; }
+}
+template <> struct std::hash<facebook::react::hostplatform::graphics::Color> {
+  size_t operator()(const facebook::react::hostplatform::graphics::Color &color) const { return color.argb; }
+};
+`,
+  );
+  write(
+    'react/renderer/graphics/HostPlatformColorParserBindings.h',
+    `${guard}#include <react/renderer/core/RawValue.h>
+#include <react/renderer/graphics/Color.h>
+#include <react/utils/ContextContainer.h>
+${open('graphics')}
+SharedColor parsePlatformColor(const ContextContainer &, int32_t surfaceId, const RawValue &);
 }
 `,
   );
-  const {status, stderr} = compile(point);
-  expect(status).not.toBe(0);
-  expect(stderr).toContain('RN host point graphics.Color: Color must be');
+  for (const [name, body] of [
+    ['ViewProps', 'using BaseViewProps::BaseViewProps;'],
+    ['ViewEventEmitter', 'using BaseViewEventEmitter::BaseViewEventEmitter;'],
+    ['Touch', ''],
+  ]) {
+    write(
+      `react/renderer/components/view/Host${name}Bindings.h`,
+      `${guard}#include <react/renderer/components/view/Base${name}.h>
+${open('view')}struct ${name} : Base${name} { ${body} }; }
+`,
+    );
+  }
+  write(
+    'react/renderer/components/view/HostViewTraitsBindings.h',
+    `${guard}#include <react/renderer/components/view/ViewProps.h>
+${open('view')}
+inline bool formsStackingContext(const ViewProps &) { return false; }
+inline bool formsView(const ViewProps &) { return false; }
+inline bool isKeyboardFocusable(const ViewProps &) { return false; }
+}
+`,
+  );
+  const sharedFiles = [
+    'react/renderer/graphics/Color.cpp',
+    'react/renderer/components/view/ViewShadowNode.cpp',
+    'react/renderer/components/view/BoxShadowPropsConversions.cpp',
+    'react/renderer/components/view/FilterPropsConversions.cpp',
+  ];
+  expect(
+    clang(
+      [
+        '#include <react/renderer/graphics/Transform.h>',
+        '#include <react/renderer/components/view/ViewComponentDescriptor.h>',
+        '#include <react/renderer/components/view/conversions.h>',
+        ...sharedFiles.map(file => `#include "${file}"`),
+        '',
+      ].join('\n'),
+      fantomIncludeDirs({
+        without: ['react/renderer/graphics', 'react/renderer/components/view'],
+      }),
+    ),
+  ).toEqual({status: 0, stderr: ''});
 });
+
+test.each(points.map(point => [point.name, point]))(
+  '%s: bindings of the wrong type are an error that names the point',
+  (name, point) => {
+    const bindings = fs.readFileSync(
+      path.join(BINDINGS_DIRS.fantom, point.bindings),
+      'utf8',
+    );
+    const types = [...bindings.matchAll(/^using (\w+) = /gm)];
+    const functions = [...bindings.matchAll(/^using [\w:]+::(\w+);/gm)];
+    expect(types.length + functions.length).toBeGreaterThan(0);
+    write(
+      point.bindings,
+      bindings.replace(
+        /^(namespace .* \{\n)[^]*$/m,
+        [
+          '$1struct Wrong { explicit Wrong(int); };',
+          ...types.map(match => `using ${match[1]} = Wrong;`),
+          ...functions.map(match => `void ${match[1]}(Wrong);`),
+          '}\n',
+        ].join('\n'),
+      ),
+    );
+    const {status, stderr} = clang(
+      `#include <${point.header}>\n`,
+      fantomIncludeDirs(),
+    );
+    expect(status).not.toBe(0);
+    expect(stderr.split('\n').find(line => / error: /.test(line))).toContain(
+      `RN host point ${name}: `,
+    );
+  },
+);
 
 test('a correct binding compiles', () => {
   const point = points.find(({name}) => name === 'graphics.Float');

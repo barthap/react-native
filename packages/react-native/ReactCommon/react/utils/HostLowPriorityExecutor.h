@@ -17,17 +17,28 @@
 #include <functional>
 #include <utility>
 
-namespace facebook::react::hostplatform::utils {
+// If the platform does not supply a name, the check below finds this one.
+namespace facebook::react::hostplatform::unbound {
+void execute();
+} // namespace facebook::react::hostplatform::unbound
+
+// The parentheses stop argument-dependent lookup.
+namespace facebook::react::hostplatform::utils::contract {
+using namespace unbound;
 
 template <typename WorkT>
-concept LowPriorityExecutorBinding = requires(WorkT work) { execute(std::move(work)); };
+concept LowPriorityExecutorBinding = requires(WorkT work) { (execute)(std::move(work)); };
 
-} // namespace facebook::react::hostplatform::utils
+} // namespace facebook::react::hostplatform::utils::contract
 
 namespace facebook::react {
 
 static_assert(
-    hostplatform::utils::LowPriorityExecutorBinding<std::function<void()>>,
+    hostplatform::utils::contract::LowPriorityExecutorBinding<std::function<void()>>,
     "RN host point utils.LowPriorityExecutor: execute must take std::function<void()> &&");
+
+namespace LowPriorityExecutor {
+using hostplatform::utils::execute;
+} // namespace LowPriorityExecutor
 
 } // namespace facebook::react

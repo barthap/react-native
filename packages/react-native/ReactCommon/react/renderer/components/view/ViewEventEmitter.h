@@ -12,6 +12,6 @@
 #include <react/renderer/components/view/HostViewEventEmitter.h>
 
 namespace facebook::react {
-using ViewEventEmitter = HostPlatformViewEventEmitter;
+using ViewEventEmitter = hostplatform::view::ViewEventEmitter;
 using SharedViewEventEmitter = std::shared_ptr<const ViewEventEmitter>;
 } // namespace facebook::react

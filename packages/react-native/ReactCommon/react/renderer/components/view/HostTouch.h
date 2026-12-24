@@ -17,10 +17,20 @@
 
 #include <concepts>
 
+// If the platform does not supply a name, the check below finds this one.
+namespace facebook::react::hostplatform::unbound {
+struct Touch {};
+} // namespace facebook::react::hostplatform::unbound
+
+namespace facebook::react::hostplatform::view::contract {
+using namespace unbound;
+using BoundTouch = Touch;
+} // namespace facebook::react::hostplatform::view::contract
+
 namespace facebook::react {
 
 static_assert(
-    std::derived_from<hostplatform::view::Touch, BaseTouch>,
+    std::derived_from<hostplatform::view::contract::BoundTouch, BaseTouch>,
     "RN host point view.Touch: Touch must derive from BaseTouch");
 
 } // namespace facebook::react

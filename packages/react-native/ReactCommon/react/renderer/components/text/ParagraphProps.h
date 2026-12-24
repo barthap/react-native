@@ -18,5 +18,5 @@ namespace facebook::react {
  * Most of the props are directly stored in composed `ParagraphAttributes`
  * object.
  */
-using ParagraphProps = HostPlatformParagraphProps;
+using ParagraphProps = hostplatform::text::ParagraphProps;
 } // namespace facebook::react

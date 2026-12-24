@@ -74,13 +74,122 @@ class HostPlatformTest < Test::Unit::TestCase
         assert_match(/foo/, error.message)
     end
 
+    def test_whenAppHasThePackage_resolvesItFromTheApp
+        with_platform_package("node_modules/@rn-agnostic/custom", "custom") do |root, platform|
+            ReactNativeHostPlatform.use!('custom', app_path: File.join(root, "ios"))
+
+            assert_equal(platform, ReactNativeHostPlatform.package_dir)
+        end
+    end
+
+    def test_whenPlatformIsAManifestPath_usesIt
+        with_platform_package("other-name", "custom") do |_, platform|
+            ReactNativeHostPlatform.use!(File.join(platform, "package.json"))
+
+            assert_equal(platform, ReactNativeHostPlatform.package_dir)
+        end
+    end
+
+    def test_whenManifestHasAnUnknownLibrary_raisesWithItsName
+        assert_manifest_error(/react\/renderer\/grafics/, {"react/renderer/grafics" => {}})
+    end
+
+    def test_whenManifestHasAFolderThatDoesNotExist_raisesWithItsName
+        assert_manifest_error(/platform\/custom/, {"react/utils" => {"includeDirs" => ["platform/custom"]}})
+    end
+
+    def test_whenSourcesMatchNoFile_raisesWithTheGlob
+        assert_manifest_error(/platform\/ios\/\*\.swift/, {"react/utils" => {"sources" => ["platform/ios/*.swift"]}})
+    end
+
+    # CocoaPods ignores files outside the folder of a pod and does not report it.
+    def test_whenSourcesAreOutsideReactNative_raises
+        assert_manifest_error(/React-hostplatform/, {"react/utils" => {"sources" => ["../../../../platform/*.cpp"]}})
+        assert_manifest_error(/React-hostplatform/, {"react/utils" => {"includeDirs" => ["../../../../platform"]}})
+    end
+
+    def test_whenBindingsFolderDoesNotExist_raises
+        with_platform_package("custom", "custom") do |_, platform|
+            FileUtils.rm_r(File.join(platform, "hostplatform"))
+
+            error = assert_raises(RuntimeError) { ReactNativeHostPlatform.use!(File.join(platform, "package.json")) }
+            assert_match(/hostplatform/, error.message)
+        end
+    end
+
+    # The standard Podfile does not name a platform.
+    def test_default_isIosForAnIosTarget
+        ReactNativeHostPlatform.use_default!
+        ReactNativeHostPlatform.check_target!(:ios)
+
+        assert_equal("react-native-ios", File.basename(ReactNativeHostPlatform.package_dir))
+    end
+
+    def test_default_keepsAnEarlierSelection
+        with_platform_package("custom", "custom") do |_, platform|
+            ReactNativeHostPlatform.use!(File.join(platform, "package.json"))
+            ReactNativeHostPlatform.use_default!
+            ReactNativeHostPlatform.check_target!(:osx)
+
+            assert_equal(platform, ReactNativeHostPlatform.package_dir)
+        end
+    end
+
+    def test_default_isAnErrorForAnotherTarget
+        ReactNativeHostPlatform.use_default!
+
+        error = assert_raises(RuntimeError) { ReactNativeHostPlatform.check_target!(:osx) }
+        assert_match(/osx/, error.message)
+        assert_match(/host_platform:/, error.message)
+    end
+
+    # A platform compiles its own sources in a second pod, which can depend on
+    # the pods that depend on React-hostplatform.
+    def test_pods_areAllPodspecsOfThePackage
+        with_platform_package("custom", "custom") do |_, platform|
+            FileUtils.touch(["React-hostplatform", "React-custom-sources"].map { |pod| File.join(platform, "#{pod}.podspec") })
+            ReactNativeHostPlatform.use!(File.join(platform, "package.json"))
+
+            assert_equal(["React-custom-sources", "React-hostplatform"], ReactNativeHostPlatform.pods)
+        end
+    end
+
+    def test_pods_withoutTheBindingsPod_raises
+        with_platform_package("custom", "custom") do |_, platform|
+            ReactNativeHostPlatform.use!(File.join(platform, "package.json"))
+
+            error = assert_raises(RuntimeError) { ReactNativeHostPlatform.pods }
+            assert_match(/React-hostplatform\.podspec/, error.message)
+        end
+    end
+
+    def with_platform_package(folder, name, libraries = {})
+        Dir.mktmpdir do |tmp|
+            root = File.realpath(tmp)
+            platform = File.join(root, folder)
+            FileUtils.mkdir_p([File.join(platform, "hostplatform"), File.join(root, "ios")])
+            File.write(File.join(platform, "package.json"), JSON.generate({
+                "name" => "@rn-agnostic/#{name}",
+                "reactNative" => {"platform" => {"name" => name, "hostPlatform" => "./hostplatform", "libraries" => libraries}},
+            }))
+            yield root, platform
+        end
+    end
+
+    def assert_manifest_error(pattern, libraries)
+        with_platform_package("custom", "custom", libraries) do |_, platform|
+            error = assert_raises(RuntimeError) { ReactNativeHostPlatform.use!(File.join(platform, "package.json")) }
+            assert_match(pattern, error.message)
+        end
+    end
+
     def test_whenPackageIsBehindASymlink_resolvesIt
         Dir.mktmpdir do |tmp|
             root = File.realpath(tmp)
             store = File.join(root, "node_modules/.pnpm")
             react_native = File.join(store, "react-native@1/node_modules/react-native")
             platform = File.join(store, "ios@1/node_modules/@rn-agnostic/ios")
-            FileUtils.mkdir_p([react_native, platform, File.join(store, "react-native@1/node_modules/@rn-agnostic")])
+            FileUtils.mkdir_p([react_native, File.join(platform, "hostplatform"), File.join(store, "react-native@1/node_modules/@rn-agnostic")])
             File.write(File.join(react_native, "package.json"), '{"name":"react-native"}')
             File.write(File.join(platform, "package.json"), JSON.generate({
                 "name" => "@rn-agnostic/ios",

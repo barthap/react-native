@@ -17,21 +17,30 @@
 
 #include <concepts>
 
-namespace facebook::react::hostplatform::view {
+// If the platform does not supply a name, the check below finds this one.
+namespace facebook::react::hostplatform::unbound {
+void formsStackingContext();
+void formsView();
+void isKeyboardFocusable();
+} // namespace facebook::react::hostplatform::unbound
+
+// The parentheses stop argument-dependent lookup.
+namespace facebook::react::hostplatform::view::contract {
+using namespace unbound;
 
 template <typename PropsT>
 concept ViewTraitsBinding = requires(const PropsT &props) {
-  { formsStackingContext(props) } -> std::same_as<bool>;
-  { formsView(props) } -> std::same_as<bool>;
-  { isKeyboardFocusable(props) } -> std::same_as<bool>;
+  { (formsStackingContext)(props) } -> std::same_as<bool>;
+  { (formsView)(props) } -> std::same_as<bool>;
+  { (isKeyboardFocusable)(props) } -> std::same_as<bool>;
 };
 
-} // namespace facebook::react::hostplatform::view
+} // namespace facebook::react::hostplatform::view::contract
 
 namespace facebook::react {
 
 static_assert(
-    hostplatform::view::ViewTraitsBinding<ViewProps>,
+    hostplatform::view::contract::ViewTraitsBinding<ViewProps>,
     "RN host point view.ViewTraits: formsStackingContext, formsView, and isKeyboardFocusable must take "
     "const ViewProps & and return bool");
 

@@ -14,6 +14,6 @@
 #include <memory>
 
 namespace facebook::react {
-using ScrollViewProps = HostPlatformScrollViewProps;
+using ScrollViewProps = hostplatform::scrollview::ScrollViewProps;
 using SharedScrollViewProps = std::shared_ptr<const ScrollViewProps>;
 } // namespace facebook::react

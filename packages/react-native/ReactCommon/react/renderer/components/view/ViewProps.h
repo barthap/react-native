@@ -12,6 +12,6 @@
 #include <react/renderer/components/view/HostViewProps.h>
 
 namespace facebook::react {
-using ViewProps = HostPlatformViewProps;
+using ViewProps = hostplatform::view::ViewProps;
 using SharedViewProps = std::shared_ptr<const ViewProps>;
 } // namespace facebook::react

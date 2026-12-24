@@ -178,14 +178,12 @@ Pod::Spec.new do |s|
     ss.subspec "scrollview" do |sss|
       sss.dependency             "React-Fabric/coreUmbrella"
       sss.dependency             "React-Fabric/components/viewUmbrella"
-      sss.source_files         = podspec_sources("react/renderer/components/scrollview/**/*.{m,mm,cpp,h}", "react/renderer/components/scrollview/**/*.{h}")
+      sss.source_files         = podspec_sources(["react/renderer/components/scrollview/*.{m,mm,cpp,h}", *ReactNativeHostPlatform.sources("react/renderer/components/scrollview")], ["react/renderer/components/scrollview/*.{h}", *ReactNativeHostPlatform.headers("react/renderer/components/scrollview")])
       sss.header_dir           = "react/renderer/components/scrollview"
-      sss.exclude_files        = "react/renderer/components/scrollview/tests", "react/renderer/components/scrollview/platform/android"
     end
 
     ss.subspec "legacyviewmanagerinterop" do |sss|
-      sss.source_files         = podspec_sources("react/renderer/components/legacyviewmanagerinterop/**/*.{m,mm,cpp,h}", "react/renderer/components/legacyviewmanagerinterop/**/*.{h}")
-      sss.exclude_files        = "react/renderer/components/legacyviewmanagerinterop/tests"
+      sss.source_files         = podspec_sources(["react/renderer/components/legacyviewmanagerinterop/*.{m,mm,cpp,h}", *ReactNativeHostPlatform.sources("react/renderer/components/legacyviewmanagerinterop")], ["react/renderer/components/legacyviewmanagerinterop/*.{h}", *ReactNativeHostPlatform.headers("react/renderer/components/legacyviewmanagerinterop")])
       sss.header_dir           = "react/renderer/components/legacyviewmanagerinterop"
     end
   end

@@ -16,12 +16,24 @@
 
 #include <concepts>
 
+// If the platform does not supply a name, the check below finds this one.
+namespace facebook::react::hostplatform::unbound {
+struct ImageRequestParams {};
+} // namespace facebook::react::hostplatform::unbound
+
+namespace facebook::react::hostplatform::imagemanager::contract {
+using namespace unbound;
+using BoundImageRequestParams = ImageRequestParams;
+} // namespace facebook::react::hostplatform::imagemanager::contract
+
 namespace facebook::react {
 
 static_assert(
-    std::default_initializable<hostplatform::imagemanager::ImageRequestParams> &&
-        std::equality_comparable<hostplatform::imagemanager::ImageRequestParams>,
+    std::default_initializable<hostplatform::imagemanager::contract::BoundImageRequestParams> &&
+        std::equality_comparable<hostplatform::imagemanager::contract::BoundImageRequestParams>,
     "RN host point imagemanager.ImageRequestParams: ImageRequestParams must be default "
     "constructible and equality comparable");
+
+using ImageRequestParams = hostplatform::imagemanager::ImageRequestParams;
 
 } // namespace facebook::react

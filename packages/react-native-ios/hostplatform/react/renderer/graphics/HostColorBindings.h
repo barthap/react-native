@@ -14,15 +14,14 @@
 namespace facebook::react::hostplatform::graphics {
 
 using Color = facebook::react::Color;
-
-inline Color colorFromComponents(ColorComponents components)
-{
-  return hostPlatformColorFromComponents(components);
-}
-
-inline ColorComponents colorComponentsFromColor(Color color)
-{
-  return colorComponentsFromHostPlatformColor(color);
-}
+using facebook::react::hostPlatformColorFromRGBA;
+using facebook::react::hostPlatformColorFromComponents;
+using facebook::react::colorComponentsFromHostPlatformColor;
+using facebook::react::alphaFromHostPlatformColor;
+using facebook::react::redFromHostPlatformColor;
+using facebook::react::greenFromHostPlatformColor;
+using facebook::react::blueFromHostPlatformColor;
+using facebook::react::hostPlatformColorIsColorMeaningful;
+using HostPlatformColor::UndefinedColor;
 
 } // namespace facebook::react::hostplatform::graphics
