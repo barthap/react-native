@@ -25,10 +25,8 @@ using StreamID = const std::string;
 using Headers = std::map<std::string, std::string>;
 using IOReadError = const std::string;
 
-namespace {
 class Stream; // Defined in NetworkIOAgent.cpp
 using StreamsMap = std::unordered_map<std::string, std::shared_ptr<Stream>>;
-} // namespace
 
 struct LoadNetworkResourceRequest {
   std::string url;

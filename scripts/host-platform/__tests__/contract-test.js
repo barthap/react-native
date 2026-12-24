@@ -338,6 +338,27 @@ test('a correct binding compiles', () => {
   expect(compile(point)).toEqual({status: 0, stderr: ''});
 });
 
+test('the checker also checks a platform that is not in this repository', () => {
+  const checker = path.join(ROOT, 'scripts/host-platform/check-contract.js');
+  const manifest = {
+    reactNative: {platform: {name: 'example', hostPlatform: './bindings'}},
+  };
+  write('package.json', JSON.stringify(manifest));
+  for (const point of points.slice(1)) {
+    write(`bindings/${point.bindings}`, '');
+  }
+  const run = () =>
+    spawnSync('node', [checker, path.join(dir, 'package.json')], {
+      encoding: 'utf8',
+    });
+  expect(run()).toMatchObject({
+    status: 1,
+    stderr: `example does not bind ${points[0].name}\n`,
+  });
+  write(`bindings/${points[0].bindings}`, '');
+  expect(run()).toMatchObject({status: 0, stderr: ''});
+});
+
 test('shared code does not bypass the contract', () => {
   expect(findBypasses()).toEqual([]);
 });

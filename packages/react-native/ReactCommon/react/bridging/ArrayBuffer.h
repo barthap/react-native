@@ -60,6 +60,10 @@ struct Bridging<jsi::ArrayBuffer> {
   }
 };
 
+// JSI_VERSION comes from node-api-jsi. Its version 21 does not have
+// `ArrayBuffer::tryGetMutableBuffer` and `ArrayBuffer::detached`.
+#if !defined(JSI_VERSION) || JSI_VERSION > 21
+
 /* AsyncArrayBuffer holds ArrayBuffer bytes for use off the JS thread. Move-only.
  *
  * Always backed by a shared_ptr<jsi::MutableBuffer>: either one borrowed from
@@ -178,5 +182,7 @@ struct Bridging<AsyncArrayBuffer> {
     return {rt, rt.createArrayBuffer(buffer.getMutableBuffer())};
   }
 };
+
+#endif
 
 } // namespace facebook::react

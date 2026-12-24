@@ -16,7 +16,8 @@
  * - shared code reaches platform code only through the declaring headers;
  * - shared code does not select a platform with the preprocessor.
  *
- * Usage: node scripts/host-platform/check-contract.js
+ * Usage: node scripts/host-platform/check-contract.js [<package.json> ...]
+ * Each package.json is the manifest of a platform that is not in this repository.
  */
 
 const fs = require('fs');
@@ -53,6 +54,11 @@ const PLATFORM_HEADER_NAMES = new Set([
   ...PLATFORM_HEADERS.map(header => path.basename(header)),
 ]);
 
+// The path in the form that `#include` uses, also on Windows.
+function relativePath(from, to) {
+  return path.relative(from, to).split(path.sep).join('/');
+}
+
 const NOT_SHARED = new Set(['platform', 'tests', 'iostests', '__tests__']);
 
 function* sharedFiles(dir) {
@@ -75,9 +81,10 @@ function findPoints(reactCommon = REACT_COMMON) {
       .readFileSync(file, 'utf8')
       .match(/^#error "RN host point (\w+\.\w+): no \S+ /m);
     if (match) {
-      const header = path
-        .relative(reactCommon, file)
-        .replace(/^runtimeexecutor\//, '');
+      const header = relativePath(reactCommon, file).replace(
+        /^runtimeexecutor\//,
+        '',
+      );
       points.push({
         name: match[1],
         header,
@@ -106,7 +113,7 @@ function findBypasses(reactCommon = REACT_COMMON) {
           path.basename(header) !== ownBindings)
       ) {
         bypasses.push(
-          `${path.relative(reactCommon, file)}:${index + 1}: ${header}`,
+          `${relativePath(reactCommon, file)}:${index + 1}: ${header}`,
         );
       }
     });
@@ -124,7 +131,7 @@ const ALLOWED_PLATFORM_CHECKS = new Set([
 function findPlatformChecks(reactCommon = REACT_COMMON) {
   const checks = [];
   for (const file of sharedFiles(reactCommon)) {
-    const relative = path.relative(reactCommon, file);
+    const relative = relativePath(reactCommon, file);
     if (ALLOWED_PLATFORM_CHECKS.has(relative)) {
       continue;
     }
@@ -139,12 +146,22 @@ function findPlatformChecks(reactCommon = REACT_COMMON) {
   return checks;
 }
 
-function main() {
+function readPlatform(manifest) {
+  const {name, hostPlatform} = JSON.parse(fs.readFileSync(manifest, 'utf8'))
+    .reactNative.platform;
+  return [name, path.resolve(path.dirname(manifest), hostPlatform)];
+}
+
+function main(manifests) {
   const errors = [
     ...findBypasses().map(bypass => `Bypass: ${bypass}`),
     ...findPlatformChecks().map(check => `Platform check: ${check}`),
   ];
-  for (const [platform, dir] of Object.entries(BINDINGS_DIRS)) {
+  const platforms = [
+    ...Object.entries(BINDINGS_DIRS),
+    ...manifests.map(readPlatform),
+  ];
+  for (const [platform, dir] of platforms) {
     for (const point of findPoints()) {
       if (!fs.existsSync(path.join(dir, point.bindings))) {
         errors.push(`${platform} does not bind ${point.name}`);
@@ -156,7 +173,7 @@ function main() {
 }
 
 if (require.main === module) {
-  main();
+  main(process.argv.slice(2));
 }
 
 module.exports = {

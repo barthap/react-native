@@ -78,12 +78,16 @@ struct AccessibilityState {
   std::optional<bool> expanded{std::nullopt};
   enum CheckedState { Unchecked, Checked, Mixed, None };
   CheckedState checked{CheckedState::None};
+  std::optional<bool> readOnly{std::nullopt};
+  std::optional<bool> multiselectable{std::nullopt};
+  std::optional<bool> required{std::nullopt};
 };
 
 constexpr bool operator==(const AccessibilityState &lhs, const AccessibilityState &rhs)
 {
   return lhs.disabled == rhs.disabled && lhs.selected == rhs.selected && lhs.checked == rhs.checked &&
-      lhs.busy == rhs.busy && lhs.expanded == rhs.expanded;
+      lhs.busy == rhs.busy && lhs.expanded == rhs.expanded && lhs.readOnly == rhs.readOnly &&
+      lhs.multiselectable == rhs.multiselectable && lhs.required == rhs.required;
 }
 
 struct AccessibilityLabelledBy {

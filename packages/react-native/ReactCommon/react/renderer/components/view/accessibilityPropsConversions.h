@@ -169,6 +169,18 @@ inline void fromRawValue(const PropsParserContext &context, const RawValue &valu
   if (expanded != map.end()) {
     fromRawValue(context, expanded->second, result.expanded);
   }
+  auto readOnly = map.find("readOnly");
+  if (readOnly != map.end()) {
+    fromRawValue(context, readOnly->second, result.readOnly);
+  }
+  auto multiselectable = map.find("multiselectable");
+  if (multiselectable != map.end()) {
+    fromRawValue(context, multiselectable->second, result.multiselectable);
+  }
+  auto required = map.find("required");
+  if (required != map.end()) {
+    fromRawValue(context, required->second, result.required);
+  }
 }
 
 inline std::string toString(const ImportantForAccessibility &importantForAccessibility)

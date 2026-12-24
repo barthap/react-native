@@ -104,4 +104,5 @@ is correct on every platform is a normal change in shared code.
 
 Run `node scripts/host-platform/check-contract.js` to check that every platform binds
 every point, and that shared code does not include platform headers or select a platform
-with `TARGET_OS_*`.
+with `TARGET_OS_*`. To check a platform that is not in this repository also, pass the path of
+its `package.json`.

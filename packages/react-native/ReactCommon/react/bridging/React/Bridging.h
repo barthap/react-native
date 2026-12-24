@@ -26,7 +26,10 @@
 #include <react/bridging/CallbackWrapper.h>
 #include <react/bridging/Class.h>
 #include <react/bridging/Convert.h>
+// A consumer that does not have folly can use the other bridges.
+#if __has_include(<folly/dynamic.h>) && __has_include(<double-conversion/double-conversion.h>)
 #include <react/bridging/Dynamic.h>
+#endif
 #include <react/bridging/Error.h>
 #include <react/bridging/EventEmitter.h>
 #include <react/bridging/Function.h>

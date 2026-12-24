@@ -47,6 +47,8 @@ using StreamInitCallback =
 using IOReadCallback =
     std::function<void(std::variant<IOReadError, IOReadResult>)>;
 
+} // namespace
+
 /**
  * Private class owning state and implementing the listener for a particular
  * request
@@ -126,7 +128,10 @@ class Stream : public NetworkRequestListener,
     for (const auto& [name, value] : headers) {
       std::string lowerName = name;
       std::transform(
-          lowerName.begin(), lowerName.end(), lowerName.begin(), ::tolower);
+          lowerName.begin(),
+          lowerName.end(),
+          lowerName.begin(),
+          [](unsigned char c) { return static_cast<char>(::tolower(c)); });
       if (lowerName == "content-type") {
         isText_ = isTextMimeType(value);
         break;
@@ -215,7 +220,7 @@ class Stream : public NetworkRequestListener,
     auto bytesRead = data_.gcount();
     std::string output;
 
-    buffer.resize(bytesRead);
+    buffer.resize(static_cast<size_t>(bytesRead));
     if (isText_) {
       auto originalSize = buffer.size();
       // Maybe resize to drop the last 1-3 bytes so that buffer is valid.
@@ -251,13 +256,12 @@ class Stream : public NetworkRequestListener,
   bool isText_{false};
   std::optional<std::string> error_;
   std::stringstream data_;
-  long bytesReceived_{0};
+  size_t bytesReceived_{0};
   std::optional<std::function<void()>> cancelFunction_{std::nullopt};
   std::unique_ptr<StreamInitCallback> initCb_;
   std::vector<std::tuple<long /* bytesToRead */, IOReadCallback>>
       pendingReadRequests_;
 };
-} // namespace
 
 NetworkIOAgent::~NetworkIOAgent() {
   if (networkAgentId_) {
@@ -442,7 +446,7 @@ void NetworkIOAgent::handleIoRead(const cdp::PreparsedRequest& req) {
     return;
   } else {
     it->second->read(
-        size ? *size : DEFAULT_BYTES_PER_READ,
+        size ? static_cast<unsigned long>(*size) : DEFAULT_BYTES_PER_READ,
         [requestId,
          frontendChannel = frontendChannel_,
          streamId,

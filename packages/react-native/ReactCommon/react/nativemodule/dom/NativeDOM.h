@@ -33,7 +33,7 @@ class NativeDOM : public NativeDOMCxxSpec<NativeDOM> {
  public:
   NativeDOM(std::shared_ptr<CallInvoker> jsInvoker);
 
-#pragma mark - Methods from the `Node` interface (for `ReadOnlyNode`).
+#pragma mark - Methods from the Node interface (for ReadOnlyNode).
 
   double compareDocumentPosition(jsi::Runtime &rt, jsi::Value nativeNodeReference, jsi::Value otherNativeNodeReference);
 
@@ -45,7 +45,7 @@ class NativeDOM : public NativeDOMCxxSpec<NativeDOM> {
 
   bool isConnected(jsi::Runtime &rt, jsi::Value nativeNodeReference);
 
-#pragma mark - Methods from the `Element` interface (for `ReactNativeElement`).
+#pragma mark - Methods from the Element interface (for ReactNativeElement).
 
   std::tuple<
       /* topWidth: */ int,
@@ -82,7 +82,7 @@ class NativeDOM : public NativeDOMCxxSpec<NativeDOM> {
 
   void setPointerCapture(jsi::Runtime &rt, std::shared_ptr<const ShadowNode> shadowNode, double pointerId);
 
-#pragma mark - Methods from the `HTMLElement` interface (for `ReactNativeElement`).
+#pragma mark - Methods from the HTMLElement interface (for ReactNativeElement).
 
   std::tuple<
       /* offsetParent: */ jsi::Value,
@@ -93,7 +93,7 @@ class NativeDOM : public NativeDOMCxxSpec<NativeDOM> {
 
   jsi::Value linkRootNode(jsi::Runtime &rt, SurfaceId surfaceId, jsi::Value instanceHandle);
 
-#pragma mark - Legacy layout APIs (for `ReactNativeElement`).
+#pragma mark - Legacy layout APIs (for ReactNativeElement).
 
   void
   measure(jsi::Runtime &rt, std::shared_ptr<const ShadowNode> shadowNode, const MeasureOnSuccessCallback &callback);
@@ -110,7 +110,7 @@ class NativeDOM : public NativeDOMCxxSpec<NativeDOM> {
       jsi::Function onFail,
       const MeasureLayoutOnSuccessCallback &onSuccess);
 
-#pragma mark - Legacy direct manipulation APIs (for `ReactNativeElement`).
+#pragma mark - Legacy direct manipulation APIs (for ReactNativeElement).
 
   void setNativeProps(jsi::Runtime &rt, std::shared_ptr<const ShadowNode> shadowNode, jsi::Value updatePayload);
 };

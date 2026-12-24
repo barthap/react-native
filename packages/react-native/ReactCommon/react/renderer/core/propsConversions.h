@@ -184,7 +184,7 @@ T convertRawProp(
   // Special case: `null` always means "the prop was removed, use default
   // value".
   if (!rawValue->hasValue()) [[unlikely]] {
-    return defaultValue;
+    return static_cast<T>(defaultValue);
   }
 
   try {
@@ -195,7 +195,7 @@ T convertRawProp(
     // In case of errors, log the error and fall back to the default
     // TODO: report this using ErrorUtils so it's more visible to the user
     LOG(ERROR) << "Error while converting prop '" << name << "': " << e.what();
-    return defaultValue;
+    return static_cast<T>(defaultValue);
   }
 }
 
