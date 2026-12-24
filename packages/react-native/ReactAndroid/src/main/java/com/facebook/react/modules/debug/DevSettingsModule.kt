@@ -64,6 +64,10 @@ public class DevSettingsModule(
     // iOS only
   }
 
+  override fun setIsSecondaryClickToShowDevMenuEnabled(enabled: Boolean) {
+    // macOS only
+  }
+
   override fun addListener(eventName: String) {
     // iOS only
   }

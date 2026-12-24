@@ -590,6 +590,9 @@ RCT_EXPORT_MODULE()	// [macOS]
 - (void)setIsShakeToShowDevMenuEnabled:(BOOL)enabled
 {
 }
+- (void)setIsSecondaryClickToShowDevMenuEnabled:(BOOL)enabled // [macOS]
+{
+}
 
 - (std::shared_ptr<facebook::react::TurboModule>)getTurboModule:
     (const facebook::react::ObjCTurboModule::InitParams &)params
