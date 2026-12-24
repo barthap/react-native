@@ -14,7 +14,7 @@ function createDefaultExportNameReplacer(filePath: string): PluginObj<unknown> {
   return {
     visitor: {
       Identifier(node) {
-        const fileName = filePath.split('/').pop() ?? '';
+        const fileName = filePath.split(/[\\/]/).pop() ?? '';
         const moduleName = fileName.split('.')[0];
 
         if (node.node.name === '$$EXPORT_DEFAULT_DECLARATION$$') {

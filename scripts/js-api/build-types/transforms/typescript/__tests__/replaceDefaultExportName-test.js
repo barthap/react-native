@@ -39,4 +39,10 @@ describe('replaceDefaultExportName', () => {
       export default $$Foo;"
     `);
   });
+
+  test('should use only the file name of a Windows path', async () => {
+    const code = `export default Foo;`;
+    const result = await translate(code, 'C:\\mock\\module\\Foo.js');
+    expect(result).toContain('export default $$Foo;');
+  });
 });
