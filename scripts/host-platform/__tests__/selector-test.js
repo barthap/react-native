@@ -228,3 +228,24 @@ test('every path in every manifest exists', () => {
   }
   expect(missing).toEqual([]);
 });
+
+// The Podfile script installs the pod of the selected host platform. Autolinking
+// must not add the pod of another one: CocoaPods then stops on two sources.
+test('no host platform package with a podspec is autolinked on Apple platforms', () => {
+  const packages = fs
+    .readdirSync(path.join(ROOT, 'packages'))
+    .map(name => path.join(ROOT, 'packages', name))
+    .filter(folder =>
+      fs.existsSync(path.join(folder, 'React-hostplatform.podspec')),
+    );
+  expect(packages.length).toBeGreaterThan(1);
+
+  for (const folder of packages) {
+    const config = path.join(folder, 'react-native.config.js');
+    expect([config, fs.existsSync(config)]).toEqual([config, true]);
+    // The macOS config needs the community CLI, which is not in this repository.
+    expect(fs.readFileSync(config, 'utf8')).toContain(
+      'dependency: {platforms: {android: null, ios: null, macos: null}}',
+    );
+  }
+});
