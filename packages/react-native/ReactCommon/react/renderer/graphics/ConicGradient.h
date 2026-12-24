@@ -9,7 +9,7 @@
 
 #include <react/renderer/debug/flags.h>
 #include <react/renderer/graphics/ColorStop.h>
-#include <react/renderer/graphics/Float.h>
+#include <react/renderer/graphics/HostFloat.h>
 #include <react/renderer/graphics/RadialGradient.h>
 
 #if RN_DEBUG_STRING_CONVERTIBLE

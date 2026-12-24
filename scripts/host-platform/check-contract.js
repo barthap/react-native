@@ -115,10 +115,11 @@ function findBypasses(reactCommon = REACT_COMMON) {
 }
 
 // `TARGET_OS_MAC` is true for every Apple platform, so it does not select one.
-// The file in the list comes from upstream and does not use platform code.
+// The files in the list come from upstream and do not use platform code.
 const PLATFORM_CHECK = /\bTARGET_OS_(?!MAC\b)\w+/;
 const ALLOWED_PLATFORM_CHECKS = new Set([
   'reactperflogger/reactperflogger/ReactPerfetto.cpp',
+  'reactperflogger/reactperflogger/ReactPerfettoTraceRecorder.cpp',
 ]);
 
 function findPlatformChecks(reactCommon = REACT_COMMON) {

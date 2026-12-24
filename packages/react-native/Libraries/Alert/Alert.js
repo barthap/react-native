@@ -327,7 +327,7 @@ class Alert {
       callbackOrButtons.forEach((btn, index) => {
         callbacks[index] = btn.onPress;
         if (Boolean(btn.text) || index < (callbackOrButtons || []).length - 1) {
-          const btnDef: {[number]: string} = {};
+          const btnDef: {[key: number]: string} = {};
           btnDef[index] = btn.text ?? '';
           buttons.push(btnDef);
         }
