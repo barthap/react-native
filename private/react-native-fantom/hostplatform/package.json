@@ -1,0 +1,84 @@
+{
+  "name": "@rn-agnostic/fantom",
+  "version": "0.89.1",
+  "private": true,
+  "description": "Host platform of the Fantom test host",
+  "license": "MIT",
+  "reactNative": {
+    "platform": {
+      "name": "fantom",
+      "hostPlatform": ".",
+      "libraries": {
+        "react/renderer/components/modal": {
+          "sources": [
+            "platform/cxx/*.cpp"
+          ]
+        },
+        "react/renderer/components/scrollview": {
+          "sources": [
+            "platform/cxx/react/renderer/components/scrollview/*.cpp"
+          ],
+          "includeDirs": [
+            "platform/cxx"
+          ],
+          "privateIncludeDirs": [
+            "platform/cxx/react/renderer/components/scrollview"
+          ]
+        },
+        "react/renderer/components/text": {
+          "sources": [
+            "platform/cxx/react/renderer/components/text/*.cpp"
+          ],
+          "includeDirs": [
+            "platform/cxx"
+          ],
+          "privateIncludeDirs": [
+            "platform/cxx/react/renderer/components/text"
+          ]
+        },
+        "react/renderer/components/view": {
+          "sources": [
+            "platform/cxx/react/renderer/components/view/*.cpp"
+          ],
+          "includeDirs": [
+            "platform/cxx"
+          ]
+        },
+        "react/renderer/graphics": {
+          "sources": [
+            "platform/cxx/react/renderer/graphics/*.cpp"
+          ],
+          "includeDirs": [
+            "platform/cxx"
+          ]
+        },
+        "react/renderer/imagemanager": {
+          "sources": [
+            "platform/cxx/react/renderer/imagemanager/*.cpp"
+          ],
+          "includeDirs": [
+            "platform/cxx"
+          ]
+        },
+        "react/renderer/textlayoutmanager": {
+          "sources": [
+            "platform/cxx/react/renderer/textlayoutmanager/*.cpp"
+          ],
+          "includeDirs": [
+            "platform/cxx"
+          ]
+        },
+        "react/runtime": {
+          "links": [
+            "react_featureflags"
+          ]
+        },
+        "react/utils": {
+          "includeDirs": [
+            "platform/cxx"
+          ]
+        }
+      }
+    }
+  }
+}
