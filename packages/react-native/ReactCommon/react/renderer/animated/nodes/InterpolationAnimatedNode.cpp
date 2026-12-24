@@ -22,6 +22,19 @@
 
 namespace facebook::react {
 
+namespace {
+
+// JavaScript sends a processed color as an ARGB integer.
+Color colorFromARGB(int64_t argb) {
+  return hostPlatformColorFromRGBA(
+      static_cast<uint8_t>((argb >> 16) & 0xff),
+      static_cast<uint8_t>((argb >> 8) & 0xff),
+      static_cast<uint8_t>(argb & 0xff),
+      static_cast<uint8_t>((argb >> 24) & 0xff));
+}
+
+} // namespace
+
 InterpolationAnimatedNode::InterpolationAnimatedNode(
     Tag tag,
     const folly::dynamic& config,
@@ -40,7 +53,7 @@ InterpolationAnimatedNode::InterpolationAnimatedNode(
   if (outputType == "color") {
     isColorValue_ = true;
     for (const auto& rangeValue : nodeConfig["outputRange"]) {
-      colorOutputRanges_.push_back(static_cast<int>(rangeValue.asInt()));
+      colorOutputRanges_.push_back(colorFromARGB(rangeValue.asInt()));
     }
   } else if (outputType == "platform_color") {
     for (const auto& rangeValue : nodeConfig["outputRange"]) {
@@ -175,7 +188,7 @@ double InterpolationAnimatedNode::interpolateColor(double value) {
   const auto outputMin = colorOutputRanges_[index];
   const auto outputMax = colorOutputRanges_[index + 1];
   if (outputMin == outputMax) {
-    return outputMin;
+    return static_cast<int32_t>(outputMin);
   }
 
   const auto inputMin = inputRanges_[index];
@@ -241,7 +254,7 @@ double InterpolationAnimatedNode::interpolatePlatformColor(double value) {
   auto outputMax = *outputMaxSharedColor;
 
   if (outputMin == outputMax) {
-    return outputMin;
+    return static_cast<int32_t>(outputMin);
   }
 
   const auto inputMin = inputRanges_[index];

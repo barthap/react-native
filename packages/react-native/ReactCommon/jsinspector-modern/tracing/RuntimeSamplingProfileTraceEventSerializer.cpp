@@ -323,7 +323,8 @@ RuntimeSamplingProfileTraceEventSerializer::serializeAndDispatch(
     auto threadProfileStateIterator =
         threadProfiles.find(currentSampleThreadId);
     if (threadProfileStateIterator == threadProfiles.end()) {
-      RuntimeProfileId nextProfileId = profileIdGenerator.getNext();
+      auto nextProfileId =
+          static_cast<RuntimeProfileId>(profileIdGenerator.getNext());
       auto profileStartTime =
           threadProfiles.empty() ? tracingStartTime : currentSampleTimestamp;
 
