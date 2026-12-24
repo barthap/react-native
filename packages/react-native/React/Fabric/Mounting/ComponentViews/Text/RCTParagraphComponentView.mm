@@ -8,8 +8,14 @@
 #import "RCTParagraphComponentView.h"
 #import "RCTParagraphComponentAccessibilityProvider.h"
 
+#if !TARGET_OS_OSX // [macOS]
 #import <MobileCoreServices/UTCoreTypes.h>
 #import <react/featureflags/ReactNativeFeatureFlags.h>
+#endif // [macOS]
+#if TARGET_OS_OSX // [macOS
+#import <QuartzCore/CAShapeLayer.h>
+#endif // macOS]
+
 #import <react/renderer/components/text/ParagraphComponentDescriptor.h>
 #import <react/renderer/components/text/ParagraphProps.h>
 #import <react/renderer/components/text/ParagraphState.h>
@@ -22,6 +28,10 @@
 
 #import "RCTConversions.h"
 #import "RCTFabricComponentsPlugins.h"
+
+#if TARGET_OS_OSX // [macOS
+#import <React/RCTSurfaceTouchHandler.h>
+#endif // macOS]
 
 using namespace facebook::react;
 
@@ -44,9 +54,30 @@ static BOOL RCTAttributedStringHasAttachments(const AttributedString &attributed
   return NO;
 }
 
+#if TARGET_OS_OSX // [macOS
+// Cancel React Native's touch handling by finding the RCTSurfaceTouchHandler
+// gesture recognizer in the view hierarchy and toggling its enabled state.
+// This matches what RCTSurfaceTouchHandler._cancelTouches does internally.
+static void RCTCancelTouchesForView(RCTPlatformView *view)
+{
+  while (view) {
+    for (id gestureHandler in view.gestureRecognizers) {
+      if ([gestureHandler isKindOfClass:[RCTSurfaceTouchHandler class]]) {
+        [gestureHandler setEnabled:NO];
+        [gestureHandler setEnabled:YES];
+        return;
+      }
+    }
+    view = view.superview;
+  }
+}
+#endif // macOS]
+
+#pragma mark - RCTParagraphTextView (default, non-selectable) // [macOS]
+
 // ParagraphTextView is an auxiliary view we set as contentView so the drawing
 // can happen on top of the layers manipulated by RCTViewComponentView (the parent view)
-@interface RCTParagraphTextView : UIView
+@interface RCTParagraphTextView : RCTUIView // [macOS]
 
 @property (nonatomic) ParagraphShadowNode::ConcreteState::Shared state;
 @property (nonatomic) ParagraphAttributes paragraphAttributes;
@@ -55,23 +86,42 @@ static BOOL RCTAttributedStringHasAttachments(const AttributedString &attributed
 
 @end
 
-#if !TARGET_OS_TV
+// [macOS Platform-native text view used when selectable={true}.
+// Handles both text rendering and native text selection.
+#if TARGET_OS_OSX
+@interface RCTParagraphSelectableTextView : NSTextView
+
+- (void)setNeedsDisplay;
+
+#else
+@interface RCTParagraphSelectableTextView : UITextView
+#endif
+
+@end
+// macOS]
+
+#pragma mark - RCTParagraphComponentView // [macOS]
+
+#if !TARGET_OS_OSX && !TARGET_OS_TV // [macOS]
 @interface RCTParagraphComponentView () <UIEditMenuInteractionDelegate>
 
 @property (nonatomic, nullable) UIEditMenuInteraction *editMenuInteraction API_AVAILABLE(ios(16.0));
 
 @end
-#else
-@interface RCTParagraphComponentView ()
+#else // [macOS
+@interface RCTParagraphComponentView () <NSTextViewDelegate>
 @end
-#endif
+#endif // macOS]
 
 @implementation RCTParagraphComponentView {
   ParagraphAttributes _paragraphAttributes;
   RCTParagraphComponentAccessibilityProvider *_accessibilityProvider;
+#if !TARGET_OS_OSX // [macOS]
   UILongPressGestureRecognizer *_longPressGestureRecognizer;
+#endif // [macOS]
   RCTParagraphTextView *_textView;
   CGRect _textLayoutFrame;
+  RCTParagraphSelectableTextView *_selectableTextView; // [macOS]
 }
 
 - (instancetype)initWithFrame:(CGRect)frame
@@ -79,10 +129,12 @@ static BOOL RCTAttributedStringHasAttachments(const AttributedString &attributed
   if (self = [super initWithFrame:frame]) {
     _props = ParagraphShadowNode::defaultSharedProps();
 
+#if !TARGET_OS_OSX // [macOS]
     self.opaque = NO;
+#endif // [macOS]
     _textView = [RCTParagraphTextView new];
-    _textView.backgroundColor = UIColor.clearColor;
     _textView.drawingFrame = self.bounds;
+    _textView.backgroundColor = RCTPlatformColor.clearColor; // [macOS]
     self.contentView = _textView;
   }
 
@@ -133,11 +185,14 @@ static BOOL RCTAttributedStringHasAttachments(const AttributedString &attributed
   _textView.paragraphAttributes = _paragraphAttributes;
 
   if (newParagraphProps.isSelectable != oldParagraphProps.isSelectable) {
+    // [macOS Replaced enableContextMenu/disableContextMenu with _enableSelection/_disableSelection
+    // to swap in a native text view that supports text selection.
     if (newParagraphProps.isSelectable) {
-      [self enableContextMenu];
+      [self _enableSelection];
     } else {
-      [self disableContextMenu];
+      [self _disableSelection];
     }
+    // macOS]
   }
 
   [super updateProps:props oldProps:oldProps];
@@ -163,9 +218,14 @@ static BOOL RCTAttributedStringHasAttachments(const AttributedString &attributed
     [_textView setNeedsDisplay];
   }
 
+  if (_selectableTextView) { // [macOS]
+    [self updateSelectableTextStorage];
+  }
+
   // If the attributed string has changed, we need to notify the accessibility system that something changed,
   // otherwise it may hold on to stale values (this happens most often when an element is updated async)
   // https://github.com/react/react-native/issues/58145
+#if !TARGET_OS_OSX // [macOS]
   if (state && oldState) {
     const auto &newData = std::static_pointer_cast<const ParagraphShadowNode::ConcreteState>(state)->getData();
     const auto &oldData = std::static_pointer_cast<const ParagraphShadowNode::ConcreteState>(oldState)->getData();
@@ -181,6 +241,7 @@ static BOOL RCTAttributedStringHasAttachments(const AttributedString &attributed
       UIAccessibilityPostNotification(UIAccessibilityLayoutChangedNotification, nil);
     }
   }
+#endif // [macOS]
 }
 
 - (void)updateLayoutMetrics:(const LayoutMetrics &)layoutMetrics
@@ -211,6 +272,9 @@ static BOOL RCTAttributedStringHasAttachments(const AttributedString &attributed
 - (void)prepareForRecycle
 {
   [super prepareForRecycle];
+  if (_selectableTextView) {
+    [self _disableSelection];
+  }
   _textView.state = nullptr;
   _accessibilityProvider = nil;
 }
@@ -244,8 +308,120 @@ static BOOL RCTAttributedStringHasAttachments(const AttributedString &attributed
   }
 
   _textLayoutFrame = drawingFrame;
+
+  if (_selectableTextView) { // [macOS]
+    [self updateSelectableTextStorage];
+  }
   _textView.frame = textViewFrame;
   _textView.drawingFrame = CGRectOffset(drawingFrame, -textViewFrame.origin.x, -textViewFrame.origin.y);
+  if (_selectableTextView) {
+    _selectableTextView.frame = self.bounds;
+  } else {
+    _textView.frame = self.bounds;
+  }
+}
+
+#pragma mark - Selection Management
+
+- (void)_enableSelection
+{
+  if (_selectableTextView) {
+    return;
+  }
+
+  _selectableTextView = [[RCTParagraphSelectableTextView alloc] initWithFrame:self.bounds];
+
+#if TARGET_OS_OSX // [macOS
+  _selectableTextView.delegate = self;
+  _selectableTextView.usesFontPanel = NO;
+  _selectableTextView.drawsBackground = NO;
+  _selectableTextView.linkTextAttributes = @{};
+  _selectableTextView.editable = NO;
+  _selectableTextView.selectable = YES;
+  _selectableTextView.verticallyResizable = NO;
+  _selectableTextView.layoutManager.usesFontLeading = NO;
+#else // [macOS]
+  _selectableTextView.editable = NO;
+  _selectableTextView.selectable = YES;
+  _selectableTextView.scrollEnabled = NO;
+  _selectableTextView.textContainerInset = UIEdgeInsetsZero;
+  _selectableTextView.textContainer.lineFragmentPadding = 0;
+  _selectableTextView.backgroundColor = [UIColor clearColor];
+#endif // macOS]
+
+  // Sync text content into the native text view.
+  [self updateSelectableTextStorage];
+
+  // Swap: remove the default text view, install the selectable one.
+  [_textView removeFromSuperview];
+  self.contentView = _selectableTextView;
+
+#if !TARGET_OS_OSX // [macOS]
+  // On iOS, also enable the context menu (long press to copy).
+  [self enableContextMenu];
+#endif // [macOS]
+}
+
+- (void)_disableSelection
+{
+  if (!_selectableTextView) {
+    return;
+  }
+
+#if !TARGET_OS_OSX // [macOS]
+  [self disableContextMenu];
+#endif // [macOS]
+
+  // Swap back: remove the selectable text view, restore the default one.
+  [_selectableTextView removeFromSuperview];
+  _selectableTextView = nil;
+
+  self.contentView = _textView;
+  _textView.frame = self.bounds;
+  [_textView setNeedsDisplay];
+}
+
+- (void)updateSelectableTextStorage
+{
+  if (!_selectableTextView || !_textView.state) {
+    return;
+  }
+
+  const auto &stateData = _textView.state->getData();
+  auto textLayoutManager = stateData.layoutManager.lock();
+  if (!textLayoutManager) {
+    return;
+  }
+
+  RCTTextLayoutManager *nativeTextLayoutManager =
+      (RCTTextLayoutManager *)unwrapManagedObject(textLayoutManager->getNativeTextLayoutManager());
+  CGRect frame = RCTCGRectFromRect(_layoutMetrics.getContentFrame());
+
+  NSTextStorage *textStorage = [nativeTextLayoutManager getTextStorageForAttributedString:stateData.attributedString
+                                                                      paragraphAttributes:_paragraphAttributes
+                                                                                     size:frame.size];
+
+#if TARGET_OS_OSX // [macOS
+  // Sync the layout infrastructure into the NSTextView.
+  NSLayoutManager *layoutManager = textStorage.layoutManagers.firstObject;
+  NSTextContainer *textContainer = layoutManager.textContainers.firstObject;
+  [_selectableTextView replaceTextContainer:textContainer];
+
+  // Detach layout managers from the source text storage before syncing content.
+  NSArray<NSLayoutManager *> *managers = [[textStorage layoutManagers] copy];
+  for (NSLayoutManager *manager in managers) {
+    [textStorage removeLayoutManager:manager];
+  }
+
+  _selectableTextView.minSize = frame.size;
+  _selectableTextView.maxSize = frame.size;
+  _selectableTextView.frame = frame;
+  [[_selectableTextView textStorage] setAttributedString:textStorage];
+#else // [macOS]
+  // On iOS, set the attributed text directly. UITextView manages its own layout.
+  _selectableTextView.attributedText = textStorage;
+  _selectableTextView.frame = frame;
+#endif // macOS]
 }
 
 #pragma mark - Accessibility
@@ -272,6 +448,7 @@ static BOOL RCTAttributedStringHasAttachments(const AttributedString &attributed
   return NO;
 }
 
+#if !TARGET_OS_OSX // [macOS]
 - (NSArray *)accessibilityElements
 {
   const auto &paragraphProps = static_cast<const ParagraphProps &>(*_props);
@@ -345,6 +522,12 @@ static BOOL RCTAttributedStringHasAttachments(const AttributedString &attributed
 {
   return [super accessibilityTraits] | UIAccessibilityTraitStaticText;
 }
+#else // [macOS
+- (NSAccessibilityRole)accessibilityRole
+{
+  return [super accessibilityRole] ?: NSAccessibilityStaticTextRole;
+}
+#endif // macOS]
 
 #pragma mark - RCTTouchableComponentViewProtocol
 
@@ -381,6 +564,7 @@ static BOOL RCTAttributedStringHasAttachments(const AttributedString &attributed
 
 #pragma mark - Context Menu
 
+#if !TARGET_OS_OSX // [macOS]
 #if !TARGET_OS_TV
 - (void)enableContextMenu
 {
@@ -422,6 +606,99 @@ static BOOL RCTAttributedStringHasAttachments(const AttributedString &attributed
     [menuController showMenuFromView:self rect:self.bounds];
   }
 }
+#else
+- (void)enableContextMenu
+{
+}
+
+- (void)disableContextMenu
+{
+}
+#endif
+#endif // [macOS]
+
+#pragma mark - macOS Mouse Event Handling
+
+#if TARGET_OS_OSX // [macOS
+
+- (NSView *)hitTest:(NSPoint)point
+{
+  NSView *hitView = [super hitTest:point];
+
+  if (!_selectableTextView) {
+    return hitView;
+  }
+
+  // Intercept clicks on the selectable text view so we can manage selection ourselves,
+  // preventing it from swallowing events that may be handled in JS (e.g. onPress).
+  NSEventType eventType = NSApp.currentEvent.type;
+  BOOL isMouseClickEvent = NSEvent.pressedMouseButtons > 0;
+  BOOL isMouseMoveEventType = eventType == NSEventTypeMouseMoved ||
+      eventType == NSEventTypeMouseEntered ||
+      eventType == NSEventTypeMouseExited ||
+      eventType == NSEventTypeCursorUpdate;
+  BOOL isMouseMoveEvent = !isMouseClickEvent && isMouseMoveEventType;
+  BOOL isTextViewClick = (hitView && hitView == _selectableTextView) && !isMouseMoveEvent;
+
+  return isTextViewClick ? self : hitView;
+}
+
+- (void)rightMouseDown:(NSEvent *)event
+{
+  if (!_selectableTextView) {
+    [super rightMouseDown:event];
+    return;
+  }
+
+  RCTCancelTouchesForView(self);
+  [_selectableTextView rightMouseDown:event];
+}
+
+- (void)mouseDown:(NSEvent *)event
+{
+  if (!_selectableTextView) {
+    [super mouseDown:event];
+    return;
+  }
+
+  // Double/triple-clicks should be forwarded to the NSTextView for word/line selection.
+  BOOL shouldForward = event.clickCount > 1;
+
+  if (!shouldForward) {
+    // Peek at next event to know if a drag (selection) is beginning.
+    NSEvent *nextEvent = [self.window nextEventMatchingMask:NSEventMaskLeftMouseUp | NSEventMaskLeftMouseDragged
+                                                  untilDate:[NSDate distantFuture]
+                                                     inMode:NSEventTrackingRunLoopMode
+                                                    dequeue:NO];
+    shouldForward = nextEvent.type == NSEventTypeLeftMouseDragged;
+  }
+
+  if (shouldForward) {
+    NSView *contentView = self.window.contentView;
+    // -[NSView hitTest:] takes coordinates in a view's superview coordinate system.
+    NSPoint point = [contentView.superview convertPoint:event.locationInWindow fromView:nil];
+
+    if ([contentView hitTest:point] == self) {
+      RCTCancelTouchesForView(self);
+      [self.window makeFirstResponder:_selectableTextView];
+      [_selectableTextView mouseDown:event];
+    }
+  } else {
+    // Clear selection for single clicks.
+    _selectableTextView.selectedRange = NSMakeRange(NSNotFound, 0);
+  }
+}
+
+#pragma mark - NSTextViewDelegate
+
+- (void)textDidEndEditing:(NSNotification *)notification
+{
+  _selectableTextView.selectedRange = NSMakeRange(NSNotFound, 0);
+}
+
+#endif // macOS]
+
+#pragma mark - Responder Chain
 
 - (BOOL)canBecomeFirstResponder
 {
@@ -429,6 +706,7 @@ static BOOL RCTAttributedStringHasAttachments(const AttributedString &attributed
   return paragraphProps.isSelectable;
 }
 
+#if !TARGET_OS_OSX // [macOS]
 - (BOOL)canPerformAction:(SEL)action withSender:(id)sender
 {
   const auto &paragraphProps = static_cast<const ParagraphProps &>(*_props);
@@ -439,6 +717,19 @@ static BOOL RCTAttributedStringHasAttachments(const AttributedString &attributed
 
   return [self.nextResponder canPerformAction:action withSender:sender];
 }
+#else // [macOS
+
+- (BOOL)resignFirstResponder
+{
+  // Don't relinquish first responder while selecting text.
+  if (_selectableTextView && NSRunLoop.currentRunLoop.currentMode == NSEventTrackingRunLoopMode) {
+    return NO;
+  }
+
+  return [super resignFirstResponder];
+}
+
+#endif // macOS]
 
 - (void)copy:(id)sender
 {
@@ -456,18 +747,15 @@ static BOOL RCTAttributedStringHasAttachments(const AttributedString &attributed
 
   [item setObject:attributedText.string forKey:(id)kUTTypeUTF8PlainText];
 
+#if !TARGET_OS_OSX // [macOS]
   UIPasteboard *pasteboard = [UIPasteboard generalPasteboard];
   pasteboard.items = @[ item ];
+#else // [macOS
+  NSPasteboard *pasteboard = [NSPasteboard generalPasteboard];
+  [pasteboard clearContents];
+  [pasteboard setData:rtf forType:NSPasteboardTypeRTFD];
+#endif // macOS]
 }
-#else
-- (void)enableContextMenu
-{
-}
-
-- (void)disableContextMenu
-{
-}
-#endif
 
 @end
 
@@ -476,11 +764,13 @@ Class<RCTComponentViewProtocol> RCTParagraphCls(void)
   return RCTParagraphComponentView.class;
 }
 
+#pragma mark - RCTParagraphTextView Implementation
+
 @implementation RCTParagraphTextView {
   CAShapeLayer *_highlightLayer;
 }
 
-- (UIView *)hitTest:(CGPoint)point withEvent:(UIEvent *)event
+- (RCTUIView *)hitTest:(CGPoint)point withEvent:(UIEvent *)event
 {
   return nil;
 }
@@ -509,7 +799,7 @@ Class<RCTComponentViewProtocol> RCTParagraphCls(void)
                                 if (highlightPath) {
                                   if (!self->_highlightLayer) {
                                     self->_highlightLayer = [CAShapeLayer layer];
-                                    self->_highlightLayer.fillColor = [UIColor colorWithWhite:0 alpha:0.25].CGColor;
+                                    self->_highlightLayer.fillColor = [RCTPlatformColor colorWithWhite:0 alpha:0.25].CGColor; // [macOS]
                                     [self.layer addSublayer:self->_highlightLayer];
                                   }
                                   self->_highlightLayer.position = frame.origin;
@@ -522,3 +812,43 @@ Class<RCTComponentViewProtocol> RCTParagraphCls(void)
 }
 
 @end
+
+// [macOS
+#pragma mark - RCTParagraphSelectableTextView Implementation
+
+@implementation RCTParagraphSelectableTextView
+
+#if TARGET_OS_OSX
+
+- (void)setNeedsDisplay
+{
+  [self setNeedsDisplay:YES];
+}
+
+- (BOOL)canBecomeKeyView
+{
+  // Prevent this NSTextView from participating in the key view loop directly.
+  // The parent RCTParagraphComponentView manages focus instead.
+  return NO;
+}
+
+- (BOOL)resignFirstResponder
+{
+  // Don't relinquish first responder while the user is actively selecting text.
+  if (self.selectable && NSRunLoop.currentRunLoop.currentMode == NSEventTrackingRunLoopMode) {
+    return NO;
+  }
+
+  return [super resignFirstResponder];
+}
+
+#else
+
+// On iOS, let UITextView handle touches natively for selection support.
+// No hitTest override needed — UITextView's built-in gesture recognizers
+// handle long-press-to-select and other selection interactions.
+
+#endif
+
+@end
+// macOS]

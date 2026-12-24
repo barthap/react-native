@@ -8,51 +8,175 @@
 #import <React/RCTUITextField.h>
 
 #import <React/RCTBackedTextInputDelegateAdapter.h>
+#import <React/RCTBackedTextInputDelegate.h> // [macOS]
 #import <React/RCTUtils.h>
 #import <React/UIView+React.h>
 
+#if !TARGET_OS_OSX // [macOS]
 @interface RCTBackedTextFieldDelegateAdapter (PendingTextInputEdit)
 - (void)invalidatePendingTextInputEdit;
 - (void)schedulePendingTextInputEditWithRange:(NSRange)range replacementText:(NSString *)replacementText;
 @end
+#endif // [macOS]
+
+#import <React/RCTTouchHandler.h> // [macOS]
+
+#if TARGET_OS_OSX // [macOS
+
+@interface RCTUITextFieldCell : NSTextFieldCell
+
+@property (nonatomic, assign) UIEdgeInsets textContainerInset;
+@property (nonatomic, getter=isAutomaticTextReplacementEnabled) BOOL automaticTextReplacementEnabled;
+@property (nonatomic, getter=isAutomaticSpellingCorrectionEnabled) BOOL automaticSpellingCorrectionEnabled;
+@property (nonatomic, getter=isContinuousSpellCheckingEnabled) BOOL continuousSpellCheckingEnabled;
+@property (nonatomic, getter=isGrammarCheckingEnabled) BOOL grammarCheckingEnabled;
+@property (nonatomic, strong, nullable) RCTPlatformColor *selectionColor;
+@property (nonatomic, strong, nullable) RCTPlatformColor *insertionPointColor;
+
+@end
+
+@implementation RCTUITextFieldCell
+
+- (NSRect)titleRectForBounds:(NSRect)rect
+{
+  NSRect titleRect = UIEdgeInsetsInsetRect([super titleRectForBounds:rect], self.textContainerInset);
+  // Center the intrinsic text height within the padded control bounds.
+  CGFloat contentHeight = self.cellSize.height;
+  if (contentHeight < titleRect.size.height) {
+    titleRect.origin.y += (titleRect.size.height - contentHeight) / 2;
+    titleRect.size.height = contentHeight;
+  }
+  return titleRect;
+}
+
+- (void)editWithFrame:(NSRect)rect inView:(NSView *)controlView editor:(NSText *)textObj delegate:(id)delegate event:(NSEvent *)event
+{
+  [super editWithFrame:[self titleRectForBounds:rect] inView:controlView editor:textObj delegate:delegate event:event];
+}
+
+- (void)selectWithFrame:(NSRect)rect inView:(NSView *)controlView editor:(NSText *)textObj delegate:(id)delegate start:(NSInteger)selStart length:(NSInteger)selLength
+{
+  [super selectWithFrame:[self titleRectForBounds:rect] inView:controlView editor:textObj delegate:delegate start:selStart length:selLength];
+}
+
+- (void)drawInteriorWithFrame:(NSRect)cellFrame inView:(NSView *)controlView
+{
+  if (self.drawsBackground && self.backgroundColor && self.backgroundColor.alphaComponent > 0) {
+    [self.backgroundColor set];
+    NSRectFill(cellFrame);
+  }
+
+  [super drawInteriorWithFrame:[self titleRectForBounds:cellFrame] inView:controlView];
+}
+
+- (NSText *)setUpFieldEditorAttributes:(NSText *)textObj
+{
+  NSTextView *fieldEditor = (NSTextView *)[super setUpFieldEditorAttributes:textObj];
+  fieldEditor.automaticSpellingCorrectionEnabled = self.isAutomaticSpellingCorrectionEnabled;
+  fieldEditor.automaticTextReplacementEnabled = self.isAutomaticTextReplacementEnabled;
+  fieldEditor.continuousSpellCheckingEnabled = self.isContinuousSpellCheckingEnabled;
+  fieldEditor.grammarCheckingEnabled = self.isGrammarCheckingEnabled;
+  NSMutableDictionary *selectTextAttributes = fieldEditor.selectedTextAttributes.mutableCopy;
+  selectTextAttributes[NSBackgroundColorAttributeName] = self.selectionColor ?: [NSColor selectedControlColor];
+  fieldEditor.selectedTextAttributes = selectTextAttributes;
+  fieldEditor.insertionPointColor = self.insertionPointColor ?: [NSColor textColor];
+  return fieldEditor;
+}
+
+@end
+#endif // macOS]
 
 @implementation RCTUITextField {
   RCTBackedTextFieldDelegateAdapter *_textInputDelegateAdapter;
   NSDictionary<NSAttributedStringKey, id> *_defaultTextAttributes;
+#if !TARGET_OS_OSX // [macOS]
   NSArray<UIBarButtonItemGroup *> *_initialValueLeadingBarButtonGroups;
   NSArray<UIBarButtonItemGroup *> *_initialValueTrailingBarButtonGroups;
+#endif // [macOS]
   NSArray<NSString *> *_acceptDragAndDropTypes;
+#if TARGET_OS_OSX // [macOS
+  BOOL _isUpdatingPlaceholderText;
+  NSArray<NSPasteboardType> *_readablePasteboardTypes;
+#endif // macOS]
 }
+
+#if TARGET_OS_OSX // [macOS
+@dynamic delegate;
+#endif // macOS]
 
 // This should not be needed but internal build were failing without it.
 // This variable is unused.
+#if !TARGET_OS_OSX // [macOS
 @synthesize dataDetectorTypes;
+#endif // macOS]
 
 - (instancetype)initWithFrame:(CGRect)frame
 {
   if (self = [super initWithFrame:frame]) {
+
     [[NSNotificationCenter defaultCenter] addObserver:self
                                              selector:@selector(_textDidChange)
                                                  name:UITextFieldTextDidChangeNotification
                                                object:self];
 
+#if TARGET_OS_OSX // [macOS
+    [self setBordered:NO];
+    [self setAllowsEditingTextAttributes:YES];
+    [self setBackgroundColor:[NSColor clearColor]];
+#endif // macOS]
+
     _textInputDelegateAdapter = [[RCTBackedTextFieldDelegateAdapter alloc] initWithTextField:self];
     _scrollEnabled = YES;
+#if !TARGET_OS_OSX // [macOS]
     _initialValueLeadingBarButtonGroups = nil;
     _initialValueTrailingBarButtonGroups = nil;
+#endif // [macOS]
+#if TARGET_OS_OSX // [macOS
+    _isUpdatingPlaceholderText = NO;
+#endif // macOS]
   }
 
   return self;
 }
 
+#if TARGET_OS_OSX
+- (NSRange)selectedRange {
+  return [[self currentEditor] selectedRange];
+}
+#endif
+
 - (void)_textDidChange
 {
   _textWasPasted = NO;
+#if TARGET_OS_OSX // [macOS
+  [self setAttributedText:[[NSAttributedString alloc] initWithString:[self text]
+                                                          attributes:[self defaultTextAttributes]]];
+  if([[self text] length] == 0) {
+    self.font = [[self defaultTextAttributes] objectForKey:NSFontAttributeName];
+  }
+#endif // macOS]
 }
+
+#if TARGET_OS_OSX // [macOS
+- (BOOL)hasMarkedText
+{
+  return ((NSTextView *)self.currentEditor).hasMarkedText;
+}
+
+- (NSArray<NSAttributedStringKey> *)validAttributesForMarkedText
+{
+	return ((NSTextView *)self.currentEditor).validAttributesForMarkedText ?: @[];
+}
+
+#endif // macOS]
 
 #pragma mark - Accessibility
 
+#if !TARGET_OS_OSX // [macOS]
 - (void)setIsAccessibilityElement:(BOOL)isAccessibilityElement
+#else // [macOS
+- (void)setAccessibilityElement:(BOOL)isAccessibilityElement
+#endif // macOS]
 {
   // UITextField is accessible by default (some nested views are) and disabling that is not supported.
   // On iOS accessible elements cannot be nested, therefore enabling accessibility for some container view
@@ -74,17 +198,166 @@
 
 - (void)setTextContainerInset:(UIEdgeInsets)textContainerInset
 {
+  if (UIEdgeInsetsEqualToEdgeInsets(textContainerInset, _textContainerInset)) {
+    return;
+  }
+
   _textContainerInset = textContainerInset;
+#if !TARGET_OS_OSX // [macOS]
   [self setNeedsLayout];
+#else // [macOS
+  ((RCTUITextFieldCell*)self.cell).textContainerInset = _textContainerInset;
+
+  if (self.currentEditor) {
+    NSRange selectedRange = self.currentEditor.selectedRange;
+
+    // Relocate the NSTextView without changing the selection.
+    [self.cell selectWithFrame:self.bounds
+                        inView:self
+                        editor:self.currentEditor
+                      delegate:self
+                         start:selectedRange.location
+                        length:selectedRange.length];
+  }
+#endif // macOS]
 }
+
+#if TARGET_OS_OSX // [macOS
+
+- (NSResponder *)responder
+{
+  return self;
+}
+
++ (Class)cellClass
+{
+  return RCTUITextFieldCell.class;
+}
+
+- (void)setAttributedText:(NSAttributedString *)attributedText
+{
+  self.attributedStringValue = attributedText;
+}
+
+- (NSAttributedString *)attributedText
+{
+  return self.attributedStringValue;
+}
+
+- (void)setText:(NSString *)text
+{
+  self.stringValue = text;
+}
+
+- (NSString*)text
+{
+  return self.stringValue;
+}
+
+- (void)setAutomaticTextReplacementEnabled:(BOOL)automaticTextReplacementEnabled
+{
+  ((RCTUITextFieldCell*)self.cell).automaticTextReplacementEnabled = automaticTextReplacementEnabled;
+}
+
+- (BOOL)isAutomaticTextReplacementEnabled
+{
+  return ((RCTUITextFieldCell*)self.cell).isAutomaticTextReplacementEnabled;
+}
+
+- (void)setAutomaticSpellingCorrectionEnabled:(BOOL)automaticSpellingCorrectionEnabled
+{
+  ((RCTUITextFieldCell*)self.cell).automaticSpellingCorrectionEnabled = automaticSpellingCorrectionEnabled;
+}
+
+- (BOOL)isAutomaticSpellingCorrectionEnabled
+{
+  return ((RCTUITextFieldCell*)self.cell).isAutomaticSpellingCorrectionEnabled;
+}
+
+- (void)setContinuousSpellCheckingEnabled:(BOOL)continuousSpellCheckingEnabled
+{
+  ((RCTUITextFieldCell*)self.cell).continuousSpellCheckingEnabled = continuousSpellCheckingEnabled;
+}
+
+- (BOOL)isContinuousSpellCheckingEnabled
+{
+  return ((RCTUITextFieldCell*)self.cell).isContinuousSpellCheckingEnabled;
+}
+
+- (void)setGrammarCheckingEnabled:(BOOL)grammarCheckingEnabled
+{
+  ((RCTUITextFieldCell*)self.cell).grammarCheckingEnabled = grammarCheckingEnabled;
+}
+
+- (BOOL)isGrammarCheckingEnabled
+{
+  return ((RCTUITextFieldCell*)self.cell).isGrammarCheckingEnabled;
+}
+
+- (void)setSelectionColor:(RCTPlatformColor *)selectionColor
+{
+  ((RCTUITextFieldCell*)self.cell).selectionColor = selectionColor;
+}
+
+- (RCTPlatformColor*)selectionColor
+{
+  return ((RCTUITextFieldCell*)self.cell).selectionColor;
+}
+
+- (void)setCursorColor:(NSColor *)cursorColor
+{
+    ((RCTUITextFieldCell*)self.cell).insertionPointColor = cursorColor;
+}
+
+- (RCTPlatformColor*)cursorColor
+{
+  return ((RCTUITextFieldCell*)self.cell).insertionPointColor;
+}
+
+- (void)setFont:(UIFont *)font
+{
+  ((RCTUITextFieldCell*)self.cell).font = font;
+}
+
+- (UIFont *)font
+{
+  return ((RCTUITextFieldCell*)self.cell).font;
+}
+
+- (void)setEnableFocusRing:(BOOL)enableFocusRing {
+  if (_enableFocusRing != enableFocusRing) {
+    _enableFocusRing = enableFocusRing;
+  }
+
+  if (enableFocusRing) {
+    [self setFocusRingType:NSFocusRingTypeDefault];
+  } else {
+    [self setFocusRingType:NSFocusRingTypeNone];
+  }
+}
+
+#endif // macOS]
 
 - (void)setPlaceholder:(NSString *)placeholder
 {
+#if !TARGET_OS_OSX // [macOS]
   [super setPlaceholder:placeholder];
+#else // [macOS
+  [super setPlaceholderString:placeholder];
+#endif // macOS]
   [self _updatePlaceholder];
 }
 
-- (void)setPlaceholderColor:(UIColor *)placeholderColor
+- (NSString*)placeholder // [macOS
+{
+#if !TARGET_OS_OSX // [macOS]
+  return super.placeholder;
+#else
+  return self.placeholderAttributedString.string ?: self.placeholderString;
+#endif
+} // macOS]
+
+- (void)setPlaceholderColor:(RCTPlatformColor *)placeholderColor // [macOS]
 {
   _placeholderColor = placeholderColor;
   [self _updatePlaceholder];
@@ -97,8 +370,17 @@
   }
 
   _defaultTextAttributes = defaultTextAttributes;
+#if !TARGET_OS_OSX // [macOS]
   [super setDefaultTextAttributes:defaultTextAttributes];
+#endif // [macOS]
   [self _updatePlaceholder];
+
+#if TARGET_OS_OSX // [macOS
+  [self setAttributedText:[[NSAttributedString alloc] initWithString:[self text]
+                                                          attributes:[self defaultTextAttributes]]];
+
+  self.font = [[self defaultTextAttributes] objectForKey:NSFontAttributeName];
+#endif // macOS]
 }
 
 - (NSDictionary<NSAttributedStringKey, id> *)defaultTextAttributes
@@ -108,8 +390,16 @@
 
 - (void)_updatePlaceholder
 {
+#if !TARGET_OS_OSX // [macOS]
   self.attributedPlaceholder = [[NSAttributedString alloc] initWithString:self.placeholder ?: @""
                                                                attributes:[self _placeholderTextAttributes]];
+#else // [macOS
+  // Set _isUpdatingPlaceholderText to manually suppress RCTUITextFieldDelegate's textFieldEndEditing
+  _isUpdatingPlaceholderText = YES;
+  self.placeholderAttributedString = [[NSAttributedString alloc] initWithString:self.placeholder ?: @""
+																	 attributes:[self _placeholderTextAttributes]];
+  _isUpdatingPlaceholderText = NO;
+#endif // macOS]
 }
 
 - (BOOL)isEditable
@@ -119,9 +409,14 @@
 
 - (void)setEditable:(BOOL)editable
 {
+#if TARGET_OS_OSX // [macOS
+  // on macos the super must be called otherwise its NSTextFieldCell editable property doesn't get set.
+  [super setEditable:editable];
+#endif // macOS]
   self.enabled = editable;
 }
 
+#if !TARGET_OS_OSX // [macOS]
 - (void)setSecureTextEntry:(BOOL)secureTextEntry
 {
   if (self.secureTextEntry == secureTextEntry) {
@@ -137,6 +432,7 @@
   self.attributedText = [NSAttributedString new];
   self.attributedText = originalText;
 }
+#endif // [macOS]
 
 - (void)setDisableKeyboardShortcuts:(BOOL)disableKeyboardShortcuts
 {
@@ -170,7 +466,11 @@
   if (self.placeholderColor) {
     [textAttributes setValue:self.placeholderColor forKey:NSForegroundColorAttributeName];
   } else {
+#if !TARGET_OS_OSX // [macOS]
     [textAttributes removeObjectForKey:NSForegroundColorAttributeName];
+#else // [macOS
+    [textAttributes setValue:[RCTPlatformColor placeholderTextColor] forKey:NSForegroundColorAttributeName];
+#endif // macOS]
   }
 
   // UITextField's placeholder label keeps the paragraph style of the previous placeholder and applies it to a
@@ -186,6 +486,8 @@
 }
 
 #pragma mark - Context Menu
+
+#if !TARGET_OS_OSX // [macOS]
 
 - (BOOL)canPerformAction:(SEL)action withSender:(id)sender
 {
@@ -254,8 +556,66 @@
   return [self textRectForBounds:bounds];
 }
 
+#else // [macOS
+
+#pragma mark - NSTextFieldDelegate methods
+
+- (void)textDidChange:(NSNotification *)notification
+{
+  [super textDidChange:notification];
+  id<RCTUITextFieldDelegate> delegate = self.delegate;
+  if ([delegate respondsToSelector:@selector(textFieldDidChange:)]) {
+    [delegate textFieldDidChange:self];
+  }
+}
+
+- (void)textDidEndEditing:(NSNotification *)notification
+{
+  [super textDidEndEditing:notification];
+
+  // On macOS, setting placeholderAttributedString causes AppKit to call textDidEndEditing.
+  // We don't want this to propagate or else we get unexpected onBlur/onEndEditing events.
+  if (_isUpdatingPlaceholderText) {
+    return;
+  }
+
+  id<RCTUITextFieldDelegate> delegate = self.delegate;
+  if ([delegate respondsToSelector:@selector(textFieldEndEditing:)]) {
+    [delegate textFieldEndEditing:self];
+  }
+}
+
+- (void)textViewDidChangeSelection:(NSNotification *)notification
+{
+  id<RCTUITextFieldDelegate> delegate = self.delegate;
+  if ([delegate respondsToSelector:@selector(textFieldDidChangeSelection:)]) {
+    [delegate textFieldDidChangeSelection:self];
+  }
+}
+
+- (BOOL)textView:(NSTextView *)aTextView shouldChangeTextInRange:(NSRange)aRange replacementString:(NSString *)aString
+{
+  id<RCTUITextFieldDelegate> delegate = self.delegate;
+  if ([delegate respondsToSelector:@selector(textField:shouldChangeCharactersInRange:replacementString:)]) {
+    return [delegate textField:self shouldChangeCharactersInRange:aRange replacementString:aString];
+  }
+  return NO;
+}
+
+- (NSMenu *)textView:(NSTextView *)view menu:(NSMenu *)menu forEvent:(NSEvent *)event atIndex:(NSUInteger)charIndex
+{
+  if (menu) {
+    [[RCTTouchHandler touchHandlerForView:self] willShowMenuWithEvent:event];
+  }
+
+  return menu;
+}
+
+#endif // macOS]
+
 #pragma mark - Overrides
 
+#if !TARGET_OS_OSX // [macOS]
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wdeprecated-implementations"
 // Overrides selectedTextRange setter to get notify when selectedTextRange changed.
@@ -265,7 +625,44 @@
   [_textInputDelegateAdapter selectedTextRangeWasSet];
 }
 #pragma clang diagnostic pop
+#endif // [macOS]
 
+#if TARGET_OS_OSX // [macOS
+- (BOOL)becomeFirstResponder
+{
+  BOOL isFirstResponder = [super becomeFirstResponder];
+  if (isFirstResponder) {
+    id<RCTUITextFieldDelegate> delegate = self.delegate;
+    if ([delegate respondsToSelector:@selector(textFieldBeginEditing:)]) {
+      // The AppKit -[NSTextField textDidBeginEditing:] notification is only called when the user
+      // makes the first change to the text in the text field.
+      // The react-native -[RCTUITextFieldDelegate textFieldBeginEditing:] is intended to be
+      // called when the text field is focused so call it here in becomeFirstResponder.
+      [delegate textFieldBeginEditing:self];
+    }
+
+    NSScrollView *scrollView = [self enclosingScrollView];
+    if (scrollView != nil) {
+      NSRect visibleRect = [[scrollView documentView] convertRect:self.frame fromView:self];
+      [[scrollView documentView] scrollRectToVisible:visibleRect];
+    }
+  }
+  return isFirstResponder;
+}
+
+- (BOOL)performKeyEquivalent:(NSEvent *)event
+{
+  // The currentEditor is NSText for historical reasons, but documented to be NSTextView.
+  NSTextView *currentEditor = (NSTextView *)self.currentEditor;
+  // The currentEditor is non-nil when focused and hasMarkedText means an IME is open.
+  if (currentEditor && !currentEditor.hasMarkedText && ![self.textInputDelegate textInputShouldHandleKeyEvent:event]) {
+    return YES; // Don't send currentEditor the keydown event.
+  }
+  return [super performKeyEquivalent:event];
+}
+#endif // macOS]
+
+#if !TARGET_OS_OSX // [macOS]
 - (void)setSelectedTextRange:(UITextRange *)selectedTextRange notifyDelegate:(BOOL)notifyDelegate
 {
   if (!notifyDelegate) {
@@ -297,6 +694,23 @@
   _textWasPasted = YES;
   [super paste:sender];
 }
+#else // [macOS
+- (void)setSelectedTextRange:(NSRange)selectedTextRange notifyDelegate:(BOOL)notifyDelegate
+{
+  if (!notifyDelegate) {
+    // We have to notify an adapter that following selection change was initiated programmatically,
+    // so the adapter must not generate a notification for it.
+    [_textInputDelegateAdapter skipNextTextInputDidChangeSelectionEventWithTextRange:selectedTextRange];
+  }
+
+  [[self currentEditor] setSelectedRange:selectedTextRange];
+}
+
+- (NSRange)selectedTextRange
+{
+  return [[self currentEditor] selectedRange];
+}
+#endif // macOS]
 
 #pragma mark - Layout
 
@@ -324,5 +738,27 @@
   CGSize intrinsicSize = self.intrinsicContentSize;
   return CGSizeMake(MIN(size.width, intrinsicSize.width), MIN(size.height, intrinsicSize.height));
 }
+
+#if !TARGET_OS_OSX // [macOS]
+- (void)deleteBackward {
+  id<RCTBackedTextInputDelegate> textInputDelegate = [self textInputDelegate];
+  if ([textInputDelegate textInputShouldHandleDeleteBackward:self]) {
+    [super deleteBackward];
+  }
+}
+#else // [macOS
+- (void)keyUp:(NSEvent *)event {
+  if ([self.textInputDelegate textInputShouldHandleKeyEvent:event]) {
+    [super keyUp:event];
+  }
+}
+#endif // macOS]
+  
+#if TARGET_OS_OSX // [macOS
+- (void)setReadablePasteBoardTypes:(NSArray<NSPasteboardType> *)readablePasteboardTypes
+{
+  _readablePasteboardTypes = readablePasteboardTypes;
+}
+#endif // macOS]
 
 @end

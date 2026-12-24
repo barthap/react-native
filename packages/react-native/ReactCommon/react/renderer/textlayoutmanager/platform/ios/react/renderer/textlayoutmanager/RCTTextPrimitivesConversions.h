@@ -7,7 +7,7 @@
 
 #include <react/cxxstableapi/FrameworksGuard.h>
 
-#import <UIKit/UIKit.h>
+#import <React/RCTUIKit.h> // [macOS]
 
 #include <React/Graphics.h>
 #include <react/renderer/attributedstring/primitives.h>
@@ -130,7 +130,7 @@ inline static NSUnderlineStyle RCTNSUnderlineStyleFromTextDecorationStyle(
 }
 
 // TODO: this file has some duplicates method, we can remove it
-inline static UIColor *_Nullable RCTUIColorFromSharedColor(const facebook::react::SharedColor &sharedColor)
+inline static RCTPlatformColor *_Nullable RCTUIColorFromSharedColor(const facebook::react::SharedColor &sharedColor) // [macOS]
 {
   return RCTPlatformColorFromColor(*sharedColor);
 }

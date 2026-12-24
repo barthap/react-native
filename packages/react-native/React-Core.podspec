@@ -109,6 +109,7 @@ Pod::Spec.new do |s|
     end
   end
 
+  s.dependency "React-RCTUIKit" # [macOS]
   s.dependency "React-cxxreact"
   s.dependency "React-perflogger"
   s.dependency "React-jsi"

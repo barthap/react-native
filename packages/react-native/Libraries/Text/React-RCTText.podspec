@@ -27,13 +27,19 @@ Pod::Spec.new do |s|
   s.platforms              = min_supported_versions
   s.source                 = source
   s.source_files           = podspec_sources("**/*.{h,m,mm}", "**/*.h")
+  s.ios.exclude_files      = "**/macOS/*" # [macOS]
+  s.visionos.exclude_files = "**/macOS/*" # [visionOS]
   s.preserve_paths         = "package.json", "LICENSE", "LICENSE-docs"
   s.header_dir             = "RCTText"
-  s.framework              = ["MobileCoreServices"]
+  # [macOS MobileCoreServices Not available on macOS
+  s.ios.frameworks         = "MobileCoreServices" 
+  s.visionos.frameworks    = "MobileCoreServices"
+  # macOS]
   s.pod_target_xcconfig    = { "CLANG_CXX_LANGUAGE_STANDARD" => rct_cxx_language_standard() }
 
   s.dependency "Yoga"
   s.dependency "React-Core/RCTTextHeaders", version
+  add_dependency(s, "React-RCTUIKit", :framework_name => 'RCTUIKit', :version => version) # [macOS]
   add_dependency(s, "React-featureflags")
 
   mark_as_react_native_build(s)

@@ -155,11 +155,12 @@ using namespace facebook::react;
           }];
     }
     _launchOptions = launchOptions;
-
+#if !TARGET_OS_OSX // [macOS]
     [[NSNotificationCenter defaultCenter] addObserver:self
                                              selector:@selector(_handleMemoryWarning)
                                                  name:UIApplicationDidReceiveMemoryWarningNotification
                                                object:nil];
+#endif // [macOS]
 
     [self _start];
   }
@@ -168,9 +169,11 @@ using namespace facebook::react;
 
 - (void)dealloc
 {
+#if !TARGET_OS_OSX // [macOS]
   [[NSNotificationCenter defaultCenter] removeObserver:self
                                                   name:UIApplicationDidReceiveMemoryWarningNotification
                                                 object:nil];
+#endif // [macOS]
 }
 
 - (void)callFunctionOnJSModule:(NSString *)moduleName method:(NSString *)method args:(NSArray *)args
@@ -433,7 +436,7 @@ using namespace facebook::react;
 
   // This enables RCTViewRegistry in modules to return UIViews from its viewForReactTag method
   __weak RCTSurfacePresenter *weakSurfacePresenter = _surfacePresenter;
-  [_bridgeModuleDecorator.viewRegistry_DEPRECATED setBridgelessComponentViewProvider:^UIView *(NSNumber *reactTag) {
+  [_bridgeModuleDecorator.viewRegistry_DEPRECATED setBridgelessComponentViewProvider:^RCTPlatformView *(NSNumber *reactTag) { // [macOS]
     RCTSurfacePresenter *strongSurfacePresenter = weakSurfacePresenter;
     if (strongSurfacePresenter == nil) {
       return nil;
@@ -685,7 +688,11 @@ using namespace facebook::react;
                             name:errorData[@"name"]
                   componentStack:errorData[@"componentStack"]
                      exceptionId:error.id
+#if !TARGET_OS_OSX // [macOS]
+                         isFatal:errorData[@"isFatal"]
+#else // [macOS Use boolValue for isFatal to ensure type safety
                          isFatal:[errorData[@"isFatal"] boolValue]
+#endif // macOS]
                        extraData:errorData[@"extraData"]]) {
     JS::NativeExceptionsManager::ExceptionData jsErrorData{errorData};
     id<NativeExceptionsManagerSpec> exceptionsManager = [_turboModuleManager moduleForName:"ExceptionsManager"];

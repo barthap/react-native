@@ -38,11 +38,23 @@ def min_ios_version_supported
   return Helpers::Constants.min_ios_version_supported
 end
 
+# [macOS
+def min_macos_version_supported
+  return Helpers::Constants.min_macos_version_supported
+end
+# macOS]
+
+# [visionOS
+def min_visionos_version_supported
+  return Helpers::Constants.min_visionos_version_supported
+end
+# visionOS]
+
 # This function returns the min supported OS versions supported by React Native
 # By using this function, you won't have to manually change your Podfile
 # when we change the minimum version supported by the framework.
 def min_supported_versions
-  return  { :ios => min_ios_version_supported }
+  return  { :ios => min_ios_version_supported, :osx => min_macos_version_supported, :visionos => min_visionos_version_supported } # [macOS] [visionOS]
 end
 
 # This function prepares the project for React Native, before processing
@@ -186,6 +198,7 @@ def use_react_native! (
   if !ReactNativeCoreUtils.build_rncore_from_source()
     pod 'React-Core-prebuilt', :podspec => "#{prefix}/React-Core-prebuilt.podspec", :modular_headers => true
   end
+  pod 'React-RCTUIKit', :path => "#{prefix}/ReactApple/Libraries/RCTUIKit" # [macOS]
   rncore_pod 'React-Core', :path => "#{prefix}/"
   pod 'React-CoreModules', :path => "#{prefix}/React/CoreModules"
   rncore_pod 'React-RCTRuntime', :path => "#{prefix}/React/Runtime"

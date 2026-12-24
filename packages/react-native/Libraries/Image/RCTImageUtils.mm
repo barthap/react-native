@@ -10,7 +10,9 @@
 #import <cmath>
 
 #import <ImageIO/ImageIO.h>
+#if !TARGET_OS_OSX // [macOS]
 #import <MobileCoreServices/UTCoreTypes.h>
+#endif // [macOS]
 
 #import <React/RCTLog.h>
 #import <React/RCTUtils.h>
@@ -30,6 +32,7 @@ static CGSize RCTCeilSize(CGSize size, CGFloat scale)
   return (CGSize){RCTCeilValue(size.width, scale), RCTCeilValue(size.height, scale)};
 }
 
+#if !TARGET_OS_OSX // [macOS]
 static CGImagePropertyOrientation CGImagePropertyOrientationFromUIImageOrientation(UIImageOrientation imageOrientation)
 {
   // see https://stackoverflow.com/a/6699649/496389
@@ -54,7 +57,9 @@ static CGImagePropertyOrientation CGImagePropertyOrientationFromUIImageOrientati
       return kCGImagePropertyOrientationUp;
   }
 }
+#endif // [macOS]
 
+#if !TARGET_OS_OSX // [macOS]
 static UIImageOrientation UIImageOrientationFromCGImagePropertyOrientation(CGImagePropertyOrientation imageOrientation)
 {
   switch (imageOrientation) {
@@ -78,6 +83,7 @@ static UIImageOrientation UIImageOrientationFromCGImagePropertyOrientation(CGIma
       return UIImageOrientationUp;
   }
 }
+#endif // [macOS]
 
 CGRect RCTTargetRect(CGSize sourceSize, CGSize destSize, CGFloat destScale, RCTResizeMode resizeMode)
 {
@@ -278,7 +284,7 @@ BOOL RCTUpscalingRequired(
   }
 }
 
-UIImage *__nullable RCTDecodeImageWithData(NSData *data, CGSize destSize, CGFloat destScale, RCTResizeMode resizeMode)
+RCTPlatformImage *__nullable RCTDecodeImageWithData(NSData *data, CGSize destSize, CGFloat destScale, RCTResizeMode resizeMode) // [macOS]
 {
   CGImageSourceRef sourceRef = CGImageSourceCreateWithData((__bridge CFDataRef)data, NULL);
   if (!sourceRef) {
@@ -303,7 +309,11 @@ UIImage *__nullable RCTDecodeImageWithData(NSData *data, CGSize destSize, CGFloa
       destScale = 1;
     }
   } else if (!destScale) {
+#if !TARGET_OS_OSX // [macOS]
     destScale = RCTScreenScale();
+#else // [macOS
+    destScale = 1.0; // It's not possible to derive the correct scale on macOS, but it's not necessary for NSImage anyway
+#endif // macOS]
   }
 
   if (resizeMode == RCTResizeModeStretch) {
@@ -318,7 +328,9 @@ UIImage *__nullable RCTDecodeImageWithData(NSData *data, CGSize destSize, CGFloa
   CGImageRef imageRef;
   BOOL createThumbnail = targetPixelSize.width != 0 && targetPixelSize.height != 0 &&
       (sourceSize.width > targetPixelSize.width || sourceSize.height > targetPixelSize.height);
+#if !TARGET_OS_OSX // [macOS]
   UIImageOrientation orientation = UIImageOrientationUp;
+#endif // [macOS]
 
   if (createThumbnail) {
     CGFloat maxPixelSize = fmax(targetPixelSize.width, targetPixelSize.height);
@@ -345,10 +357,12 @@ UIImage *__nullable RCTDecodeImageWithData(NSData *data, CGSize destSize, CGFloa
     // Unlike `CGImageSourceCreateThumbnailAtIndex` (with `kCGImageSourceCreateThumbnailWithTransform` set to YES),
     // `CGImageSourceCreateImageAtIndex` doesn't rotate the image to keep the orientation, so we'll need to pass
     // the actual orientation (if present) to the `UIImage` initializer
+#if !TARGET_OS_OSX // [macOS]
     if (orientationNum) {
       orientation = UIImageOrientationFromCGImagePropertyOrientation(
           (CGImagePropertyOrientation)[orientationNum unsignedIntValue]);
     }
+#endif // [macOS]
   }
 
   CFRelease(sourceRef);
@@ -357,7 +371,11 @@ UIImage *__nullable RCTDecodeImageWithData(NSData *data, CGSize destSize, CGFloa
   }
 
   // Return image
+#if !TARGET_OS_OSX // [macOS]
   UIImage *image = [UIImage imageWithCGImage:imageRef scale:destScale orientation:orientation];
+#else // [macOS
+  NSImage *image = [[NSImage alloc] initWithCGImage:imageRef size:targetSize];
+#endif // macOS]
   CGImageRelease(imageRef);
   return image;
 }
@@ -373,17 +391,24 @@ NSDictionary<NSString *, id> *__nullable RCTGetImageMetadata(NSData *data)
   return (__bridge_transfer id)imageProperties;
 }
 
-NSData *__nullable RCTGetImageData(UIImage *image, float quality)
+NSData *__nullable RCTGetImageData(RCTPlatformImage *image, float quality) // [macOS]
 {
+#if !TARGET_OS_OSX // [macOS]
   CGImageRef cgImage = image.CGImage;
+#else // [macOS
+  CGImageRef cgImage = [image CGImageForProposedRect:NULL context:NULL hints:NULL];
+#endif // macOS]
   if (!cgImage) {
     return NULL;
   }
   NSMutableDictionary *properties = [[NSMutableDictionary alloc] initWithDictionary:@{
+#if !TARGET_OS_OSX // [macOS]
     (id)kCGImagePropertyOrientation : @(CGImagePropertyOrientationFromUIImageOrientation(image.imageOrientation))
+#endif // [macOS]
   }];
   CGImageDestinationRef destination;
   CFMutableDataRef imageData = CFDataCreateMutable(NULL, 0);
+
   if (RCTImageHasAlpha(cgImage)) {
     // get png data
     destination = CGImageDestinationCreateWithData(imageData, kUTTypePNG, 1, NULL);
@@ -405,21 +430,25 @@ NSData *__nullable RCTGetImageData(UIImage *image, float quality)
   return (__bridge_transfer NSData *)imageData;
 }
 
-UIImage *__nullable RCTTransformImage(UIImage *image, CGSize destSize, CGFloat destScale, CGAffineTransform transform)
+RCTPlatformImage *__nullable RCTTransformImage(RCTPlatformImage *image, CGSize destSize, CGFloat destScale, CGAffineTransform transform) // [macOS]
 {
   if (destSize.width <= 0 | destSize.height <= 0 || destScale <= 0) {
     return nil;
   }
 
-  BOOL opaque = !RCTImageHasAlpha(image.CGImage);
-  UIGraphicsImageRendererFormat *const rendererFormat = [UIGraphicsImageRendererFormat defaultFormat];
+  BOOL opaque = !RCTUIImageHasAlpha(image); // [macOS]
+  RCTUIGraphicsImageRendererFormat *const rendererFormat = [RCTUIGraphicsImageRendererFormat defaultFormat]; // [macOS]
   rendererFormat.opaque = opaque;
   rendererFormat.scale = destScale;
-  UIGraphicsImageRenderer *const renderer = [[UIGraphicsImageRenderer alloc] initWithSize:destSize
+  RCTUIGraphicsImageRenderer *const renderer = [[RCTUIGraphicsImageRenderer alloc] initWithSize:destSize // [macOS]
                                                                                    format:rendererFormat];
-  return [renderer imageWithActions:^(UIGraphicsImageRendererContext *_Nonnull context) {
+  return [renderer imageWithActions:^(RCTUIGraphicsImageRendererContext *_Nonnull context) { // [macOS]
     CGContextConcatCTM(context.CGContext, transform);
+#if !TARGET_OS_OSX // [macOS]
     [image drawAtPoint:CGPointZero];
+#else // [macOS
+    [image drawAtPoint:CGPointZero fromRect:NSZeroRect operation:NSCompositingOperationSourceOver fraction:1.0];
+#endif // macOS]
   }];
 }
 
@@ -434,3 +463,20 @@ BOOL RCTImageHasAlpha(CGImageRef image)
       return YES;
   }
 }
+
+#if !TARGET_OS_OSX // [macOS]
+BOOL RCTUIImageHasAlpha(UIImage *image)
+{
+  return RCTImageHasAlpha(image.CGImage);
+}
+#else // [macOS
+BOOL RCTUIImageHasAlpha(NSImage *image)
+{
+  for (NSImageRep *imageRep in image.representations) {
+    if (imageRep.hasAlpha) {
+      return YES;
+    }
+  }
+  return NO;
+}
+#endif // macOS]

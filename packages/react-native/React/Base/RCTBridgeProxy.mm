@@ -384,7 +384,7 @@ using namespace facebook;
 
 @implementation RCTUIManagerProxy {
   RCTViewRegistry *_viewRegistry;
-  NSMutableDictionary<NSNumber *, UIView *> *_legacyViewRegistry;
+  NSMutableDictionary<NSNumber *, RCTPlatformView *> *_legacyViewRegistry; // [macOS]
 }
 
 #pragma clang diagnostic push
@@ -405,11 +405,11 @@ using namespace facebook;
 /**
  * RCTViewRegistry
  */
-- (UIView *)viewForReactTag:(NSNumber *)reactTag
+- (RCTPlatformView *)viewForReactTag:(NSNumber *)reactTag // [macOS]
 {
   [self logWarning:@"Please migrate to RCTViewRegistry: @synthesize viewRegistry_DEPRECATED = _viewRegistry_DEPRECATED."
                cmd:_cmd];
-  UIView *view = ([_viewRegistry viewForReactTag:reactTag] != nullptr) ? [_viewRegistry viewForReactTag:reactTag]
+  RCTPlatformView *view = ([_viewRegistry viewForReactTag:reactTag] != nullptr) ? [_viewRegistry viewForReactTag:reactTag] // [macOS]
                                                                        : [_legacyViewRegistry objectForKey:reactTag];
   return RCTPaperViewOrCurrentView(view);
 }

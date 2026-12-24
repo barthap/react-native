@@ -18,6 +18,7 @@
 #import <React/RCTLog.h>
 #import <React/RCTReloadCommand.h>
 #import <React/RCTUtils.h>
+#import <React/RCTBundleURLProvider.h> // [macOS]
 #import <atomic>
 
 #import "CoreModulesPlugins.h"
@@ -27,6 +28,7 @@ static NSString *const kRCTDevSettingHotLoadingEnabled = @"hotLoadingEnabled";
 static NSString *const kRCTDevSettingIsInspectorShown = @"showInspector";
 static NSString *const kRCTDevSettingShakeToShowDevMenu = @"shakeToShow";
 static NSString *const kRCTDevSettingIsPerfMonitorShown = @"RCTPerfMonitorKey";
+static NSString *const kRCTDevSettingSecondClickToShowDevMenu = @"secondClickToShow"; // [macOS]
 
 static NSString *const kRCTDevSettingsUserDefaultsKey = @"RCTDevMenu";
 
@@ -118,7 +120,11 @@ void RCTDevSettingsSetEnabled(BOOL enabled)
       _settings[key] = defaultValues[key];
     }
   }
-  [_userDefaults setObject:_settings forKey:kRCTDevSettingsUserDefaultsKey];
+
+  // [macOS] protect against race conditions where another thread holds a mutext trying to set this at the same time
+  RCTExecuteOnMainQueue(^{
+    [self->_userDefaults setObject:self->_settings forKey:kRCTDevSettingsUserDefaultsKey];
+  });
 }
 
 @end
@@ -137,7 +143,7 @@ static __weak RCTDevSettings *devMenuOwner;
 }
 
 @property (nonatomic, strong) Class executorClass;
-@property (nonatomic, readwrite, strong) id<RCTDevSettingsDataSource> dataSource;
+@property (atomic, readwrite, strong) id<RCTDevSettingsDataSource> dataSource; // [macOS] protect against race conditions where another thread changes the _dataSource
 
 @end
 
@@ -154,6 +160,7 @@ RCT_EXPORT_MODULE()
   NSDictionary *defaultValues = @{
     kRCTDevSettingShakeToShowDevMenu : @YES,
     kRCTDevSettingHotLoadingEnabled : @YES,
+    kRCTDevSettingSecondClickToShowDevMenu: @YES, // [macOS]
   };
   RCTDevSettingsUserDefaultsDataSource *dataSource =
       [[RCTDevSettingsUserDefaultsDataSource alloc] initWithDefaultValues:defaultValues];
@@ -277,12 +284,12 @@ RCT_EXPORT_MODULE()
 
 - (void)_updateSettingWithValue:(id)value forKey:(NSString *)key
 {
-  [_dataSource updateSettingWithValue:value forKey:key];
+  [[self dataSource] updateSettingWithValue:value forKey:key]; // [macOS] protect against race conditions where another thread changes the _dataSource
 }
 
 - (id)settingForKey:(NSString *)key
 {
-  return [_dataSource settingForKey:key];
+  return [[self dataSource] settingForKey:key]; // [macOS] protect against race conditions where another thread changes the _dataSource
 }
 
 - (void)setIsShakeGestureEnabled:(BOOL)isShakeGestureEnabled
@@ -332,6 +339,18 @@ RCT_EXPORT_MODULE()
 {
   return _isShakeGestureEnabled && [[self settingForKey:kRCTDevSettingShakeToShowDevMenu] boolValue];
 }
+
+// [macOS
+- (void)setIsSecondaryClickToShowDevMenuEnabled:(BOOL)enabled
+{
+  [self _updateSettingWithValue:@(enabled) forKey:kRCTDevSettingSecondClickToShowDevMenu];
+}
+
+- (BOOL)isSecondaryClickToShowDevMenuEnabled
+{
+  return [[self settingForKey:kRCTDevSettingSecondClickToShowDevMenu] boolValue];
+}
+// macOS]
 
 - (void)setProfilingEnabled:(BOOL)enabled
 {
@@ -516,6 +535,8 @@ RCT_EXPORT_MODULE()
 @end
 
 @implementation RCTDevSettings
+
+RCT_EXPORT_MODULE()	// [macOS]
 
 - (instancetype)initWithDataSource:(id<RCTDevSettingsDataSource>)dataSource
 {

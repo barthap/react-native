@@ -11,12 +11,15 @@
 
 @interface RCTAlertController ()
 
+#if !TARGET_OS_OSX // [macOS]
 @property (nonatomic, strong) UIWindow *alertWindow;
+#endif // [macOS]
 
 @end
 
 @implementation RCTAlertController
 
+#if !TARGET_OS_OSX // [macOS]
 - (UIWindow *)alertWindow
 {
   if (_alertWindow == nil) {
@@ -24,8 +27,10 @@
     if (scene != nil) {
       _alertWindow = [[UIWindow alloc] initWithWindowScene:scene];
       _alertWindow.frame = scene.coordinateSpace.bounds;
+#if !TARGET_OS_VISION // [visionOS]
     } else {
       _alertWindow = [[UIWindow alloc] initWithFrame:UIScreen.mainScreen.bounds];
+#endif // [visionOS]
     }
 
     if (_alertWindow != nullptr) {
@@ -59,5 +64,5 @@
 
   _alertWindow = nil;
 }
-
+#endif // [macOS]
 @end

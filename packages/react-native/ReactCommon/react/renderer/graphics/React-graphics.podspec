@@ -32,7 +32,12 @@ Pod::Spec.new do |s|
   s.source                 = source
   s.source_files           = podspec_sources(source_files, ["*.h", *ReactNativeHostPlatform.local_headers("react/renderer/graphics")])
   s.header_dir             = "react/renderer/graphics"
-  s.framework = "UIKit"
+  s.frameworks             = "CoreGraphics"
+  # [macOS Restrict UIKit to iOS and visionOS
+  s.ios.framework = "UIKit" 
+  s.visionos.framework = "UIKit" 
+  s.osx.framework = "Appkit" 
+  # macOS]
 
   if ENV['USE_FRAMEWORKS']
     header_search_paths = header_search_paths + ReactNativeHostPlatform.local_search_paths("react/renderer/graphics")
@@ -55,6 +60,7 @@ Pod::Spec.new do |s|
   s.dependency "React-jsiexecutor"
   s.dependency "React-featureflags"
   s.dependency "React-utils"
+  s.dependency "React-Core" # [macOS] Needed for RCTUIKit
   s.dependency "React-rendererdebug"
   s.dependency "React-cxxstableapi"
   s.dependency "React-hostplatform"

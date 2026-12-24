@@ -9,7 +9,12 @@
  */
 
 import type {HostInstance} from '../../../src/private/types/HostInstance';
-import type {SafeAreaInsetsChangeEvent} from '../../Types/CoreEventTypes';
+import type {
+  HandledKeyEvent,
+  KeyDownEvent,
+  KeyUpEvent,
+  SafeAreaInsetsChangeEvent,
+} from '../../Types/CoreEventTypes'; // [macOS]
 import type {ViewProps} from './ViewPropTypes';
 
 import TextAncestorContext from '../../Text/TextAncestorContext';
@@ -38,6 +43,44 @@ export type ViewInstance = HostInstance;
  */
 component View(ref?: React.RefSetter<ViewInstance>, ...props: ViewProps) {
   const hasTextAncestor = use(TextAncestorContext);
+
+  // [macOS
+  const onKeyDown = (event: KeyDownEvent) => {
+    const keyDownEvents = props.keyDownEvents;
+    if (keyDownEvents != null && !event.isPropagationStopped()) {
+      const isHandled = keyDownEvents.some(
+        ({key, metaKey, ctrlKey, altKey, shiftKey}: HandledKeyEvent) =>
+          event.nativeEvent.key === key &&
+          Boolean(metaKey) === event.nativeEvent.metaKey &&
+          Boolean(ctrlKey) === event.nativeEvent.ctrlKey &&
+          Boolean(altKey) === event.nativeEvent.altKey &&
+          Boolean(shiftKey) === event.nativeEvent.shiftKey,
+      );
+      if (isHandled) {
+        event.stopPropagation();
+      }
+    }
+    props.onKeyDown?.(event);
+  };
+
+  const onKeyUp = (event: KeyUpEvent) => {
+    const keyUpEvents = props.keyUpEvents;
+    if (keyUpEvents != null && !event.isPropagationStopped()) {
+      const isHandled = keyUpEvents.some(
+        ({key, metaKey, ctrlKey, altKey, shiftKey}: HandledKeyEvent) =>
+          event.nativeEvent.key === key &&
+          Boolean(metaKey) === event.nativeEvent.metaKey &&
+          Boolean(ctrlKey) === event.nativeEvent.ctrlKey &&
+          Boolean(altKey) === event.nativeEvent.altKey &&
+          Boolean(shiftKey) === event.nativeEvent.shiftKey,
+      );
+      if (isHandled) {
+        event.stopPropagation();
+      }
+    }
+    props.onKeyUp?.(event);
+  };
+  // macOS]
 
   const {
     accessibilityState,
@@ -136,6 +179,14 @@ component View(ref?: React.RefSetter<ViewInstance>, ...props: ViewProps) {
         warnOnRepeatedSafeAreaInsetsChanges(onSafeAreaInsetsChange);
     }
   }
+
+  // [macOS
+  if (resolvedProps.onKeyDown != null || resolvedProps.onKeyUp != null) {
+    resolvedProps.onKeyDown =
+      resolvedProps.onKeyDown != null ? onKeyDown : undefined;
+    resolvedProps.onKeyUp = resolvedProps.onKeyUp != null ? onKeyUp : undefined;
+  }
+  // macOS]
 
   const actualView =
     ref == null ? (

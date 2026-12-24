@@ -69,7 +69,8 @@ export default class NativeEventEmitter<
    *      an invariant error if undefined.
    */
   constructor(nativeModule?: ?NativeModule) {
-    if (Platform.OS === 'ios') {
+    if (Platform.OS === 'ios' || Platform.OS === 'macos') {
+      // [macOS]
       invariant(
         nativeModule != null,
         '`new NativeEventEmitter()` requires a non-null argument.',

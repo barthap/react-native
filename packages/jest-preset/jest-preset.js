@@ -69,7 +69,7 @@ const TRANSFORMED_PACKAGE_LAYOUTS = [
 module.exports = {
   haste: {
     defaultPlatform: 'ios',
-    platforms: ['android', 'ios', 'native'],
+    platforms: ['android', 'ios', 'macos', 'native'],
   },
   moduleNameMapper: {
     // These secondary entry points are exposed via the package's `exports`,

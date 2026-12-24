@@ -8,22 +8,29 @@
 #import "RCTPlatformColorUtils.h"
 
 #import <Foundation/Foundation.h>
-#import <UIKit/UIKit.h>
+#import <React/RCTUIKit.h> // [macOS]
 #import <react/renderer/graphics/HostPlatformColor.h>
 #import <react/utils/ManagedObjectWrapper.h>
 
 #include <string>
+#include <vector> // [macOS]
 
 NS_ASSUME_NONNULL_BEGIN
 
 static NSString *const kColorSuffix = @"Color";
 static NSString *const kFallbackARGBKey = @"fallback-argb";
+#if TARGET_OS_OSX // [macOS
+static NSString *const kFallbackKey = @"fallback";
+static NSString *const kSelectorKey = @"selector";
+static NSString *const kIndexKey = @"index";
+#endif // macOS]
 
 static NSDictionary<NSString *, NSDictionary *> *_PlatformColorSelectorsDict()
 {
   static NSDictionary<NSString *, NSDictionary *> *dict;
   static dispatch_once_t once_token;
   dispatch_once(&once_token, ^(void) {
+#if !TARGET_OS_OSX // [macOS]
     dict = @{
       // https://developer.apple.com/documentation/uikit/uicolor/ui_element_colors
       // Label Colors
@@ -130,11 +137,110 @@ static NSDictionary<NSString *, NSDictionary *> *_PlatformColorSelectorsDict()
         kFallbackARGBKey : @(0x00000000) // iOS 13.0
       },
     };
+#else // [macOS
+    NSMutableDictionary<NSString *, NSDictionary *> *map = [@{
+      // https://developer.apple.com/documentation/appkit/nscolor/ui_element_colors
+      // Label Colors
+      @"labelColor": @{},
+      @"secondaryLabelColor": @{},
+      @"tertiaryLabelColor": @{},
+      @"quaternaryLabelColor": @{},
+      // Text Colors
+      @"textColor": @{},
+      @"placeholderTextColor": @{},
+      @"selectedTextColor": @{},
+      @"textBackgroundColor": @{},
+      @"selectedTextBackgroundColor": @{},
+      @"keyboardFocusIndicatorColor": @{},
+      @"unemphasizedSelectedTextColor": @{
+        kFallbackKey: @"selectedTextColor"
+      },
+      @"unemphasizedSelectedTextBackgroundColor": @{
+        kFallbackKey: @"textBackgroundColor"
+      },
+      // Content Colors
+      @"linkColor": @{},
+      @"separatorColor": @{
+        kFallbackKey: @"gridColor"
+      },
+      @"selectedContentBackgroundColor": @{
+        kFallbackKey: @"alternateSelectedControlColor"
+      },
+      @"unemphasizedSelectedContentBackgroundColor": @{
+        kFallbackKey: @"secondarySelectedControlColor"
+      },
+      // Menu Colors
+      @"selectedMenuItemTextColor": @{},
+      // Table Colors
+      @"gridColor": @{},
+      @"headerTextColor": @{},
+      @"alternatingEvenContentBackgroundColor": @{
+        kSelectorKey: @"alternatingContentBackgroundColors",
+        kIndexKey: @0,
+        kFallbackKey: @"controlAlternatingRowBackgroundColors"
+      },
+      @"alternatingOddContentBackgroundColor": @{
+        kSelectorKey: @"alternatingContentBackgroundColors",
+        kIndexKey: @1,
+        kFallbackKey: @"controlAlternatingRowBackgroundColors"
+      },
+      // Control Colors
+      @"controlAccentColor": @{
+        kFallbackKey: @"controlColor"
+      },
+      @"controlColor": @{},
+      @"controlBackgroundColor": @{},
+      @"controlTextColor": @{},
+      @"disabledControlTextColor": @{},
+      @"selectedControlColor": @{},
+      @"selectedControlTextColor": @{},
+      @"alternateSelectedControlTextColor": @{},
+      @"scrubberTexturedBackgroundColor": @{},
+      // Window Colors
+      @"windowBackgroundColor": @{},
+      @"windowFrameTextColor": @{},
+      @"underPageBackgroundColor": @{},
+      // Highlights and Shadows
+      @"findHighlightColor": @{
+        kFallbackKey: @"highlightColor"
+      },
+      @"highlightColor": @{},
+      @"shadowColor": @{},
+      // https://developer.apple.com/documentation/appkit/nscolor/standard_colors
+      // Standard Colors
+      @"systemBlueColor": @{},
+      @"systemBrownColor": @{},
+      @"systemGrayColor": @{},
+      @"systemGreenColor": @{},
+      @"systemOrangeColor": @{},
+      @"systemPinkColor": @{},
+      @"systemPurpleColor": @{},
+      @"systemRedColor": @{},
+      @"systemYellowColor": @{},
+      // Transparent Color
+      @"clearColor" : @{},
+    } mutableCopy];
+
+    NSMutableDictionary<NSString *, NSDictionary *> *aliases = [NSMutableDictionary new];
+    for (NSString *objcSelector in map) {
+      NSMutableDictionary *entry = [map[objcSelector] mutableCopy];
+      if ([entry objectForKey:kSelectorKey] == nil) {
+        entry[kSelectorKey] = objcSelector;
+      }
+      if ([objcSelector hasSuffix:kColorSuffix]) {
+        NSString *swiftSelector = [objcSelector substringToIndex:[objcSelector length] - [kColorSuffix length]];
+        aliases[swiftSelector] = entry;
+      }
+    }
+    [map addEntriesFromDictionary:aliases];
+
+    dict = [map copy];
+#endif // macOS]
   });
   return dict;
 }
 
-static UIColor *_UIColorFromHexValue(NSNumber *hexValue)
+static RCTPlatformColor *_UIColorFromHexValue(NSNumber *hexValue) // [macOS]
 {
   NSUInteger hexIntValue = [hexValue unsignedIntegerValue];
 
@@ -143,10 +249,10 @@ static UIColor *_UIColorFromHexValue(NSNumber *hexValue)
   CGFloat blue = ((CGFloat)((hexIntValue & 0xFF00) >> 8)) / 255.0;
   CGFloat alpha = ((CGFloat)(hexIntValue & 0xFF)) / 255.0;
 
-  return [UIColor colorWithRed:red green:green blue:blue alpha:alpha];
+  return [RCTPlatformColor colorWithRed:red green:green blue:blue alpha:alpha]; // [macOS]
 }
 
-static UIColor *_Nullable _UIColorFromSemanticString(NSString *semanticString)
+static RCTPlatformColor *_Nullable _UIColorFromSemanticString(NSString *semanticString) // [macOS]
 {
   NSString *platformColorString = [semanticString hasSuffix:kColorSuffix]
       ? [semanticString substringToIndex:[semanticString length] - [kColorSuffix length]]
@@ -154,21 +260,59 @@ static UIColor *_Nullable _UIColorFromSemanticString(NSString *semanticString)
   NSDictionary<NSString *, NSDictionary *> *platformColorSelectorsDict = _PlatformColorSelectorsDict();
   NSDictionary<NSString *, id> *colorInfo = platformColorSelectorsDict[platformColorString];
   if (colorInfo != nullptr) {
+#if !TARGET_OS_OSX // [macOS]
     SEL objcColorSelector = NSSelectorFromString([platformColorString stringByAppendingString:kColorSuffix]);
-    if (![UIColor respondsToSelector:objcColorSelector]) {
+    if (![RCTPlatformColor respondsToSelector:objcColorSelector]) { // [macOS]
       NSNumber *fallbackRGB = colorInfo[kFallbackARGBKey];
       if (fallbackRGB != nullptr) {
         return _UIColorFromHexValue(fallbackRGB);
       }
     } else {
-      Class uiColorClass = [UIColor class];
+      Class uiColorClass = [RCTPlatformColor class]; // [macOS]
       IMP imp = [uiColorClass methodForSelector:objcColorSelector];
       id (*getUIColor)(id, SEL) = ((id (*)(id, SEL))imp);
       id colorObject = getUIColor(uiColorClass, objcColorSelector);
-      if ([colorObject isKindOfClass:[UIColor class]]) {
+      if ([colorObject isKindOfClass:[RCTPlatformColor class]]) { // [macOS]
         return colorObject;
       }
     }
+#else // [macOS
+    NSString *selectorName = colorInfo[kSelectorKey];
+    if (selectorName == nil) {
+      selectorName = [platformColorString stringByAppendingString:kColorSuffix];
+    }
+
+    SEL objcColorSelector = NSSelectorFromString(selectorName);
+    if (![RCTPlatformColor respondsToSelector:objcColorSelector]) {
+      NSNumber *fallbackRGB = colorInfo[kFallbackARGBKey];
+      if (fallbackRGB) {
+        return _UIColorFromHexValue(fallbackRGB);
+      }
+      NSString *fallbackColorName = colorInfo[kFallbackKey];
+      if (fallbackColorName) {
+        return _UIColorFromSemanticString(fallbackColorName);
+      }
+    } else {
+      Class colorClass = [RCTPlatformColor class];
+      IMP imp = [colorClass methodForSelector:objcColorSelector];
+      id (*getColor)(id, SEL) = ((id(*)(id, SEL))imp);
+      id colorObject = getColor(colorClass, objcColorSelector);
+      if ([colorObject isKindOfClass:[NSArray class]]) {
+        NSNumber *index = colorInfo[kIndexKey];
+        if (index != nil) {
+          NSArray *colors = colorObject;
+          NSUInteger idx = [index unsignedIntegerValue];
+          if (idx < colors.count) {
+            colorObject = colors[idx];
+          }
+        }
+      }
+
+      if ([colorObject isKindOfClass:[RCTPlatformColor class]]) {
+        return colorObject;
+      }
+    }
+#endif // macOS]
   }
   return nil;
 }
@@ -180,7 +324,7 @@ static inline NSString *_NSStringFromCString(
   return [NSString stringWithCString:string.c_str() encoding:encoding];
 }
 
-static inline facebook::react::ColorComponents _ColorComponentsFromUIColor(UIColor *color)
+static inline facebook::react::ColorComponents _ColorComponentsFromUIColor(RCTPlatformColor *color) // [macOS]
 {
   CGFloat rgba[4];
   [color getRed:&rgba[0] green:&rgba[1] blue:&rgba[2] alpha:&rgba[3]];
@@ -192,11 +336,11 @@ facebook::react::ColorComponents RCTPlatformColorComponentsFromSemanticItems(std
   return _ColorComponentsFromUIColor(RCTPlatformColorFromSemanticItems(semanticItems));
 }
 
-UIColor *_Nullable RCTPlatformColorFromSemanticItemsOrNil(std::vector<std::string> &semanticItems)
+RCTPlatformColor *_Nullable RCTPlatformColorFromSemanticItemsOrNil(std::vector<std::string> &semanticItems)
 {
   for (const auto &semanticCString : semanticItems) {
     NSString *semanticNSString = _NSStringFromCString(semanticCString);
-    UIColor *uiColor = [UIColor colorNamed:semanticNSString];
+    RCTPlatformColor *uiColor = [RCTPlatformColor colorNamed:semanticNSString]; // [macOS]
     if (uiColor != nil) {
       return uiColor;
     }
@@ -209,17 +353,17 @@ UIColor *_Nullable RCTPlatformColorFromSemanticItemsOrNil(std::vector<std::strin
   return nil;
 }
 
-UIColor *RCTPlatformColorFromSemanticItems(std::vector<std::string> &semanticItems)
+RCTPlatformColor *RCTPlatformColorFromSemanticItems(std::vector<std::string> &semanticItems)
 {
   // Non-null contract (e.g. for RCTPlatformColorComponentsFromSemanticItems);
   // callers needing to detect a miss use the OrNil variant.
-  UIColor *uiColor = RCTPlatformColorFromSemanticItemsOrNil(semanticItems);
-  return uiColor != nil ? uiColor : UIColor.clearColor;
+  RCTPlatformColor *uiColor = RCTPlatformColorFromSemanticItemsOrNil(semanticItems);
+  return uiColor != nil ? uiColor : RCTPlatformColor.clearColor;
 }
 
-UIColor *RCTPlatformColorFromColor(const facebook::react::Color &color)
+RCTPlatformColor *RCTPlatformColorFromColor(const facebook::react::Color &color) // [macOS]
 {
-  return (UIColor *)facebook::react::unwrapManagedObject(color.getUIColor());
+  return (RCTPlatformColor *)facebook::react::unwrapManagedObject(color.getUIColor()); // [macOS]
 }
 
 NS_ASSUME_NONNULL_END

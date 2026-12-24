@@ -111,10 +111,12 @@ class ReactRevisionMergeRunLoopObserverDelegate final : public RunLoopObserver::
 
     _scheduler = [self _createScheduler];
 
+#if !TARGET_OS_OSX // [macOS]
     [[NSNotificationCenter defaultCenter] addObserver:self
                                              selector:@selector(_applicationWillTerminate)
                                                  name:UIApplicationWillTerminateNotification
                                                object:nil];
+#endif // [macOS]
   }
 
   return self;
@@ -176,10 +178,10 @@ class ReactRevisionMergeRunLoopObserverDelegate final : public RunLoopObserver::
                                           initialProperties:initialProperties];
 }
 
-- (UIView *)findComponentViewWithTag_DO_NOT_USE_DEPRECATED:(NSInteger)tag
+- (RCTUIView *)findComponentViewWithTag_DO_NOT_USE_DEPRECATED:(NSInteger)tag // [macOS]
 {
-  UIView<RCTComponentViewProtocol> *componentView =
-      [_mountingManager.componentViewRegistry findComponentViewWithTag:tag];
+  RCTUIView<RCTComponentViewProtocol> *componentView =
+      [_mountingManager.componentViewRegistry findComponentViewWithTag:tag]; // [macOS]
   return componentView;
 }
 
@@ -196,7 +198,7 @@ class ReactRevisionMergeRunLoopObserverDelegate final : public RunLoopObserver::
     return;
   }
 
-  UIView<RCTComponentViewProtocol> *componentView =
+  RCTUIView<RCTComponentViewProtocol> *componentView = // [macOS]
       [_mountingManager.componentViewRegistry findComponentViewWithTag:tag];
   if (componentView == nil) {
     return; // This view probably isn't managed by Fabric

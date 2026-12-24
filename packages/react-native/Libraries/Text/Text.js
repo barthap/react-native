@@ -208,6 +208,18 @@ const TextImpl: component(
       overrides.verticalAlign = undefined;
     }
 
+    // [macOS
+    // Setting backgroundColor without borderRadius can spill beyond Text's frame on macOS.
+    if (
+      Platform.OS === 'macos' &&
+      'backgroundColor' in processedStyle &&
+      !('borderRadius' in processedStyle)
+    ) {
+      overrides = overrides || ({} as {...TextStyle});
+      overrides.borderRadius = Number.MIN_VALUE;
+    }
+    // macOS]
+
     if (overrides != null) {
       // $FlowFixMe[incompatible-type]
       _style = [_style, overrides];

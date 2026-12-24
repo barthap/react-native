@@ -49,7 +49,7 @@ RCT_EXPORT_MODULE()
 
 - (void)startObserving
 {
-#if !TARGET_OS_TV
+#if !TARGET_OS_OSX && !TARGET_OS_TV // [macOS]
   NSNotificationCenter *nc = [NSNotificationCenter defaultCenter];
 
 #define ADD_KEYBOARD_HANDLER(NAME, SELECTOR) [nc addObserver:self selector:@selector(SELECTOR:) name:NAME object:nil]
@@ -62,7 +62,7 @@ RCT_EXPORT_MODULE()
   ADD_KEYBOARD_HANDLER(UIKeyboardDidChangeFrameNotification, keyboardDidChangeFrame);
 
 #undef ADD_KEYBOARD_HANDLER
-#endif
+#endif // [macOS]
 }
 
 - (NSArray<NSString *> *)supportedEvents
@@ -145,7 +145,7 @@ NS_INLINE NSDictionary *RCTRectDictionaryValue(CGRect rect)
     @"height" : @(rect.size.height),
   };
 }
-
+#if !TARGET_OS_OSX // [macOS]
 static NSString *RCTAnimationNameForCurve(UIViewAnimationCurve curve)
 {
   switch (curve) {
@@ -161,9 +161,11 @@ static NSString *RCTAnimationNameForCurve(UIViewAnimationCurve curve)
       return @"keyboard";
   }
 }
+#endif // [macOS]
 
 static NSDictionary *RCTParseKeyboardNotification(NSNotification *notification)
 {
+#if !TARGET_OS_OSX // [macOS]
   NSDictionary *userInfo = notification.userInfo;
   CGRect beginFrame = [userInfo[UIKeyboardFrameBeginUserInfoKey] CGRectValue];
   CGRect endFrame = [userInfo[UIKeyboardFrameEndUserInfoKey] CGRectValue];
@@ -173,8 +175,13 @@ static NSDictionary *RCTParseKeyboardNotification(NSNotification *notification)
   NSInteger isLocalUserInfoKey = [userInfo[UIKeyboardIsLocalUserInfoKey] integerValue];
 
   UIWindow *window = RCTKeyWindow();
+#if !TARGET_OS_VISION // [visionOS]
   beginFrame = [window convertRect:beginFrame fromCoordinateSpace:window.screen.coordinateSpace];
   endFrame = [window convertRect:endFrame fromCoordinateSpace:window.screen.coordinateSpace];
+#else // [visionOS
+  beginFrame = [window convertRect:beginFrame fromCoordinateSpace:window.coordinateSpace];
+  endFrame = [window convertRect:endFrame fromCoordinateSpace:window.coordinateSpace];
+#endif // visionOS]
 
   return @{
     @"startCoordinates" : RCTRectDictionaryValue(beginFrame),
@@ -183,6 +190,9 @@ static NSDictionary *RCTParseKeyboardNotification(NSNotification *notification)
     @"easing" : RCTAnimationNameForCurve(curve),
     @"isEventFromThisApp" : isLocalUserInfoKey == 1 ? @YES : @NO,
   };
+#else // [macOS
+  return @{};
+#endif // macOS]
 }
 
 #else

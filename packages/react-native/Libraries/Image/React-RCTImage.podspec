@@ -41,7 +41,11 @@ Pod::Spec.new do |s|
                                "HEADER_SEARCH_PATHS" => header_search_paths.join(' '),
                                "DEFINES_MODULE" => "YES"
                              }
-  s.framework              = ["Accelerate", "UIKit", "QuartzCore", "ImageIO", "CoreGraphics"]
+  # [macOS Restrict UIKit to iOS and visionOS
+  s.ios.framework              = ["Accelerate", "UIKit", "QuartzCore", "ImageIO", "CoreGraphics"]
+  s.visionos.framework         = ["Accelerate", "UIKit", "QuartzCore", "ImageIO", "CoreGraphics"]
+  s.osx.framework              = ["Accelerate", "Appkit", "QuartzCore", "ImageIO", "CoreGraphics"]
+  # macOS]
 
   s.dependency "RCTTypeSafety"
   s.dependency "React-jsi"
@@ -51,6 +55,7 @@ Pod::Spec.new do |s|
   add_dependency(s, "React-RCTFBReactNativeSpec")
   add_dependency(s, "ReactCommon", :subspec => "turbomodule/core", :additional_framework_paths => ["react/nativemodule/core"])
   add_dependency(s, "React-NativeModulesApple")
+  add_dependency(s, "React-RCTUIKit", :framework_name => 'RCTUIKit') # [macOS]
 
   add_rn_third_party_dependencies(s)
   add_rncore_dependency(s)

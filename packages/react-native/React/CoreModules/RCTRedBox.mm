@@ -15,6 +15,7 @@
 #import <React/RCTJSStackFrame.h>
 #import <React/RCTRedBoxExtraDataViewController.h>
 #import <React/RCTReloadCommand.h>
+#import <React/RCTUIKit.h> // [macOS]
 #import <React/RCTUtils.h>
 #import <react/featureflags/ReactNativeFeatureFlags.h>
 
@@ -213,11 +214,15 @@ RCT_EXPORT_MODULE()
 - (void)loadExtraDataViewController
 {
   dispatch_async(dispatch_get_main_queue(), ^{
-    UIViewController *controller = static_cast<UIViewController *>(self->_controller);
+#if !TARGET_OS_OSX // [macOS]
+    RCTPlatformViewController *controller = static_cast<RCTPlatformViewController *>(self->_controller); // [macOS]
     // Make sure the CMD+E shortcut doesn't call this twice
     if (self->_extraDataViewController != nil && ([controller presentedViewController] == nullptr)) {
       [controller presentViewController:self->_extraDataViewController animated:YES completion:nil];
     }
+#else // [macOS
+    // RCTRedBoxExtraDataViewController is not implemented for macOS.
+#endif // macOS]
   });
 }
 
@@ -238,7 +243,7 @@ RCT_EXPORT_MODULE()
   [self dismiss];
 }
 
-- (void)redBoxController:(__unused UIViewController *)redBoxController
+- (void)redBoxController:(__unused RCTPlatformViewController *)redBoxController // [macOS]
     openStackFrameInEditor:(RCTJSStackFrame *)stackFrame
 {
   NSURL *const bundleURL = _overrideBundleURL ?: _bundleManager.bundleURL;
@@ -265,7 +270,7 @@ RCT_EXPORT_MODULE()
   [self reloadFromRedBoxController:nil];
 }
 
-- (void)reloadFromRedBoxController:(__unused UIViewController *)redBoxController
+- (void)reloadFromRedBoxController:(__unused RCTPlatformViewController *)redBoxController // [macOS]
 {
   if (_overrideReloadAction) {
     _overrideReloadAction();

@@ -5,22 +5,47 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-#import <UIKit/UIKit.h>
+ #import <React/RCTUIKit.h> // [macOS]
+
+#if TARGET_OS_OSX // [macOS
+NS_ASSUME_NONNULL_BEGIN
+@protocol RCTUITextFieldDelegate <NSTextFieldDelegate>
+@optional
+- (BOOL)textField:(NSTextField *)textField shouldChangeCharactersInRange:(NSRange)range replacementString:(NSString *)string;   // return NO to not change text
+- (void)textFieldBeginEditing:(NSTextField *)textField;
+- (void)textFieldDidChange:(NSTextField *)textField;
+- (void)textFieldEndEditing:(NSTextField *)textField;
+- (void)textFieldDidChangeSelection:(NSTextField *)textField;
+@end
+NS_ASSUME_NONNULL_END
+#endif // macOS]
 
 @protocol RCTBackedTextInputDelegate;
 
 NS_ASSUME_NONNULL_BEGIN
 
-@protocol RCTBackedTextInputViewProtocol <UITextInput>
+ #if !TARGET_OS_OSX // [macOS]
+ @protocol RCTBackedTextInputViewProtocol <UITextInput>
+ #else // [macOS
+ @protocol RCTBackedTextInputViewProtocol <NSTextInputClient>
+ #endif // macOS]
 
 @property (nonatomic, copy, nullable) NSAttributedString *attributedText;
 @property (nonatomic, copy, nullable) NSString *placeholder;
-@property (nonatomic, strong, nullable) UIColor *placeholderColor;
+@property (nonatomic, strong, nullable) RCTPlatformColor *placeholderColor; // [macOS]
+#if !TARGET_OS_OSX // [macOS]
 @property (nonatomic, assign, readonly) BOOL textWasPasted;
+#else // [macOS
+@property (nonatomic, assign) BOOL textWasPasted;
+@property (nonatomic, readonly) NSResponder *responder;
+@property (nonatomic, assign) BOOL enableFocusRing;
+#endif // macOS]
 @property (nonatomic, assign, readonly) BOOL dictationRecognizing;
 @property (nonatomic, assign) UIEdgeInsets textContainerInset;
+#if !TARGET_OS_OSX // [macOS]
 @property (nonatomic, strong, nullable) UIView *inputAccessoryView;
 @property (nonatomic, strong, nullable) UIView *inputView;
+#endif // [macOS]
 @property (nonatomic, weak, nullable) id<RCTBackedTextInputDelegate> textInputDelegate;
 @property (nonatomic, readonly) CGSize contentSize;
 @property (nonatomic, strong, nullable) NSDictionary<NSAttributedStringKey, id> *defaultTextAttributes;
@@ -28,8 +53,10 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, assign, getter=isEditable) BOOL editable;
 @property (nonatomic, assign) BOOL caretHidden;
 @property (nonatomic, assign) BOOL enablesReturnKeyAutomatically;
+#if !TARGET_OS_OSX // [macOS]
 @property (nonatomic, assign) UITextFieldViewMode clearButtonMode;
 @property (nonatomic, assign) UIDataDetectorTypes dataDetectorTypes;
+#endif // [macOS]
 @property (nonatomic, getter=isScrollEnabled) BOOL scrollEnabled;
 @property (nonatomic, strong, nullable) NSString *inputAccessoryViewID;
 @property (nonatomic, strong, nullable) NSString *inputAccessoryViewButtonLabel;
@@ -38,20 +65,40 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, assign, readonly) UIEdgeInsets contentInset;
 @property (nullable, nonatomic, copy) NSDictionary<NSAttributedStringKey, id> *typingAttributes;
 @property (nonatomic, strong, nullable) NSArray<NSString *> *acceptDragAndDropTypes;
+#if TARGET_OS_OSX // [macOS
+@property (nonatomic, assign) CGFloat pointScaleFactor;
+@property (nonatomic, getter=isAutomaticSpellingCorrectionEnabled) BOOL automaticSpellingCorrectionEnabled;
+@property (nonatomic, getter=isGrammarCheckingEnabled) BOOL grammarCheckingEnabled;
+@property (nonatomic, getter=isContinuousSpellCheckingEnabled) BOOL continuousSpellCheckingEnabled;
+#endif // macOS]
 
 // This protocol disallows direct access to `selectedTextRange` property because
 // unwise usage of it can break the `delegate` behavior. So, we always have to
 // explicitly specify should `delegate` be notified about the change or not.
 // If the change was initiated programmatically, we must NOT notify the delegate.
 // If the change was a result of user actions (like typing or touches), we MUST notify the delegate.
-- (void)setSelectedTextRange:(nullable UITextRange *)selectedTextRange NS_UNAVAILABLE;
-- (void)setSelectedTextRange:(nullable UITextRange *)selectedTextRange notifyDelegate:(BOOL)notifyDelegate;
+ #if !TARGET_OS_OSX // [macOS]
+ - (void)setSelectedTextRange:(nullable UITextRange *)selectedTextRange NS_UNAVAILABLE;
+ - (void)setSelectedTextRange:(nullable UITextRange *)selectedTextRange notifyDelegate:(BOOL)notifyDelegate;
+ #else // [macOS
+ - (NSRange)selectedTextRange;
+ - (void)setSelectedTextRange:(NSRange)selectedTextRange NS_UNAVAILABLE;
+ - (void)setSelectedTextRange:(NSRange)selectedTextRange notifyDelegate:(BOOL)notifyDelegate;
+ #endif // macOS]
 - (void)scrollRangeToVisible:(NSRange)selectedTextRange;
+
+#if TARGET_OS_OSX // [macOS
+// UITextInput method for OSX
+- (CGSize)sizeThatFits:(CGSize)size;
+- (void)setReadablePasteBoardTypes:(NSArray<NSPasteboardType> *)readablePasteboardTypes;
+#endif // macOS]
 
 // This protocol disallows direct access to `text` property because
 // unwise usage of it can break the `attributeText` behavior.
 // Use `attributedText.string` instead.
 @property (nonatomic, copy, nullable) NSString *text NS_UNAVAILABLE;
+
+@property (nonatomic, getter=isGhostTextChanging) BOOL ghostTextChanging; // [macOS]
 
 @property (nonatomic, assign) BOOL disableKeyboardShortcuts;
 

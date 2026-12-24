@@ -8,16 +8,21 @@
 #import "RCTDisplayLink.h"
 
 #import <Foundation/Foundation.h>
-#import <QuartzCore/CADisplayLink.h>
 
+#import <React/RCTPlatformDisplayLink.h> // [macOS]
 #import "RCTAssert.h"
 #import "RCTFrameUpdate.h"
+
+#if TARGET_OS_OSX // [macOS Github#533
+// To compile in Xcode 12 beta 4 on macOS, we need to explicitly pull in the framework to get the definition for CACurrentMediaTime()
+#import <Quartz/Quartz.h>
+#endif // macOS]
 
 #define RCTAssertRunLoop() \
   RCTAssert(_runLoop == [NSRunLoop currentRunLoop], @"This method must be called on the CADisplayLink run loop")
 
 @implementation RCTDisplayLink {
-  CADisplayLink *_jsDisplayLink;
+  RCTPlatformDisplayLink *_jsDisplayLink;
   id<RCTFrameUpdateObserver> _frameUpdateObserver;
   NSRunLoop *_runLoop;
 }
@@ -26,7 +31,7 @@
 {
   if ((self = [super init])) {
     _frameUpdateObserver = observer;
-    _jsDisplayLink = [CADisplayLink displayLinkWithTarget:self selector:@selector(_jsThreadUpdate:)];
+    _jsDisplayLink = [RCTPlatformDisplayLink displayLinkWithTarget:self selector:@selector(_jsThreadUpdate:)];
 
     __weak typeof(self) weakSelf = self;
     observer.pauseCallback = ^{
@@ -76,7 +81,7 @@
   [_jsDisplayLink invalidate];
 }
 
-- (void)_jsThreadUpdate:(CADisplayLink *)displayLink
+- (void)_jsThreadUpdate:(RCTPlatformDisplayLink *)displayLink
 {
   RCTAssertRunLoop();
 

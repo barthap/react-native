@@ -266,8 +266,14 @@ class ReactNativePodsUtils
     private
 
     def self.add_build_settings_to_pod(installer, settings_name, settings_value, target_pod_name, configuration_type)
+        # [macOS
+        # Since some RN projects might combine multiple platforms into the same Xcode project,
+        # we'll be much more forgiving with the pod name matching in react-native-macos.
+        # Could be upstreamed as part of https://github.com/microsoft/react-native-macos/issues/2526.
+        valid_suffixes = ["", "-iOS", "-macOS", "-visionOS"]
+        # macOS]
         installer.target_installation_results.pod_target_installation_results.each do |pod_name, target_installation_result|
-            if pod_name.to_s == target_pod_name
+            if valid_suffixes.any? { |suffix| pod_name.to_s == "#{target_pod_name}#{suffix}" } # [macOS]
                 target_installation_result.native_target.build_configurations.each do |config|
                     if configuration_type == nil || (configuration_type != nil && config.type == configuration_type)
                         config.build_settings[settings_name] ||= '$(inherited) '
@@ -496,6 +502,18 @@ class ReactNativePodsUtils
                             config.build_settings["IPHONEOS_DEPLOYMENT_TARGET"] :
                             Helpers::Constants.min_ios_version_supported
                         config.build_settings["IPHONEOS_DEPLOYMENT_TARGET"] = [Helpers::Constants.min_ios_version_supported.to_f, old_iphone_deploy_target.to_f].max.to_s
+                        # [macOS
+                        old_macos_deploy_target = config.build_settings["MACOSX_DEPLOYMENT_TARGET"] ?
+                            config.build_settings["MACOSX_DEPLOYMENT_TARGET"] :
+                            Helpers::Constants.min_macos_version_supported
+                        config.build_settings["MACOSX_DEPLOYMENT_TARGET"] = [Helpers::Constants.min_macos_version_supported.to_f, old_macos_deploy_target.to_f].max.to_s
+                        # macOS]
+                        # [visionOS
+                        old_visionos_deploy_target = config.build_settings["XROS_DEPLOYMENT_TARGET"] ?
+                            config.build_settings["XROS_DEPLOYMENT_TARGET"] :
+                            Helpers::Constants.min_visionos_version_supported
+                        config.build_settings["XROS_DEPLOYMENT_TARGET"] = [Helpers::Constants.min_visionos_version_supported.to_f, old_visionos_deploy_target.to_f].max.to_s
+                        # visionOS]
                     end
                 end
             end

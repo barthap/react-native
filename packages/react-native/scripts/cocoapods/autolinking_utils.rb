@@ -22,4 +22,9 @@ class AutolinkingUtils
         return spec.supported_on_platform?(platform.name)
     end
 
+    # The CLI config of the target's platform. A macOS target uses the iOS config when there is no macOS config.
+    def self.platform_config(configs, target_platform)
+        (configs["macos"] if target_platform == :osx) || configs["ios"]
+    end
+
 end

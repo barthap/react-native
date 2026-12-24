@@ -19,9 +19,9 @@
   _bridgelessComponentViewProvider = bridgelessComponentViewProvider;
 }
 
-- (UIView *)viewForReactTag:(NSNumber *)reactTag
+- (RCTPlatformView *)viewForReactTag:(NSNumber *)reactTag // [macOS]
 {
-  UIView *view = nil;
+  RCTPlatformView *view = nil; // [macOS]
 
   if (view == nil && _bridgelessComponentViewProvider) {
     view = _bridgelessComponentViewProvider(reactTag);

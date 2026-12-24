@@ -252,7 +252,7 @@ export interface TargetedEvent {
 
 export type BlurEvent = NativeSyntheticEvent<TargetedEvent>;
 
-export type FocusEvent = NativeSyntheticEvent<TargetedEvent>;
+export interface FocusEvent extends NativeSyntheticEvent<NativeFocusEvent> {} // [macOS] Preserve the public native payload interface.
 
 export interface PointerEvents {
   onPointerEnter?: ((event: PointerEvent) => void) | undefined;
@@ -276,3 +276,84 @@ export interface PointerEvents {
   onLostPointerCapture?: ((event: PointerEvent) => void) | undefined;
   onLostPointerCaptureCapture?: ((event: PointerEvent) => void) | undefined;
 }
+
+// [macOS
+export interface KeyboardEventPayload {
+  key: string;
+  code?: string | undefined;
+  altKey: boolean;
+  ctrlKey: boolean;
+  metaKey: boolean;
+  shiftKey: boolean;
+  repeat?: boolean | undefined;
+  isComposing?: boolean | undefined;
+  /** @platform macos */
+  capsLockKey?: boolean | undefined;
+  /** @platform macos */
+  numericPadKey?: boolean | undefined;
+  /** @platform macos */
+  helpKey?: boolean | undefined;
+  /** @platform macos */
+  functionKey?: boolean | undefined;
+}
+
+/** @deprecated Use KeyboardEventPayload instead. */
+export type NativeKeyEvent = KeyboardEventPayload;
+
+/**
+ * Represents a key that could be passed to `keyDownEvents` and `keyUpEvents`.
+ *
+ * `key` is the actual key, such as "a", or one of the special values:
+ * "Tab", "Escape", "Enter", "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown",
+ * "Backspace", "Delete", "Home", "End", "PageUp", "PageDown".
+ *
+ * The rest are modifiers that when absent mean false.
+ *
+ * @platform macos
+ */
+export type HandledKeyEvent = {
+  altKey?: boolean | undefined;
+  ctrlKey?: boolean | undefined;
+  metaKey?: boolean | undefined;
+  shiftKey?: boolean | undefined;
+  key: string;
+};
+
+export type KeyDownEvent = NativeSyntheticEvent<KeyboardEventPayload>;
+export type KeyUpEvent = NativeSyntheticEvent<KeyboardEventPayload>;
+/** @deprecated Use KeyDownEvent or KeyUpEvent instead. */
+export type KeyEvent = KeyDownEvent;
+
+export interface NativeFocusEvent extends TargetedEvent {}
+
+export interface NativeBlurEvent extends TargetedEvent {}
+
+export interface BlueEvent extends NativeSyntheticEvent<NativeBlurEvent> {}
+
+// Drag and Drop types
+export interface DataTransferFile {
+  name: string;
+  type: string | null | undefined;
+  uri: string;
+  size?: number | undefined;
+  width?: number | undefined;
+  height?: number | undefined;
+}
+
+export interface DataTransferItem {
+  kind: string;
+  type: string | null | undefined;
+}
+
+export interface DataTransfer {
+  files: ReadonlyArray<DataTransferFile>;
+  items: ReadonlyArray<DataTransferItem>;
+  types: ReadonlyArray<string | null | undefined>;
+}
+
+export interface DragEvent extends MouseEvent {
+  nativeEvent: NativeMouseEvent & {
+    dataTransfer?: DataTransfer | undefined;
+  };
+}
+// macOS]

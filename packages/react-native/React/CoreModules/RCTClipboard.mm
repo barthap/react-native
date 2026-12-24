@@ -8,7 +8,7 @@
 #import "RCTClipboard.h"
 
 #import <FBReactNativeSpec/FBReactNativeSpec.h>
-#import <UIKit/UIKit.h>
+#import <React/RCTUIKit.h> // [macOS]
 
 #import "CoreModulesPlugins.h"
 
@@ -28,20 +28,27 @@ RCT_EXPORT_MODULE()
 
 - (void)setString:(NSString *)content
 {
-#if !TARGET_OS_TV
+#if !TARGET_OS_OSX && !TARGET_OS_TV // [macOS]
   UIPasteboard *clipboard = [UIPasteboard generalPasteboard];
   clipboard.string = (content ?: @"");
-#endif
+#elif TARGET_OS_OSX // [macOS
+  NSPasteboard *pasteboard = [NSPasteboard generalPasteboard];
+  [pasteboard clearContents];
+  [pasteboard setString:(content ?: @"") forType:NSPasteboardTypeString];
+#endif // macOS]
 }
 
 - (void)getString:(RCTPromiseResolveBlock)resolve reject:(__unused RCTPromiseRejectBlock)reject
 {
-#if !TARGET_OS_TV
+#if !TARGET_OS_OSX && !TARGET_OS_TV // [macOS]
   UIPasteboard *clipboard = [UIPasteboard generalPasteboard];
   resolve((clipboard.string ?: @""));
-#else
+#elif TARGET_OS_OSX // [macOS
+  NSPasteboard *pasteboard = [NSPasteboard generalPasteboard];
+  resolve(([pasteboard stringForType:NSPasteboardTypeString] ?: @""));
+#else // macOS]
   resolve(@"");
-#endif
+#endif // [macOS]
 }
 
 - (std::shared_ptr<TurboModule>)getTurboModule:(const ObjCTurboModule::InitParams &)params

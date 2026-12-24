@@ -5,14 +5,20 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-#import <UIKit/UIKit.h>
+#import <React/RCTUIKit.h> // [macOS]
 
 #import <React/RCTSurfaceDelegate.h>
 #import <React/RCTSurfaceProtocol.h>
 #import <React/RCTSurfaceSizeMeasureMode.h>
 #import <React/RCTSurfaceStage.h>
 
-typedef UIView *_Nullable (^RCTSurfaceHostingViewActivityIndicatorViewFactory)(void);
+@class RCTBridge;
+@class RCTSurface;
+#if RCT_DEV_MENU // [macOS
+@class RCTDevMenu;
+#endif // macOS]
+
+typedef RCTPlatformView *_Nullable (^RCTSurfaceHostingViewActivityIndicatorViewFactory)(void); // [macOS]
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -22,7 +28,7 @@ NS_ASSUME_NONNULL_BEGIN
  * This class can be used as easy-to-use general purpose integration point
  * of ReactNative-powered experiences in UIKit based apps.
  */
-@interface RCTSurfaceHostingView : UIView <RCTSurfaceDelegate>
+@interface RCTSurfaceHostingView : RCTUIView <RCTSurfaceDelegate> // [macOS]
 
 /**
  * Designated initializer.
@@ -60,6 +66,14 @@ NS_ASSUME_NONNULL_BEGIN
  * @param disabled if `YES`, the auto-hide is disabled. Otherwise the loading view will be hidden automatically
  */
 - (void)disableActivityIndicatorAutoHide:(BOOL)disabled;
+
+#if RCT_DEV_MENU // [macOS
+/**
+ * Dev menu for macOS context menu access.
+ */
+@property (nonatomic, strong, nullable) RCTDevMenu *devMenu;
+#endif // macOS]
+
 @end
 
 NS_ASSUME_NONNULL_END

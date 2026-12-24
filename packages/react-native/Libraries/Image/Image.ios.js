@@ -18,6 +18,7 @@ import type {ImageSize} from './NativeImageLoaderAndroid';
 import {createRootTag} from '../ReactNative/RootTag';
 import flattenStyle from '../StyleSheet/flattenStyle';
 import StyleSheet from '../StyleSheet/StyleSheet';
+import Platform from '../Utilities/Platform'; // [macOS]
 import ImageAnalyticsTagContext from './ImageAnalyticsTagContext';
 import {
   unstable_getImageComponentDecorator,
@@ -185,6 +186,11 @@ let BaseImage: AbstractImageIOS = ({
       'The <Image> component cannot contain children. If you want to render content on top of the image, consider using the <ImageBackground> component or absolute positioning.',
     );
   }
+  // [macOS
+  if (Platform.OS === 'macos' && nativeProps.accessibilityRole == null) {
+    nativeProps.accessibilityRole = 'image';
+  }
+  // macOS]
 
   nativeProps.style = resolvedStyle;
   nativeProps.source = sources;

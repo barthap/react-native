@@ -6,7 +6,7 @@
  */
 
 #import <QuartzCore/QuartzCore.h>
-#import <UIKit/UIKit.h>
+#import <React/RCTUIKit.h> // [macOS]
 
 #import <React/RCTAnimationType.h>
 #import <React/RCTBorderCurve.h>
@@ -26,6 +26,8 @@ typedef NS_ENUM(NSInteger, RCTColorSpace) {
 // Change the default color space
 RCTColorSpace RCTGetDefaultColorSpace(void);
 RCT_EXTERN void RCTSetDefaultColorSpace(RCTColorSpace colorSpace);
+
+@class RCTHandledKey; // [macOS]
 
 /**
  * This class provides a collection of conversion functions for mapping
@@ -73,6 +75,7 @@ typedef NSURL RCTFileURL;
 + (NSUnderlineStyle)NSUnderlineStyle:(id)json;
 + (NSWritingDirection)NSWritingDirection:(id)json;
 + (NSLineBreakStrategy)NSLineBreakStrategy:(id)json;
+#if !TARGET_OS_OSX // [macOS]
 + (UITextAutocapitalizationType)UITextAutocapitalizationType:(id)json;
 + (UITextFieldViewMode)UITextFieldViewMode:(id)json;
 + (UIKeyboardType)UIKeyboardType:(id)json;
@@ -89,6 +92,11 @@ typedef NSURL RCTFileURL;
 #endif
 
 + (UIViewContentMode)UIViewContentMode:(id)json;
+#endif // [macOS]
+
+#if TARGET_OS_OSX // [macOS
++ (NSTextCheckingTypes)NSTextCheckingTypes:(id)json;
+#endif // macOS]
 
 + (RCTCursor)RCTCursor:(id)json;
 
@@ -103,14 +111,15 @@ typedef NSURL RCTFileURL;
 
 + (CGAffineTransform)CGAffineTransform:(id)json;
 
-+ (UIColor *)UIColorWithRed:(CGFloat)red green:(CGFloat)green blue:(CGFloat)blue alpha:(CGFloat)alpha;
-+ (UIColor *)UIColorWithRed:(CGFloat)red
-                      green:(CGFloat)green
-                       blue:(CGFloat)blue
-                      alpha:(CGFloat)alpha
-              andColorSpace:(RCTColorSpace)colorSpace;
++ (RCTPlatformColor *)UIColorWithRed:(CGFloat)red green:(CGFloat)green blue:(CGFloat)blue alpha:(CGFloat)alpha; // [macOS]
++ (RCTPlatformColor *)UIColorWithRed:(CGFloat)red // [macOS]
+                         green:(CGFloat)green
+                          blue:(CGFloat)blue
+                         alpha:(CGFloat)alpha
+                 andColorSpace:(RCTColorSpace)colorSpace;
 + (RCTColorSpace)RCTColorSpaceFromString:(NSString *)colorSpace;
-+ (UIColor *)UIColor:(id)json;
++ (RCTPlatformColor *)UIColor:(id)json; // [macOS]
++ (RCTPlatformColor *)NSColor:(id)json; // [macOS]
 + (CGColorRef)CGColor:(id)json CF_RETURNS_NOT_RETAINED;
 
 + (YGValue)YGValue:(id)json;
@@ -122,7 +131,10 @@ typedef NSURL RCTFileURL;
 + (NSArray<NSURL *> *)NSURLArray:(id)json;
 + (NSArray<RCTFileURL *> *)RCTFileURLArray:(id)json;
 + (NSArray<NSNumber *> *)NSNumberArray:(id)json;
-+ (NSArray<UIColor *> *)UIColorArray:(id)json;
++ (NSArray<RCTPlatformColor *> *)UIColorArray:(id)json; // [macOS]
+#if TARGET_OS_OSX // [macOS
++ (NSArray<NSPasteboardType> *)NSPasteboardTypeArray:(id)json;
+#endif // macOS]
 
 typedef NSArray CGColorArray;
 + (CGColorArray *)CGColorArray:(id)json;
@@ -150,6 +162,11 @@ typedef BOOL css_backface_visibility_t;
 + (RCTBorderCurve)RCTBorderCurve:(id)json;
 + (RCTTextDecorationLineType)RCTTextDecorationLineType:(id)json;
 
+#if TARGET_OS_OSX // [macOS
++ (NSString *)accessibilityRoleFromTraits:(id)json useAriaMappings:(BOOL) useAriaMappings;
+
++ (NSArray<RCTHandledKey *> *)RCTHandledKeyArray:(id)json;
+#endif // macOS]
 @end
 
 @interface RCTConvert (Deprecated)
@@ -171,7 +188,7 @@ typedef NSArray UIColorArray __deprecated_msg("Use NSArray<UIColor *>");
  * If you need to pass image references, try to use `RCTImageSource` and then
  * `RCTImageLoader` instead of converting directly to a UIImage.
  */
-+ (UIImage *)UIImage:(id)json;
++ (RCTPlatformImage *)UIImage:(id)json; // [macOS]
 + (CGImageRef)CGImage:(id)json CF_RETURNS_NOT_RETAINED;
 
 @end

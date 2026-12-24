@@ -46,7 +46,12 @@ Pod::Spec.new do |s|
                                "CLANG_CXX_LANGUAGE_STANDARD" => rct_cxx_language_standard(),
                                "HEADER_SEARCH_PATHS" => header_search_paths.join(" ")
                              }
-  s.frameworks = ["UIKit", "Accessibility"]
+  # [macOS Restrict UIKit to iOS and visionOS
+  s.ios.frameworks = ["UIKit", "Accessibility"]
+  s.tvos.frameworks = ["UIKit", "Accessibility"]
+  s.visionos.frameworks = ["UIKit", "Accessibility"]
+  s.osx.frameworks = ["AppKit", "Accessibility"]
+  # macOS]
   s.dependency "RCTTypeSafety", version
   s.dependency "React-Core/CoreModulesHeaders", version
   s.dependency "React-RCTImage", version
@@ -63,6 +68,7 @@ Pod::Spec.new do |s|
   add_dependency(s, "React-RCTFBReactNativeSpec")
   add_dependency(s, "ReactCommon", :subspec => "turbomodule/core", :additional_framework_paths => ["react/nativemodule/core"])
   add_dependency(s, "React-NativeModulesApple")
+  add_dependency(s, "React-RCTUIKit", :framework_name => 'RCTUIKit', :version => version) # [macOS]
   add_dependency(s, "React-utils", :additional_framework_paths => ReactNativeHostPlatform.include_dirs("react/utils"))
 
   add_rn_third_party_dependencies(s)

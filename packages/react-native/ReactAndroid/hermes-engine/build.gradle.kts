@@ -86,7 +86,7 @@ val hermesVersionProvider: Provider<String> = providers.provider {
   )
 
   if (hermesVersionFile.exists()) {
-    hermesVersion = hermesVersionFile.readText()
+    hermesVersion = hermesVersionFile.readText().trim()
   }
 
   hermesVersion

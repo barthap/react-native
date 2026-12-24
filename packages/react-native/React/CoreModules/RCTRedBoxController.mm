@@ -16,15 +16,27 @@
 
 #if RCT_DEV_MENU
 
+#if !TARGET_OS_OSX // [macOS]
 @interface UIButton (RCTRedBox)
+#else // [macOS
+@interface NSButton (RCTRedBox)
+#endif // macOS]
 
 @property (nonatomic) RCTRedBoxButtonPressHandler rct_handler;
 
+#if !TARGET_OS_OSX // [macOS]
 - (void)rct_addBlock:(RCTRedBoxButtonPressHandler)handler forControlEvents:(UIControlEvents)controlEvents;
+#else // [macOS
+- (void)rct_addBlock:(RCTRedBoxButtonPressHandler)handler;
+#endif // macOS]
 
 @end
 
+#if !TARGET_OS_OSX // [macOS]
 @implementation UIButton (RCTRedBox)
+#else // [macOS
+@implementation NSButton (RCTRedBox)
+#endif // macOS]
 
 - (RCTRedBoxButtonPressHandler)rct_handler
 {
@@ -43,16 +55,25 @@
   }
 }
 
+#if !TARGET_OS_OSX // [macOS]
 - (void)rct_addBlock:(RCTRedBoxButtonPressHandler)handler forControlEvents:(UIControlEvents)controlEvents
+#else // [macOS
+- (void)rct_addBlock:(RCTRedBoxButtonPressHandler)handler
+#endif // macOS]
 {
   self.rct_handler = handler;
+#if !TARGET_OS_OSX // [macOS]
   [self addTarget:self action:@selector(rct_callBlock) forControlEvents:controlEvents];
+#else // [macOS
+  [self setTarget:self];
+  [self setAction:@selector(rct_callBlock)];
+#endif // macOS]
 }
 
 @end
 
 @implementation RCTRedBoxController {
-  UITableView *_stackTraceTableView;
+  RCTUITableView *_stackTraceTableView; // [macOS]
   NSString *_lastErrorMessage;
   NSArray<RCTJSStackFrame *> *_lastStackTrace;
   NSArray<NSString *> *_customButtonTitles;
@@ -75,26 +96,35 @@
 - (void)viewDidLoad
 {
   [super viewDidLoad];
+#if !TARGET_OS_OSX // [macOS]
   self.view.backgroundColor = [UIColor blackColor];
+#else // [macOS
+  self.view.wantsLayer = YES;
+  self.view.layer.backgroundColor = [[NSColor blackColor] CGColor];
+#endif // macOS]
 
   const CGFloat buttonHeight = 60;
 
   CGRect detailsFrame = self.view.bounds;
   detailsFrame.size.height -= buttonHeight + (double)[self bottomSafeViewHeight];
 
-  _stackTraceTableView = [[UITableView alloc] initWithFrame:detailsFrame style:UITableViewStylePlain];
+  _stackTraceTableView = [[RCTUITableView alloc] initWithFrame:detailsFrame style:RCTUITableViewStylePlain]; // [macOS]
   _stackTraceTableView.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
   _stackTraceTableView.delegate = self;
   _stackTraceTableView.dataSource = self;
-  _stackTraceTableView.backgroundColor = [UIColor clearColor];
+  _stackTraceTableView.backgroundColor = [RCTPlatformColor clearColor]; // [macOS]
+#if !TARGET_OS_OSX // [macOS]
 #if !TARGET_OS_TV
   _stackTraceTableView.separatorColor = [UIColor colorWithWhite:1 alpha:0.3];
   _stackTraceTableView.separatorStyle = UITableViewCellSeparatorStyleNone;
 #endif
   _stackTraceTableView.indicatorStyle = UIScrollViewIndicatorStyleWhite;
+#else // [macOS
+  _stackTraceTableView.translatesAutoresizingMaskIntoConstraints = NO;
+#endif // macOS]
   [self.view addSubview:_stackTraceTableView];
 
-#if TARGET_OS_SIMULATOR || TARGET_OS_MACCATALYST
+#if TARGET_OS_SIMULATOR || TARGET_OS_MACCATALYST || TARGET_OS_OSX // [macOS]
   NSString *reloadText = @"Reload\n(\u2318R)";
   NSString *dismissText = @"Dismiss\n(ESC)";
   NSString *copyText = @"Copy\n(\u2325\u2318C)";
@@ -106,6 +136,7 @@
   NSString *extraText = @"Extra Info";
 #endif
 
+#if !TARGET_OS_OSX // [macOS]
   UIButton *dismissButton = [self redBoxButton:dismissText
                        accessibilityIdentifier:@"redbox-dismiss"
                                       selector:@selector(dismiss)
@@ -122,6 +153,29 @@
                      accessibilityIdentifier:@"redbox-extra"
                                     selector:@selector(showExtraDataViewController)
                                        block:nil];
+#else // [macOS
+  NSButton *dismissButton = [self redBoxButton:dismissText
+                       accessibilityIdentifier:@"redbox-dismiss"
+                                      selector:@selector(dismiss)
+                                         block:nil];
+  [dismissButton setKeyEquivalent:@"\e"];
+  NSButton *reloadButton = [self redBoxButton:reloadText
+                      accessibilityIdentifier:@"redbox-reload"
+                                     selector:@selector(reload)
+                                        block:nil];
+  [reloadButton setKeyEquivalent:@"r"];
+  [reloadButton setKeyEquivalentModifierMask:NSEventModifierFlagCommand];
+  NSButton *copyButton = [self redBoxButton:copyText
+                    accessibilityIdentifier:@"redbox-copy"
+                                   selector:@selector(copyStack)
+                                      block:nil];
+  [copyButton setKeyEquivalent:@"c"];
+  [copyButton setKeyEquivalentModifierMask:NSEventModifierFlagOption | NSEventModifierFlagCommand];
+  NSButton *extraButton = [self redBoxButton:extraText
+                     accessibilityIdentifier:@"redbox-extra"
+                                    selector:@selector(showExtraDataViewController)
+                                       block:nil];
+#endif // macOS]
 
   [NSLayoutConstraint activateConstraints:@[
     [dismissButton.heightAnchor constraintEqualToConstant:buttonHeight],
@@ -130,12 +184,22 @@
     [extraButton.heightAnchor constraintEqualToConstant:buttonHeight]
   ]];
 
+#if !TARGET_OS_OSX // [macOS]
   UIStackView *buttonStackView = [[UIStackView alloc] init];
   buttonStackView.translatesAutoresizingMaskIntoConstraints = NO;
   buttonStackView.axis = UILayoutConstraintAxisHorizontal;
   buttonStackView.distribution = UIStackViewDistributionFillEqually;
   buttonStackView.alignment = UIStackViewAlignmentTop;
   buttonStackView.backgroundColor = [UIColor colorWithRed:0.1 green:0.1 blue:0.1 alpha:1];
+#else // [macOS
+  NSStackView *buttonStackView = [[NSStackView alloc] init];
+  buttonStackView.translatesAutoresizingMaskIntoConstraints = NO;
+  buttonStackView.orientation = NSUserInterfaceLayoutOrientationHorizontal;
+  buttonStackView.distribution = NSStackViewDistributionFillEqually;
+  buttonStackView.alignment = NSLayoutAttributeTop;
+  buttonStackView.wantsLayer = YES;
+  buttonStackView.layer.backgroundColor = [NSColor colorWithRed:0.1 green:0.1 blue:0.1 alpha:1].CGColor;
+#endif // macOS]
 
   [buttonStackView addArrangedSubview:dismissButton];
   [buttonStackView addArrangedSubview:reloadButton];
@@ -152,17 +216,29 @@
   ]];
 
   for (NSUInteger i = 0; i < [_customButtonTitles count]; i++) {
+#if !TARGET_OS_OSX // [macOS]
     UIButton *button = [self redBoxButton:_customButtonTitles[i]
                   accessibilityIdentifier:@""
                                  selector:nil
                                     block:_customButtonHandlers[i]];
+#else // [macOS
+    NSButton *button = [self redBoxButton:_customButtonTitles[i]
+                  accessibilityIdentifier:@""
+                                 selector:nil
+                                    block:_customButtonHandlers[i]];
+#endif // macOS]
     [button.heightAnchor constraintEqualToConstant:buttonHeight].active = YES;
     [buttonStackView addArrangedSubview:button];
   }
 
-  UIView *topBorder = [[UIView alloc] init];
+  RCTPlatformView *topBorder = [[RCTPlatformView alloc] init]; // [macOS]
   topBorder.translatesAutoresizingMaskIntoConstraints = NO;
+#if !TARGET_OS_OSX // [macOS]
   topBorder.backgroundColor = [UIColor colorWithRed:0.70 green:0.70 blue:0.70 alpha:1.0];
+#else // [macOS
+  topBorder.wantsLayer = true;
+  topBorder.layer.backgroundColor = [NSColor colorWithRed:0.70 green:0.70 blue:0.70 alpha:1.0].CGColor;
+#endif // macOS]
   [topBorder.heightAnchor constraintEqualToConstant:1].active = YES;
 
   [self.view addSubview:topBorder];
@@ -170,10 +246,20 @@
   [NSLayoutConstraint activateConstraints:@[
     [topBorder.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor],
     [topBorder.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor],
-    [topBorder.bottomAnchor constraintEqualToAnchor:buttonStackView.topAnchor],
+    [topBorder.bottomAnchor constraintEqualToAnchor:buttonStackView.topAnchor]
   ]];
+
+#if TARGET_OS_OSX // [macOS
+  [NSLayoutConstraint activateConstraints:@[
+    [[_stackTraceTableView leadingAnchor] constraintEqualToAnchor:[[self view] leadingAnchor]],
+    [[_stackTraceTableView topAnchor] constraintEqualToAnchor:[[self view] topAnchor]],
+    [[_stackTraceTableView trailingAnchor] constraintEqualToAnchor:[[self view] trailingAnchor]],
+    [[_stackTraceTableView bottomAnchor] constraintEqualToAnchor:[topBorder topAnchor]],
+  ]];
+#endif // macOS]
 }
 
+#if !TARGET_OS_OSX // [macOS]
 - (UIButton *)redBoxButton:(NSString *)title
     accessibilityIdentifier:(NSString *)accessibilityIdentifier
                    selector:(SEL)selector
@@ -197,10 +283,34 @@
   }
   return button;
 }
+#else // [macOS
+- (NSButton *)redBoxButton:(NSString *)title
+   accessibilityIdentifier:(NSString *)accessibilityIdentifier
+                  selector:(SEL)selector
+                     block:(RCTRedBoxButtonPressHandler)block
+{
+  NSButton *button = [[NSButton alloc] initWithFrame:NSZeroRect];
+  button.translatesAutoresizingMaskIntoConstraints = NO;
+  button.accessibilityIdentifier = accessibilityIdentifier;
+  button.bordered = NO;
+  NSAttributedString *attributedTitle = [[NSAttributedString alloc]
+                                         initWithString:title
+                                         attributes:@{NSForegroundColorAttributeName : [ NSColor whiteColor] }];
+  button.attributedTitle = attributedTitle;
+  [button setButtonType:NSButtonTypeMomentaryPushIn];
+  if (selector) {
+    button.target = self;
+    button.action = selector;
+  } else if (block) {
+    [button rct_addBlock:block];
+  }
+  return button;
+}
+#endif // macOS]
 
 - (NSInteger)bottomSafeViewHeight
 {
-#if TARGET_OS_MACCATALYST
+#if TARGET_OS_MACCATALYST || TARGET_OS_OSX // [macOS]
   return 0;
 #else
   return RCTKeyWindow().safeAreaInsets.bottom;
@@ -240,20 +350,36 @@ RCT_NOT_IMPLEMENTED(-(instancetype)initWithCoder : (NSCoder *)aDecoder)
     _lastErrorMessage = [messageWithoutAnsi substringToIndex:MIN((NSUInteger)10000, messageWithoutAnsi.length)];
     _lastErrorCookie = errorCookie;
 
+#if TARGET_OS_OSX // [macOS
+    // Create the table before reloading it on the first presentation.
+    (void)self.view;
+#endif // macOS]
     [_stackTraceTableView reloadData];
 
     if (!isRootViewControllerPresented) {
-      [_stackTraceTableView scrollToRowAtIndexPath:[NSIndexPath indexPathForRow:0 inSection:0]
-                                  atScrollPosition:UITableViewScrollPositionTop
-                                          animated:NO];
+      if (_lastErrorMessage != nil) { // [macOS
+        [_stackTraceTableView scrollToRowAtIndexPath:[NSIndexPath indexPathForRow:0 inSection:0]
+                                    atScrollPosition:RCTUITableViewScrollPositionTop
+                                            animated:NO];
+      } // macOS]
+#if !TARGET_OS_OSX // [macOS]
       [RCTKeyWindow().rootViewController presentViewController:self animated:YES completion:nil];
+#else // [macOS
+      [[RCTKeyWindow() contentViewController] presentViewControllerAsSheet:self];
+#endif // macOS]
     }
   }
 }
 
 - (void)dismiss
 {
+#if !TARGET_OS_OSX // [macOS]
   [self dismissViewControllerAnimated:YES completion:nil];
+#else // [macOS
+  if (self.presentingViewController) {
+    [self.presentingViewController dismissViewController:self];
+  }
+#endif // macOS]
 }
 
 - (void)reload
@@ -289,10 +415,14 @@ RCT_NOT_IMPLEMENTED(-(instancetype)initWithCoder : (NSCoder *)aDecoder)
       [fullStackTrace appendFormat:@"    %@\n", [self formatFrameSource:stackFrame]];
     }
   }
-#if !TARGET_OS_TV
+#if !TARGET_OS_OSX && !TARGET_OS_TV // [macOS]
   UIPasteboard *pb = [UIPasteboard generalPasteboard];
   [pb setString:fullStackTrace];
-#endif
+#elif TARGET_OS_OSX // [macOS
+  NSPasteboard *pasteboard = [NSPasteboard generalPasteboard];
+  [pasteboard clearContents];
+  [pasteboard setString:fullStackTrace forType:NSPasteboardTypeString];
+#endif // macOS]
 }
 
 - (NSString *)formatFrameSource:(RCTJSStackFrame *)stackFrame
@@ -308,34 +438,35 @@ RCT_NOT_IMPLEMENTED(-(instancetype)initWithCoder : (NSCoder *)aDecoder)
 
 #pragma mark - TableView
 
-- (NSInteger)numberOfSectionsInTableView:(__unused UITableView *)tableView
+- (NSInteger)numberOfSectionsInTableView:(__unused RCTUITableView *)tableView // [macOS]
 {
   return 2;
 }
 
-- (NSInteger)tableView:(__unused UITableView *)tableView numberOfRowsInSection:(NSInteger)section
+- (NSInteger)tableView:(__unused RCTUITableView *)tableView numberOfRowsInSection:(NSInteger)section // [macOS]
 {
-  return section == 0 ? 1 : _lastStackTrace.count;
+  return section == 0 ? (_lastErrorMessage != nil) : _lastStackTrace.count; // [macOS]
 }
 
-- (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath
+- (RCTUITableViewCell *)tableView:(RCTUITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath // [macOS]
 {
   if (indexPath.section == 0) {
-    UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:@"msg-cell"];
+    RCTUITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:@"msg-cell"]; // [macOS]
     return [self reuseCell:cell forErrorMessage:_lastErrorMessage];
   }
-  UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:@"cell"];
+  RCTUITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:@"cell"]; // [macOS]
   NSUInteger index = indexPath.row;
   RCTJSStackFrame *stackFrame = _lastStackTrace[index];
   return [self reuseCell:cell forStackFrame:stackFrame];
 }
 
-- (UITableViewCell *)reuseCell:(UITableViewCell *)cell forErrorMessage:(NSString *)message
+- (RCTUITableViewCell *)reuseCell:(RCTUITableViewCell *)cell forErrorMessage:(NSString *)message // [macOS]
 {
   if (!cell) {
-    cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault reuseIdentifier:@"msg-cell"];
+    cell = [[RCTUITableViewCell alloc] initWithStyle:RCTUITableViewCellStyleDefault
+                                     reuseIdentifier:@"msg-cell"]; // [macOS]
     cell.textLabel.accessibilityIdentifier = @"redbox-error";
-    cell.textLabel.textColor = [UIColor whiteColor];
+    cell.textLabel.textColor = [RCTPlatformColor whiteColor]; // [macOS]
 
     // Prefer a monofont for formatting messages that were designed
     // to be displayed in a terminal.
@@ -343,31 +474,59 @@ RCT_NOT_IMPLEMENTED(-(instancetype)initWithCoder : (NSCoder *)aDecoder)
 
     cell.textLabel.lineBreakMode = NSLineBreakByWordWrapping;
     cell.textLabel.numberOfLines = 0;
-    cell.detailTextLabel.textColor = [UIColor whiteColor];
+    cell.detailTextLabel.textColor = [RCTPlatformColor whiteColor]; // [macOS]
+#if !TARGET_OS_OSX // [macOS]
     cell.backgroundColor = [UIColor colorWithRed:0.82 green:0.10 blue:0.15 alpha:1.0];
     cell.selectionStyle = UITableViewCellSelectionStyleNone;
+#else // [macOS
+    cell.wantsLayer = YES;
+    cell.layer.backgroundColor = [NSColor colorWithRed:0.82 green:0.10 blue:0.15 alpha:1.0].CGColor;
+    cell.layer.cornerRadius = 8.0;
+    cell.layer.cornerCurve = kCACornerCurveContinuous;
+    cell.textLabel.selectable = YES;
+#endif // macOS]
   }
 
+#if !TARGET_OS_OSX // [macOS]
   cell.textLabel.text = message;
+#else // [macOS
+  // RCTUITableViewCell's -prepareForReuse clamps a default-style cell back to one line, so restore
+  // the unlimited line count on every row.
+  cell.textLabel.numberOfLines = 0;
+  NSDictionary<NSString *, id> *attributes = @{
+    NSForegroundColorAttributeName : [NSColor whiteColor],
+    NSFontAttributeName : [NSFont systemFontOfSize:16],
+  };
+  NSAttributedString *title = [[NSAttributedString alloc] initWithString:message attributes:attributes];
+  cell.textLabel.attributedStringValue = title;
+#endif // macOS]
 
   return cell;
 }
 
-- (UITableViewCell *)reuseCell:(UITableViewCell *)cell forStackFrame:(RCTJSStackFrame *)stackFrame
+- (RCTUITableViewCell *)reuseCell:(RCTUITableViewCell *)cell forStackFrame:(RCTJSStackFrame *)stackFrame // [macOS]
 {
   if (!cell) {
-    cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:@"cell"];
+    cell = [[RCTUITableViewCell alloc] initWithStyle:RCTUITableViewCellStyleSubtitle
+                                     reuseIdentifier:@"cell"]; // [macOS]
     cell.textLabel.font = [UIFont fontWithName:@"Menlo-Regular" size:14];
     cell.textLabel.lineBreakMode = NSLineBreakByCharWrapping;
     cell.textLabel.numberOfLines = 2;
-    cell.detailTextLabel.textColor = [UIColor colorWithRed:0.70 green:0.70 blue:0.70 alpha:1.0];
+    cell.detailTextLabel.textColor = [RCTPlatformColor colorWithRed:0.70 green:0.70 blue:0.70 alpha:1.0]; // [macOS]
     cell.detailTextLabel.font = [UIFont fontWithName:@"Menlo-Regular" size:11];
     cell.detailTextLabel.lineBreakMode = NSLineBreakByTruncatingMiddle;
-    cell.backgroundColor = [UIColor clearColor];
+    cell.backgroundColor = [RCTPlatformColor clearColor]; // [macOS]
+#if !TARGET_OS_OSX // [macOS]
     cell.selectedBackgroundView = [UIView new];
     cell.selectedBackgroundView.backgroundColor = [UIColor colorWithWhite:0 alpha:0.2];
+#else // [macOS
+    [cell.detailTextLabel removeFromSuperview];
+    [cell.textLabel.bottomAnchor constraintEqualToAnchor:cell.contentView.bottomAnchor constant:-5].active = YES;
+    cell.textLabel.selectable = YES;
+#endif // macOS]
   }
 
+#if !TARGET_OS_OSX // [macOS]
   cell.textLabel.text = stackFrame.methodName ?: @"(unnamed method)";
   if (stackFrame.file) {
     cell.detailTextLabel.text = [self formatFrameSource:stackFrame];
@@ -377,29 +536,78 @@ RCT_NOT_IMPLEMENTED(-(instancetype)initWithCoder : (NSCoder *)aDecoder)
   cell.textLabel.textColor = stackFrame.collapse ? [UIColor lightGrayColor] : [UIColor whiteColor];
   cell.detailTextLabel.textColor = stackFrame.collapse ? [UIColor colorWithRed:0.50 green:0.50 blue:0.50 alpha:1.0]
                                                        : [UIColor colorWithRed:0.70 green:0.70 blue:0.70 alpha:1.0];
+#else // [macOS
+  NSString *text = stackFrame.methodName ?: @"(unnamed method)";
+
+  NSMutableParagraphStyle *textParagraphStyle = [NSMutableParagraphStyle new];
+  textParagraphStyle.lineBreakMode = NSLineBreakByCharWrapping;
+
+  NSDictionary<NSString *, id> *textAttributes = @{
+    NSForegroundColorAttributeName : stackFrame.collapse ? [NSColor lightGrayColor] : [NSColor whiteColor],
+    NSFontAttributeName : [NSFont fontWithName:@"Menlo-Regular" size:14],
+    NSParagraphStyleAttributeName : textParagraphStyle,
+  };
+
+  NSAttributedString *attributedText = [[NSAttributedString alloc] initWithString:text attributes:textAttributes];
+  NSMutableAttributedString *title = [attributedText mutableCopy];
+
+  // NSTableCellView doesn't contain a subtitle text field. Rather than define our own custom row view,
+  // let's append the detail text with a new line if it is needed.
+  cell.textLabel.maximumNumberOfLines = stackFrame.file ? 3 : 2;
+  if (stackFrame.file) {
+    NSString *detailText = [self formatFrameSource:stackFrame];
+
+    NSMutableParagraphStyle *detailTextParagraphStyle = [NSMutableParagraphStyle new];
+    detailTextParagraphStyle.lineBreakMode = NSLineBreakByTruncatingMiddle;
+
+    NSDictionary<NSString *, id> *detailTextAttributes = @{
+      NSForegroundColorAttributeName : stackFrame.collapse ?
+        [NSColor colorWithRed:0.50 green:0.50 blue:0.50 alpha:1.0] :
+        [NSColor colorWithRed:0.70 green:0.70 blue:0.70 alpha:1.0],
+      NSFontAttributeName : [NSFont fontWithName:@"Menlo-Regular" size:11],
+      NSParagraphStyleAttributeName : detailTextParagraphStyle,
+    };
+    NSAttributedString *attributedDetailText = [[NSAttributedString alloc] initWithString:detailText attributes:detailTextAttributes];
+
+    [title appendAttributedString:[[NSAttributedString alloc] initWithString:@"\n"]];
+    [title appendAttributedString:attributedDetailText];
+  }
+  cell.textLabel.attributedStringValue = title;
+#endif // macOS]
+
   return cell;
 }
 
-- (CGFloat)tableView:(UITableView *)tableView heightForRowAtIndexPath:(NSIndexPath *)indexPath
+- (CGFloat)tableView:(RCTUITableView *)tableView heightForRowAtIndexPath:(NSIndexPath *)indexPath // [macOS]
 {
+#if TARGET_OS_OSX // [macOS
+  return RCTUITableViewAutomaticDimension;
+#else // macOS]
   if (indexPath.section == 0) {
     NSMutableParagraphStyle *paragraphStyle = [[NSParagraphStyle defaultParagraphStyle] mutableCopy];
     paragraphStyle.lineBreakMode = NSLineBreakByWordWrapping;
 
-    NSDictionary *attributes =
-        @{NSFontAttributeName : [UIFont boldSystemFontOfSize:16], NSParagraphStyleAttributeName : paragraphStyle};
+    NSDictionary *attributes = @{
+      NSFontAttributeName : [UIFont boldSystemFontOfSize:16],
+      NSParagraphStyleAttributeName : paragraphStyle
+    }; // [macOS]
+    CGFloat tableWidth = tableView.frame.size.width; // [macOS]
+#if TARGET_OS_OSX // [macOS
+    tableWidth = tableView.contentSize.width;
+#endif // macOS]
     CGRect boundingRect =
-        [_lastErrorMessage boundingRectWithSize:CGSizeMake(tableView.frame.size.width - 30, CGFLOAT_MAX)
+        [_lastErrorMessage boundingRectWithSize:CGSizeMake(tableWidth - 30, CGFLOAT_MAX)
                                         options:NSStringDrawingUsesLineFragmentOrigin
                                      attributes:attributes
-                                        context:nil];
+                                        context:nil]; // [macOS]
     return ceil(boundingRect.size.height) + 40;
   } else {
     return 50;
   }
+#endif // [macOS]
 }
 
-- (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath
+- (void)tableView:(RCTUITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath // [macOS]
 {
   if (indexPath.section == 1) {
     NSUInteger row = indexPath.row;
@@ -411,6 +619,7 @@ RCT_NOT_IMPLEMENTED(-(instancetype)initWithCoder : (NSCoder *)aDecoder)
 
 #pragma mark - Key commands
 
+#if !TARGET_OS_OSX // [macOS]
 - (NSArray<UIKeyCommand *> *)keyCommands
 {
   // NOTE: We could use RCTKeyCommands for this, but since
@@ -441,6 +650,7 @@ RCT_NOT_IMPLEMENTED(-(instancetype)initWithCoder : (NSCoder *)aDecoder)
 {
   return YES;
 }
+#endif // [macOS]
 
 @end
 

@@ -15,12 +15,24 @@ import type {
   LayoutChangeEvent,
   MouseEvent,
 } from '../../Types/CoreEventTypes';
+// [macOS
+import type {
+  BlurEvent,
+  DragEvent,
+  FocusEvent,
+  HandledKeyEvent,
+  KeyDownEvent,
+  KeyUpEvent,
+} from '../../Types/CoreEventTypes';
+// macOS]
+import type {DraggedTypesType} from '../View/DraggedType'; // [macOS]
 import type {ViewProps} from '../View/ViewPropTypes';
 
 import {PressabilityDebugView} from '../../Pressability/PressabilityDebug';
 import usePressability from '../../Pressability/usePressability';
 import {type RectOrSize} from '../../StyleSheet/Rect';
 import useMergeRefs from '../../Utilities/useMergeRefs';
+import Platform from '../../Utilities/Platform'; // [macOS]
 import View from '../View/View';
 import useAndroidRippleForView, {
   type PressableAndroidRippleConfig,
@@ -134,6 +146,117 @@ type PressableBaseProps = Readonly<{
    */
   onPressOut?: ?(event: GestureResponderEvent) => unknown,
 
+  // [macOS
+  /**
+   * Called after the element is focused.
+   */
+  onFocus?: ?(event: FocusEvent) => void,
+
+  /**
+   * Called after the element loses focus.
+   */
+  onBlur?: ?(event: BlurEvent) => void,
+
+  /**
+   * Called after a key down event is detected.
+   */
+  onKeyDown?: ?(event: KeyDownEvent) => void,
+
+  /**
+   * Called after a key up event is detected.
+   */
+  onKeyUp?: ?(event: KeyUpEvent) => void,
+
+  /**
+   * Array of keys to receive key down events for. These events have their default native behavior prevented.
+   *
+   * @platform macos
+   */
+  keyDownEvents?: ?Array<HandledKeyEvent>,
+
+  /**
+   * Array of keys to receive key up events for. These events have their default native behavior prevented.
+   *
+   * @platform macos
+   */
+  keyUpEvents?: ?Array<HandledKeyEvent>,
+  validKeysDown?: ?ReadonlyArray<string | HandledKeyEvent>,
+  validKeysUp?: ?ReadonlyArray<string | HandledKeyEvent>,
+  passthroughAllKeyEvents?: ?boolean,
+
+  /**
+   * Specifies whether the view should receive the mouse down event when the
+   * containing window is in the background.
+   *
+   * @platform macos
+   */
+  acceptsFirstMouse?: ?boolean,
+
+  /**
+   * Specifies whether clicking and dragging the view can move the window. This is useful
+   * to disable in Button like components like Pressable where mouse the user should still
+   * be able to click and drag off the view to cancel the click without accidentally moving the window.
+   *
+   * @platform macos
+   */
+  mouseDownCanMoveWindow?: ?boolean,
+
+  /**
+   * Specifies whether system focus ring should be drawn when the view has keyboard focus.
+   *
+   * @platform macos
+   */
+  enableFocusRing?: ?boolean,
+
+  /**
+   * Specifies whether the view ensures it is vibrant on top of other content.
+   * For more information, see the following apple documentation:
+   * https://developer.apple.com/documentation/appkit/nsview/1483793-allowsvibrancy
+   * https://developer.apple.com/documentation/appkit/nsvisualeffectview#1674177
+   *
+   * @platform macos
+   */
+  allowsVibrancy?: ?boolean,
+
+  /**
+   * Specifies the Tooltip for the Pressable.
+   * @platform macos
+   */
+  tooltip?: ?string,
+
+  /**
+   * Fired when a file is dragged into the Pressable via the mouse.
+   *
+   * @platform macos
+   */
+  onDragEnter?: (event: DragEvent) => void,
+
+  /**
+   * Fired when a file is dragged out of the Pressable via the mouse.
+   *
+   * @platform macos
+   */
+  onDragLeave?: (event: DragEvent) => void,
+
+  /**
+   * Fired when a file is dropped on the Pressable via the mouse.
+   *
+   * @platform macos
+   */
+  onDrop?: (event: DragEvent) => void,
+
+  /**
+   * The types of dragged files that the Pressable will accept.
+   *
+   * Possible values for `draggedTypes` are:
+   *
+   * - `'fileUrl'`
+   *
+   * @platform macos
+   */
+  draggedTypes?: ?DraggedTypesType,
+  // macOS]
+
   /**
    * Whether to prevent any other native components from becoming responder
    * while this pressable is responder.
@@ -231,6 +354,14 @@ function Pressable({
     onPressIn,
     onPressMove,
     onPressOut,
+    // [macOS
+    onKeyDown,
+    onKeyUp,
+    keyDownEvents,
+    acceptsFirstMouse,
+    mouseDownCanMoveWindow,
+    enableFocusRing,
+    // macOS]
     pressRetentionOffset,
     style,
     testOnly_pressed,
@@ -279,9 +410,22 @@ function Pressable({
     accessibilityLiveRegion,
     accessibilityLabel,
     accessibilityState: _accessibilityState,
-    focusable: focusable !== false,
+    focusable: focusable !== false && !(Platform.OS === 'macos' && disabled), // [macOS]
     accessibilityValue,
     hitSlop,
+    // [macOS
+    acceptsFirstMouse: acceptsFirstMouse !== false && !disabled,
+    enableFocusRing: enableFocusRing !== false && !disabled,
+    keyDownEvents:
+      keyDownEvents ??
+      // $FlowFixMe[unclear-type] Legacy props not in type definitions
+      (((props as any).validKeysDown as unknown) == null &&
+      // $FlowFixMe[unclear-type]
+      ((props as any).passthroughAllKeyEvents as unknown) !== true
+        ? [{key: ' '}, {key: 'Enter'}]
+        : undefined),
+    mouseDownCanMoveWindow: false,
+    // macOS]
   };
 
   const config = useMemo(
@@ -326,6 +470,10 @@ function Pressable({
         }
       },
       blockNativeResponder,
+      // [macOS
+      onKeyDown,
+      onKeyUp,
+      // macOS]
     }),
     [
       android_disableSound,
@@ -346,6 +494,10 @@ function Pressable({
       onPressIn,
       onPressMove,
       onPressOut,
+      // [macOS
+      onKeyDown,
+      onKeyUp,
+      // macOS]
       pressRetentionOffset,
       setPressed,
       shouldUpdatePressed,

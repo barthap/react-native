@@ -10,7 +10,7 @@
 #import <React/Graphics.h>
 #import <React/RCTBorderDrawing.h>
 #import <React/RCTDefines.h>
-#import <UIKit/UIKit.h>
+#import <React/RCTUIKit.h> // [macOS]
 
 RCT_EXTERN CALayer *RCTGetBoxShadowLayer(
     const facebook::react::BoxShadow &shadow,

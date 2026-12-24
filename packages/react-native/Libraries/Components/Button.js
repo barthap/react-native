@@ -11,10 +11,15 @@
 'use strict';
 
 import type {TextStyleProp, ViewStyleProp} from '../StyleSheet/StyleSheet';
-import type {GestureResponderEvent} from '../Types/CoreEventTypes';
+import type {
+  BlurEvent,
+  FocusEvent,
+  GestureResponderEvent,
+} from '../Types/CoreEventTypes';
 import type {
   AccessibilityActionEvent,
   AccessibilityActionInfo,
+  AccessibilityRole, // [macOS]
   AccessibilityState,
 } from './View/ViewAccessibility';
 
@@ -130,6 +135,28 @@ type ButtonPropsCore = Readonly<{
 
   testID?: ?string,
 
+  // [macOS
+  /**
+   * Custom accessibility role -- otherwise we use button
+   */
+  accessibilityRole?: ?AccessibilityRole,
+
+  /**
+   * Handler to be called when the button receives key focus
+   */
+  onBlur?: ?(e: BlurEvent) => void,
+
+  /**
+   * Handler to be called when the button loses key focus
+   */
+  onFocus?: ?(e: FocusEvent) => void,
+
+  /*
+   * Specifies the Tooltip for the view
+   */
+  tooltip?: string,
+  // macOS]
+
   accessible?: ?boolean,
   accessibilityActions?: ?ReadonlyArray<AccessibilityActionInfo>,
   onAccessibilityAction?: ?(event: AccessibilityActionEvent) => unknown,
@@ -197,6 +224,7 @@ const Button: component(
 }) => {
   const {
     accessibilityLabel,
+    accessibilityRole, // [macOS]
     accessibilityState,
     'aria-busy': ariaBusy,
     'aria-checked': ariaChecked,
@@ -220,11 +248,17 @@ const Button: component(
     accessibilityHint,
     accessibilityLanguage,
     onAccessibilityAction,
+    // [macOS
+    onFocus,
+    onBlur,
+    tooltip,
+    // macOS]
   } = props;
   const buttonStyles: Array<ViewStyleProp> = [styles.button];
   const textStyles: Array<TextStyleProp> = [styles.text];
   if (Boolean(color)) {
-    if (Platform.OS === 'ios') {
+    if (Platform.OS === 'ios' || Platform.OS === 'macos') {
+      // [macOS]
       textStyles.push({color: color});
     } else {
       buttonStyles.push({backgroundColor: color});
@@ -275,7 +309,7 @@ const Button: component(
       }
       accessibilityHint={accessibilityHint}
       accessibilityLanguage={accessibilityLanguage}
-      accessibilityRole="button"
+      accessibilityRole={accessibilityRole ?? 'button'} // [macOS]
       accessibilityState={_accessibilityState}
       importantForAccessibility={_importantForAccessibility}
       nextFocusDown={nextFocusDown}
@@ -286,6 +320,11 @@ const Button: component(
       testID={testID}
       disabled={disabled}
       onPress={onPress}
+      // [macOS
+      onFocus={onFocus}
+      onBlur={onBlur}
+      tooltip={tooltip}
+      // macOS]
       touchSoundDisabled={touchSoundDisabled}
       // $FlowFixMe[incompatible-exact]
       // $FlowFixMe[prop-missing]
@@ -311,6 +350,7 @@ const styles = StyleSheet.create({
       backgroundColor: '#2196F3',
       borderRadius: 2,
     },
+    macos: {}, // [macOS]
   }),
   text: {
     textAlign: 'center',
@@ -325,6 +365,11 @@ const styles = StyleSheet.create({
         color: 'white',
         fontWeight: '500',
       },
+      macos: {
+        // [macOS
+        color: '#007AFF',
+        fontSize: 18,
+      }, // macOS]
     }),
   },
   buttonDisabled: Platform.select({
@@ -333,11 +378,17 @@ const styles = StyleSheet.create({
       elevation: 0,
       backgroundColor: '#dfdfdf',
     },
+    macos: {}, // [macOS]
   }),
   textDisabled: Platform.select({
     ios: {
       color: '#cdcdcd',
     },
+    // [macOS
+    macos: {
+      color: '#cdcdcd',
+    },
+    // macOS]
     android: {
       color: '#a1a1a1',
     },

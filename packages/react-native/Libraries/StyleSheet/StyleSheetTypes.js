@@ -40,7 +40,46 @@ export type EdgeInsetsValue = {
 
 export type DimensionValue = number | string | 'auto' | null;
 
-export type CursorValue = 'auto' | 'pointer';
+// [macOS
+export type CursorValue =
+  | 'auto'
+  | 'alias'
+  | 'all-scroll'
+  | 'cell'
+  | 'col-resize'
+  | 'context-menu'
+  | 'copy'
+  | 'crosshair'
+  | 'default'
+  | 'e-resize'
+  | 'ew-resize'
+  | 'grab'
+  | 'grabbing'
+  | 'help'
+  | 'move'
+  | 'ne-resize'
+  | 'nesw-resize'
+  | 'n-resize'
+  | 'ns-resize'
+  | 'nw-resize'
+  | 'nwse-resize'
+  | 'no-drop'
+  | 'none'
+  | 'not-allowed'
+  | 'pointer'
+  | 'progress'
+  | 'row-resize'
+  | 's-resize'
+  | 'se-resize'
+  | 'sw-resize'
+  | 'text'
+  | 'url'
+  | 'vertical-text'
+  | 'w-resize'
+  | 'wait'
+  | 'zoom-in'
+  | 'zoom-out';
+// macOS]
 
 /**
  * React Native's layout system is based on Flexbox and is powered both
@@ -1053,6 +1092,7 @@ type ____TextStyle_InternalBase = Readonly<{
   userSelect?: 'auto' | 'text' | 'none' | 'contain' | 'all',
   verticalAlign?: 'auto' | 'top' | 'bottom' | 'middle',
   writingDirection?: 'auto' | 'ltr' | 'rtl',
+  cursor?: CursorValue, // [macOS]
 }>;
 
 export type ____TextStyle_InternalCore = Readonly<{

@@ -16,6 +16,7 @@ import {TextStyle, ViewStyle} from '../StyleSheet/StyleSheetTypes';
 import {
   GestureResponderEvent,
   LayoutChangeEvent,
+  MouseEvent, // [macOS]
   TextLayoutEvent,
 } from '../Types/CoreEventTypes';
 

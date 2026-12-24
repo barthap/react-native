@@ -50,6 +50,7 @@ const textViewConfig = {
     lineBreak: true,
     wordBreak: true,
     lineBreakStrategyIOS: true,
+    tooltip: true, // [macOS]
   },
   directEventTypes: {
     topTextLayout: {

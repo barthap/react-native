@@ -120,13 +120,18 @@ static const NSTimeInterval kIdleCallbackFrameDeadline = 0.001;
   _timers = [NSMutableDictionary new];
   _inBackground = NO;
   RCTExecuteOnMainQueue(^{
-    if (!self->_inBackground &&
+#if !TARGET_OS_OSX // [macOS]
+     if (!self->_inBackground &&
         ([RCTSharedApplication() applicationState] == UIApplicationStateBackground ||
          [UIDevice currentDevice].proximityState)) {
+#else // [macOS
+    if (!self->_inBackground && ![RCTSharedApplication() isHidden]) {
+#endif
       [self appDidMoveToBackground];
     }
   });
 
+#if !TARGET_OS_OSX // [macOS]
   for (NSString *name in @[
          UIApplicationWillResignActiveNotification,
          UIApplicationDidEnterBackgroundNotification,
@@ -149,6 +154,7 @@ static const NSTimeInterval kIdleCallbackFrameDeadline = 0.001;
                                            selector:@selector(proximityChanged)
                                                name:UIDeviceProximityStateDidChangeNotification
                                              object:nil];
+#endif // [macOS]
 }
 
 - (void)dealloc
@@ -179,6 +185,7 @@ static const NSTimeInterval kIdleCallbackFrameDeadline = 0.001;
   [self startTimers];
 }
 
+#if !TARGET_OS_OSX // [macOS]
 - (void)proximityChanged
 {
   BOOL isClose = [UIDevice currentDevice].proximityState;
@@ -188,6 +195,7 @@ static const NSTimeInterval kIdleCallbackFrameDeadline = 0.001;
     [self appDidMoveToForeground];
   }
 }
+#endif // [macOS]
 
 - (void)stopTimers
 {

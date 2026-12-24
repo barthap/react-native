@@ -30,6 +30,10 @@
 #import <react/runtime/JSRuntimeFactory.h>
 #import <react/runtime/JSRuntimeFactoryCAPI.h>
 
+#if RCT_DEV_MENU // [macOS
+#import "RCTDevMenu.h"
+#endif // macOS]
+
 @implementation RCTRootViewFactoryConfiguration
 
 - (instancetype)initWithBundleURL:(NSURL *)bundleURL newArchEnabled:(BOOL)newArchEnabled
@@ -100,7 +104,7 @@
   return [self initWithConfiguration:configuration andTurboModuleManagerDelegate:nil];
 }
 
-- (UIView *)viewWithModuleName:(NSString *)moduleName initialProperties:(NSDictionary *)initialProperties
+- (RCTPlatformView *)viewWithModuleName:(NSString *)moduleName initialProperties:(NSDictionary *)initialProperties // [macOS]
 {
   return [self viewWithModuleName:moduleName
                 initialProperties:initialProperties
@@ -109,7 +113,7 @@
              devMenuConfiguration:[RCTDevMenuConfiguration defaultConfiguration]];
 }
 
-- (UIView *)viewWithModuleName:(NSString *)moduleName
+- (RCTPlatformView *)viewWithModuleName:(NSString *)moduleName // [macOS]
 {
   return [self viewWithModuleName:moduleName
                 initialProperties:nil
@@ -133,9 +137,9 @@
   return;
 }
 
-- (UIView *)viewWithModuleName:(NSString *)moduleName
-             initialProperties:(NSDictionary *)initialProperties
-                 launchOptions:(NSDictionary *)launchOptions
+- (RCTPlatformView *)viewWithModuleName:(NSString *)moduleName // [macOS]
+                      initialProperties:(NSDictionary *)initialProperties
+                          launchOptions:(NSDictionary *)launchOptions
 {
   return [self viewWithModuleName:moduleName
                 initialProperties:initialProperties
@@ -144,11 +148,11 @@
              devMenuConfiguration:[RCTDevMenuConfiguration defaultConfiguration]];
 }
 
-- (UIView *)viewWithModuleName:(NSString *)moduleName
-             initialProperties:(NSDictionary *)initProps
-                 launchOptions:(NSDictionary *)launchOptions
-           bundleConfiguration:(RCTBundleConfiguration *)bundleConfiguration
-          devMenuConfiguration:(RCTDevMenuConfiguration *)devMenuConfiguration
+- (RCTPlatformView *)viewWithModuleName:(NSString *)moduleName // [macOS]
+                       initialProperties:(NSDictionary *)initProps
+                           launchOptions:(NSDictionary *)launchOptions
+             bundleConfiguration:(RCTBundleConfiguration *)bundleConfiguration
+            devMenuConfiguration:(RCTDevMenuConfiguration *)devMenuConfiguration
 {
   [self initializeReactHostWithLaunchOptions:launchOptions
                          bundleConfiguration:bundleConfiguration
@@ -160,11 +164,20 @@
   RCTSurfaceHostingProxyRootView *surfaceHostingProxyRootView =
       [[RCTSurfaceHostingProxyRootView alloc] initWithSurface:surface];
 
+#if !TARGET_OS_OSX // [macOS]
 #if TARGET_OS_TV
   surfaceHostingProxyRootView.backgroundColor = [UIColor clearColor];
 #else
   surfaceHostingProxyRootView.backgroundColor = [UIColor systemBackgroundColor];
 #endif
+#endif // [macOS]
+
+#if RCT_DEV_MENU // [macOS
+  RCTDevMenu *devMenu = [self.reactHost.moduleRegistry moduleForClass:[RCTDevMenu class]];
+  if (devMenu) {
+    surfaceHostingProxyRootView.devMenu = devMenu;
+  }
+#endif // macOS]
   if (_configuration.customizeRootView != nil) {
     _configuration.customizeRootView(surfaceHostingProxyRootView);
   }

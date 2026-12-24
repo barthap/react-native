@@ -5,7 +5,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-#import <UIKit/UIKit.h>
+#import <React/RCTUIKit.h> // [macOS]
 #import "RCTDefaultReactNativeFactoryDelegate.h"
 #import "RCTReactNativeFactory.h"
 #import "RCTRootViewFactory.h"
@@ -58,10 +58,14 @@ NS_ASSUME_NONNULL_BEGIN
  */
 __attribute__((deprecated(
     "RCTAppDelegate is deprecated and will be removed in a future version of React Native. For UIScene apps implement your own SceneDelegate with RCTReactNativeFactory; otherwise use RCTReactNativeFactory.")))
+#if !TARGET_OS_OSX // [macOS]
 @interface RCTAppDelegate : RCTDefaultReactNativeFactoryDelegate<UIApplicationDelegate>
+#else // [macOS
+@interface RCTAppDelegate : RCTDefaultReactNativeFactoryDelegate <NSApplicationDelegate>
+#endif // macOS]
 
 /// The window object, used to render the UViewControllers
-@property (nonatomic, strong, nonnull) UIWindow *window;
+@property (nonatomic, strong, nonnull) RCTPlatformWindow *window; // [macOS]
 
 @property (nonatomic, strong, nullable) NSString *moduleName;
 @property (nonatomic, strong, nullable) NSDictionary *initialProps;

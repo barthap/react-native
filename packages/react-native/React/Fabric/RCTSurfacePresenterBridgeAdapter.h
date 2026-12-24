@@ -8,7 +8,7 @@
 #import <Foundation/Foundation.h>
 #import <React/RuntimeExecutor.h>
 #import <React/Utils.h>
-#import <UIKit/UIKit.h>
+#import <React/RCTUIKit.h> // [macOS]
 
 NS_ASSUME_NONNULL_BEGIN
 

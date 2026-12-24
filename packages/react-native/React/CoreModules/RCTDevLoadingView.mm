@@ -6,7 +6,6 @@
  */
 
 #import <React/RCTDevLoadingView.h>
-#include <UIKit/UIKit.h>
 
 #import <QuartzCore/QuartzCore.h>
 
@@ -15,12 +14,16 @@
 #import <React/RCTConstants.h>
 #import <React/RCTConvert.h>
 #import <React/RCTDefines.h>
+#import <React/RCTDevSettings.h> // [macOS]
 #import <React/RCTDevLoadingViewSetEnabled.h>
 #import <React/RCTUtils.h>
+#import <React/RCTUIKit.h> // [macOS]
 
 #import "CoreModulesPlugins.h"
 
 using namespace facebook::react;
+
+static NSString *sRCTDevLoadingViewWindowIdentifier = @"RCTDevLoadingViewWindow";
 
 @interface RCTDevLoadingView () <NativeDevLoadingViewSpec>
 @end
@@ -28,10 +31,12 @@ using namespace facebook::react;
 #if RCT_DEV_MENU
 
 @implementation RCTDevLoadingView {
-  UIWindow *_window;
-  UILabel *_label;
-  UIView *_container;
+  RCTPlatformWindow *_window; // [macOS]
+  RCTUILabel *_label; // [macOS]
+  RCTUIView *_container; // [macOS]
+#if !TARGET_OS_OSX // [macOS]
   UIButton *_dismissButton;
+#endif // [macOS]
   NSDate *_showDate;
   BOOL _hiding;
   BOOL _invalidated;
@@ -77,11 +82,15 @@ RCT_EXPORT_MODULE()
 {
   [self clearInitialMessageDelay];
   [[NSNotificationCenter defaultCenter] removeObserver:self];
-  UIWindow *window = _window;
+  RCTPlatformWindow *window = _window; // [macOS]
   _window = nil;
   if (window) {
     RCTExecuteOnMainQueue(^{
+#if !TARGET_OS_OSX // [macOS]
       window.hidden = YES;
+#else // [macOS
+      [window orderOut:nil];
+#endif // macOS]
     });
   }
 }
@@ -117,9 +126,15 @@ RCT_EXPORT_MODULE()
       dispatch_time(DISPATCH_TIME_NOW, 0.2 * NSEC_PER_SEC), dispatch_get_main_queue(), self->_initialMessageBlock);
 }
 
-- (void)showMessage:(NSString *)message
-              color:(UIColor *)color
-    backgroundColor:(UIColor *)backgroundColor
+- (void)hideBannerAfter:(CGFloat)delay
+{
+  // Cancel previous hide call after the delay.
+  [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(hide) object:nil];
+  // Set new hide call after a delay.
+  [self performSelector:@selector(hide) withObject:nil afterDelay:delay];
+}
+
+- (void)showMessage:(NSString *)message color:(RCTPlatformColor *)color backgroundColor:(RCTPlatformColor *)backgroundColor // [macOS]
       dismissButton:(BOOL)dismissButton
 {
   if (!RCTDevLoadingViewGetEnabled() || _hiding) {
@@ -147,6 +162,7 @@ RCT_EXPORT_MODULE()
 
     self->_showDate = [NSDate date];
 
+#if !TARGET_OS_OSX // [macOS]
     if (self->_label == nullptr) {
       self->_label = [[UILabel alloc] init];
       self->_label.translatesAutoresizingMaskIntoConstraints = NO;
@@ -240,7 +256,64 @@ RCT_EXPORT_MODULE()
       [self->_label.leadingAnchor constraintEqualToAnchor:self->_container.leadingAnchor constant:10],
       [self->_label.bottomAnchor constraintEqualToAnchor:self->_container.bottomAnchor constant:-8],
     ]];
+#else // [macOS
+    if (!self->_label) {
+      self->_label = [[RCTUILabel alloc] init]; // [macOS]
+      self->_label.translatesAutoresizingMaskIntoConstraints = NO;
+      self->_label.font = [UIFont monospacedDigitSystemFontOfSize:12.0 weight:UIFontWeightRegular];
+      self->_label.textAlignment = NSTextAlignmentCenter;
+    }
+    self->_label.textColor = color;
+    self->_label.text = message;
 
+    if (!self->_container) {
+      self->_container = [[RCTUIView alloc] init]; // [macOS]
+      self->_container.translatesAutoresizingMaskIntoConstraints = NO;
+      self->_container.wantsLayer = YES;
+      self->_container.layer.masksToBounds = YES;
+      [self->_container addSubview:self->_label];
+    }
+    self->_container.backgroundColor = backgroundColor;
+    
+    if (!self->_window) {
+      self->_window = [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, 375, 20)
+                                                styleMask:NSWindowStyleMaskBorderless
+                                                  backing:NSBackingStoreBuffered
+                                                    defer:YES];
+      self->_window.backgroundColor = [NSColor clearColor];
+      self->_window.opaque = NO;
+      [self->_window setIdentifier:sRCTDevLoadingViewWindowIdentifier];
+      [self->_window.contentView addSubview:self->_container];
+      self->_container.layer.cornerRadius = NSHeight(self->_window.contentView.bounds) / 2;
+      self->_container.layer.cornerCurve = kCACornerCurveContinuous;
+    }
+    
+    // Container constraints
+    [NSLayoutConstraint activateConstraints:@[
+      [self->_container.topAnchor constraintEqualToAnchor:self->_window.contentView.topAnchor],
+      [self->_container.leadingAnchor constraintEqualToAnchor:self->_window.contentView.leadingAnchor],
+      [self->_container.trailingAnchor constraintEqualToAnchor:self->_window.contentView.trailingAnchor],
+      [self->_container.bottomAnchor constraintEqualToAnchor:self->_window.contentView.bottomAnchor],
+      
+      // Label constraints
+      [self->_label.centerXAnchor constraintEqualToAnchor:self->_container.centerXAnchor],
+      [self->_label.centerYAnchor constraintEqualToAnchor:self->_container.centerYAnchor],
+      [self->_label.leadingAnchor constraintGreaterThanOrEqualToAnchor:self->_container.leadingAnchor constant:10],
+      [self->_label.trailingAnchor constraintLessThanOrEqualToAnchor:self->_container.trailingAnchor constant:-10],
+    ]];
+
+    NSWindow *parentWindow = RCTKeyWindow();
+    if (![[parentWindow childWindows] doesContain:self->_window]) {
+      NSRect parentFrame = parentWindow.frame;
+      NSRect loadingFrame = self->_window.frame;
+      [self->_window setFrameOrigin:NSMakePoint(
+                                        NSMidX(parentFrame) - NSWidth(loadingFrame) / 2,
+                                        NSMidY(parentFrame) - NSHeight(loadingFrame) / 2)];
+      [parentWindow addChildWindow:self->_window ordered:NSWindowAbove];
+    }
+#endif // macOS]
+
+#if !TARGET_OS_OSX // [macOS]
     // Add button-specific constraints if button exists
     if (self->_dismissButton != nullptr) {
       [constraints addObjectsFromArray:@[
@@ -257,6 +330,7 @@ RCT_EXPORT_MODULE()
     [NSLayoutConstraint activateConstraints:constraints];
 
     [self->_window layoutIfNeeded];
+#endif // [macOS]
   });
 }
 
@@ -281,6 +355,7 @@ RCT_EXPORT_MODULE()
 
   dispatch_async(dispatch_get_main_queue(), ^{
     self->_hiding = YES;
+#if !TARGET_OS_OSX // [macOS]
     const NSTimeInterval MIN_PRESENTED_TIME = 0.6;
     NSTimeInterval presentedTime = [[NSDate date] timeIntervalSinceDate:self->_showDate];
     NSTimeInterval delay = MAX(0, MIN_PRESENTED_TIME - presentedTime);
@@ -300,6 +375,16 @@ RCT_EXPORT_MODULE()
           self->_dismissButton = nil;
           self->_hiding = false;
         }];
+#else // [macOS]
+    for (NSWindow *window in NSApp.windows) {
+      if ([[window identifier] isEqualToString:sRCTDevLoadingViewWindowIdentifier]) {
+        [window.parentWindow removeChildWindow:window];
+        [window orderOut:self];
+      }
+    }
+    self->_window = nil;
+    self->_hiding = false;
+#endif // macOS]
   });
 }
 
@@ -313,12 +398,12 @@ RCT_EXPORT_MODULE()
     return;
   }
 
-  UIColor *color = [UIColor whiteColor];
-  UIColor *backgroundColor = [UIColor colorWithHue:105 saturation:0 brightness:.25 alpha:1];
+  RCTPlatformColor *color = [RCTPlatformColor whiteColor]; // [macOS]
+  RCTPlatformColor *backgroundColor = [RCTPlatformColor colorWithHue:105 saturation:0 brightness:.25 alpha:1]; // [macOS]
 
   if ([self isDarkModeEnabled]) {
-    color = [UIColor colorWithHue:208 saturation:0.03 brightness:.14 alpha:1];
-    backgroundColor = [UIColor colorWithHue:0 saturation:0 brightness:0.98 alpha:1];
+    color = [RCTPlatformColor colorWithHue:208 saturation:0.03 brightness:.14 alpha:1]; // [macOS]
+    backgroundColor = [RCTPlatformColor colorWithHue:0 saturation:0 brightness:0.98 alpha:1]; // [macOS]
   }
 
   [self showMessage:message color:color backgroundColor:backgroundColor dismissButton:false];
@@ -326,16 +411,21 @@ RCT_EXPORT_MODULE()
 
 - (void)showOfflineMessage
 {
-  UIColor *color = [UIColor whiteColor];
-  UIColor *backgroundColor = [UIColor blackColor];
+  // [macOS isDarkModeEnabled should only be run on the main thread
+  __weak __typeof(self) weakSelf = self;
+  RCTExecuteOnMainQueue(^{
+    RCTPlatformColor *color = [RCTPlatformColor whiteColor]; // [macOS]
+    RCTPlatformColor *backgroundColor = [RCTPlatformColor blackColor]; // [macOS]
 
-  if ([self isDarkModeEnabled]) {
-    color = [UIColor blackColor];
-    backgroundColor = [UIColor whiteColor];
-  }
+    if ([weakSelf isDarkModeEnabled]) {
+      color = [RCTPlatformColor blackColor]; // [macOS]
+      backgroundColor = [RCTPlatformColor whiteColor]; // [macOS]
+    }
 
-  NSString *message = [NSString stringWithFormat:@"Connect to %@ to develop JavaScript.", RCT_PACKAGER_NAME];
-  [self showMessage:message color:color backgroundColor:backgroundColor dismissButton:false];
+    NSString *message = [NSString stringWithFormat:@"Connect to %@ to develop JavaScript.", RCT_PACKAGER_NAME];
+    [weakSelf showMessage:message color:color backgroundColor:backgroundColor dismissButton:false];
+  });
+  // macOS]
 }
 
 - (BOOL)isRunningInTestEnvironment
@@ -400,8 +490,8 @@ RCT_EXPORT_MODULE()
 {
 }
 - (void)showMessage:(NSString *)message
-              color:(UIColor *)color
-    backgroundColor:(UIColor *)backgroundColor
+              color:(RCTPlatformColor *)color // [macOS]
+    backgroundColor:(RCTPlatformColor *)backgroundColor // [macOS]
       dismissButton:(BOOL)dismissButton
 {
 }

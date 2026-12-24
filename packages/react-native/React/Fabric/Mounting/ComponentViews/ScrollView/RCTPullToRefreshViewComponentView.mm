@@ -40,7 +40,9 @@ using namespace facebook::react;
 #else
 
 @implementation RCTPullToRefreshViewComponentView {
+#if !TARGET_OS_OSX // [macOS]
   UIRefreshControl *_refreshControl;
+#endif // [macOS]
   RCTScrollViewComponentView *__weak _scrollViewComponentView;
   // This variable keeps track of whether the view is recycled or not. Once the view is recycled, the component
   // creates a new instance of UIRefreshControl, resetting the native props to the default values.
@@ -66,10 +68,12 @@ using namespace facebook::react;
 
 - (void)_initializeUIRefreshControl
 {
+#if !TARGET_OS_OSX // [macOS]
   _refreshControl = [UIRefreshControl new];
   [_refreshControl addTarget:self
                       action:@selector(handleUIControlEventValueChanged)
             forControlEvents:UIControlEventValueChanged];
+#endif // [macOS]
 }
 
 #pragma mark - RCTComponentViewProtocol
@@ -93,7 +97,9 @@ using namespace facebook::react;
   const auto &newConcreteProps = static_cast<const PullToRefreshViewProps &>(*props);
 
   if (_recycled || newConcreteProps.tintColor != oldConcreteProps.tintColor) {
+#if !TARGET_OS_OSX // [macOS]
     _refreshControl.tintColor = RCTUIColorFromSharedColor(newConcreteProps.tintColor);
+#endif // [macOS]
   }
 
   if (_recycled || newConcreteProps.progressViewOffset != oldConcreteProps.progressViewOffset) {
@@ -118,16 +124,22 @@ using namespace facebook::react;
 
   // All prop updates must happen above the call to begin refreshing, or else _refreshControl will ignore the updates
   if (_recycled || newConcreteProps.refreshing != oldConcreteProps.refreshing) {
+#if !TARGET_OS_OSX // [macOS]
     if (newConcreteProps.refreshing) {
       [self beginRefreshingProgrammatically];
     } else {
       [_refreshControl endRefreshing];
     }
+#endif // [macOS]
   }
 
+#if !TARGET_OS_OSX // [macOS]
   if (_recycled || newConcreteProps.zIndex != oldConcreteProps.zIndex) {
+#if !TARGET_OS_OSX // [macOS]
     _refreshControl.layer.zPosition = newConcreteProps.zIndex.value_or(0);
+#endif // [macOS]
   }
+#endif // [macOS]
 
   _recycled = NO;
 }
@@ -141,11 +153,13 @@ using namespace facebook::react;
 
 - (void)_updateProgressViewOffset:(Float)progressViewOffset
 {
+#if !TARGET_OS_OSX // [macOS]
   _refreshControl.bounds = CGRectMake(
       _refreshControl.bounds.origin.x,
       -progressViewOffset,
       _refreshControl.bounds.size.width,
       _refreshControl.bounds.size.height);
+#endif // [macOS]
 }
 
 - (void)_updateTitle
@@ -153,7 +167,9 @@ using namespace facebook::react;
   const auto &concreteProps = static_cast<const PullToRefreshViewProps &>(*_props);
 
   if (concreteProps.title.empty()) {
+#if !TARGET_OS_OSX // [macOS]
     _refreshControl.attributedTitle = nil;
+#endif // [macOS]
     return;
   }
 
@@ -162,8 +178,10 @@ using namespace facebook::react;
     attributes[NSForegroundColorAttributeName] = RCTUIColorFromSharedColor(concreteProps.titleColor);
   }
 
+#if !TARGET_OS_OSX // [macOS]
   _refreshControl.attributedTitle =
       [[NSAttributedString alloc] initWithString:RCTNSStringFromString(concreteProps.title) attributes:attributes];
+#endif // [macOS]
 }
 
 #pragma mark - Attaching & Detaching
@@ -172,20 +190,30 @@ using namespace facebook::react;
 {
   [super layoutSubviews];
 
+#if !TARGET_OS_OSX // [macOS]
   // Attempts to begin refreshing before the initial layout are ignored by _refreshControl. So if the control is
   // refreshing when mounted, we need to call beginRefreshing in layoutSubviews or it won't work.
   if (self.window) {
     const auto &concreteProps = static_cast<const PullToRefreshViewProps &>(*_props);
 
+#if !TARGET_OS_OSX // [macOS]
     if (concreteProps.refreshing) {
       [self beginRefreshingProgrammatically];
     }
+#endif // [macOS]
   }
+#endif // [macOS]
 }
 
+#if !TARGET_OS_OSX // [macOS]
 - (void)didMoveToSuperview
 {
   [super didMoveToSuperview];
+#else // macOS]
+- (void)viewDidMoveToSuperview
+{
+  [super viewDidMoveToSuperview];
+#endif // macOS]
   if (self.superview) {
     [self _attach];
   } else {
@@ -204,12 +232,14 @@ using namespace facebook::react;
     return;
   }
 
+#if !TARGET_OS_OSX // [macOS]
   if (@available(macCatalyst 13.1, *)) {
     _scrollViewComponentView.scrollView.refreshControl = _refreshControl;
 
     // This ensures that layoutSubviews is called. Without this, recycled instances won't refresh on mount
     [self setNeedsLayout];
   }
+#endif // [macOS]
 }
 
 - (void)_detach
@@ -219,14 +249,17 @@ using namespace facebook::react;
   }
 
   // iOS requires to end refreshing before unmounting.
+#if !TARGET_OS_OSX // [macOS]
   [_refreshControl endRefreshing];
 
   if (@available(macCatalyst 13.1, *)) {
     _scrollViewComponentView.scrollView.refreshControl = nil;
   }
+#endif // [macOS]
   _scrollViewComponentView = nil;
 }
 
+#if !TARGET_OS_OSX // [macOS]
 - (void)beginRefreshingProgrammatically
 {
   if (!_scrollViewComponentView) {
@@ -242,6 +275,7 @@ using namespace facebook::react;
     [_refreshControl beginRefreshing];
   }
 }
+#endif // [macOS]
 
 #pragma mark - Native commands
 
@@ -252,11 +286,13 @@ using namespace facebook::react;
 
 - (void)setNativeRefreshing:(BOOL)refreshing
 {
+#if !TARGET_OS_OSX // [macOS]
   if (refreshing) {
     [self beginRefreshingProgrammatically];
   } else {
     [_refreshControl endRefreshing];
   }
+#endif // [macOS]
 }
 
 #pragma mark - RCTRefreshableProtocol

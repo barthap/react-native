@@ -734,6 +734,12 @@ inline void fromRawValue(const PropsParserContext &context, const RawValue &valu
     result = Cursor::Url;
     return;
   }
+  // [macOS
+  if (stringValue == "vertical-text") {
+    result = Cursor::VerticalText;
+    return;
+  }
+  // macOS]
   if (stringValue == "w-resize") {
     result = Cursor::WResize;
     return;

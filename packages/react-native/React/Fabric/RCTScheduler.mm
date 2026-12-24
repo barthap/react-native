@@ -9,6 +9,7 @@
 
 #import <QuartzCore/CADisplayLink.h>
 #import <React/RCTAssert.h>
+#import <React/RCTUIKit.h> // [macOS]
 #import <cxxreact/TraceSection.h>
 #import <react/featureflags/ReactNativeFeatureFlags.h>
 #import <react/renderer/animations/LayoutAnimationDriver.h>
@@ -141,20 +142,24 @@ class LayoutAnimationDelegateProxy : public LayoutAnimationStatusDelegate, publi
 
 @interface RCTAnimationChoreographerDisplayLinkTarget : NSObject
 @property (nonatomic, assign) AnimationChoreographer *choreographer;
-- (void)displayLinkTick:(CADisplayLink *)sender;
+- (void)displayLinkTick:(RCTPlatformDisplayLink *)sender; // [macOS]
 @end
 
 @implementation RCTAnimationChoreographerDisplayLinkTarget
-- (void)displayLinkTick:(CADisplayLink *)sender
+- (void)displayLinkTick:(RCTPlatformDisplayLink *)sender // [macOS]
 {
   if (_choreographer != nullptr) {
+#if TARGET_OS_OSX // [macOS
+    _choreographer->onAnimationFrame(std::chrono::duration<double>(sender.timestamp + sender.duration));
+#else // [macOS]
     _choreographer->onAnimationFrame(std::chrono::duration<double>(sender.targetTimestamp));
+#endif // macOS]
   }
 }
 @end
 
 class RCTAnimationChoreographer : public AnimationChoreographer {
-  CADisplayLink *_animationDisplayLink;
+  RCTPlatformDisplayLink *_animationDisplayLink; // [macOS]
   RCTAnimationChoreographerDisplayLinkTarget *_displayLinkTarget;
 
  public:
@@ -173,8 +178,10 @@ class RCTAnimationChoreographer : public AnimationChoreographer {
   void resume() override
   {
     if (_animationDisplayLink == nil) {
-      _animationDisplayLink = [CADisplayLink displayLinkWithTarget:_displayLinkTarget
-                                                          selector:@selector(displayLinkTick:)];
+      // [macOS
+      _animationDisplayLink = [RCTPlatformDisplayLink displayLinkWithTarget:_displayLinkTarget
+                                                                   selector:@selector(displayLinkTick:)];
+      // macOS]
       [_animationDisplayLink addToRunLoop:[NSRunLoop mainRunLoop] forMode:NSRunLoopCommonModes];
     }
     [_animationDisplayLink setPaused:NO];

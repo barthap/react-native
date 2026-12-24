@@ -20,6 +20,10 @@
 @implementation RCTSettingsManager {
   BOOL _ignoringUpdates;
   NSUserDefaults *_defaults;
+  
+#if TARGET_OS_OSX // [macOS
+  BOOL _isListeningForUpdates;
+#endif // macOS]
 }
 
 @synthesize moduleRegistry = _moduleRegistry;
@@ -41,10 +45,12 @@ RCT_EXPORT_MODULE()
   if ((self = [super init]) != nullptr) {
     _defaults = defaults;
 
+#if !TARGET_OS_OSX // [macOS]
     [[NSNotificationCenter defaultCenter] addObserver:self
                                              selector:@selector(userDefaultsDidChange:)
                                                  name:NSUserDefaultsDidChangeNotification
                                                object:_defaults];
+#endif // [macOS]
   }
   return self;
 }
@@ -108,6 +114,31 @@ RCT_EXPORT_MODULE()
   [_defaults synchronize];
   _ignoringUpdates = NO;
 }
+
+#if TARGET_OS_OSX // [macOS
+/**
+ * Enable or disable monitoring of changes to NSUserDefaults
+ */
+RCT_EXPORT_METHOD(setIsMonitoringEnabled:(BOOL)isEnabled)
+{
+  if (isEnabled) {
+    if (!_isListeningForUpdates) {
+      [[NSNotificationCenter defaultCenter] addObserver:self
+                                               selector:@selector(userDefaultsDidChange:)
+                                                   name:NSUserDefaultsDidChangeNotification
+                                                 object:_defaults];
+      _isListeningForUpdates = YES;
+    }
+  }
+  else
+  {
+    if (_isListeningForUpdates) {
+      [[NSNotificationCenter defaultCenter] removeObserver:self];
+      _isListeningForUpdates = NO;
+    }
+  }
+}
+#endif // macOS]
 
 - (std::shared_ptr<facebook::react::TurboModule>)getTurboModule:
     (const facebook::react::ObjCTurboModule::InitParams &)params

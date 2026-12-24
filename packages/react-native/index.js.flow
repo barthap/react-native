@@ -297,6 +297,8 @@ export {default as Clipboard} from './Libraries/Components/Clipboard/Clipboard';
 export {default as codegenNativeComponent} from './Libraries/Utilities/codegenNativeComponent';
 export {default as codegenNativeCommands} from './Libraries/Utilities/codegenNativeCommands';
 
+export {ColorWithSystemEffectMacOS} from './Libraries/StyleSheet/PlatformColorValueTypesMacOS'; // [macOS]
+
 export {default as DeviceEventEmitter} from './Libraries/EventEmitter/RCTDeviceEventEmitter';
 
 export type {DeviceInfoConstants} from './Libraries/Utilities/DeviceInfo';
@@ -315,6 +317,11 @@ export {default as Dimensions} from './Libraries/Utilities/Dimensions';
 
 export type {DynamicColorIOSTuple} from './Libraries/StyleSheet/PlatformColorValueTypesIOS';
 export {DynamicColorIOS} from './Libraries/StyleSheet/PlatformColorValueTypesIOS';
+// [macOS
+export type {DynamicColorMacOSTuple} from './Libraries/StyleSheet/PlatformColorValueTypesMacOS';
+export {DynamicColorMacOS} from './Libraries/StyleSheet/PlatformColorValueTypesMacOS';
+// macOS]
+
 
 export type {EasingFunction} from './Libraries/Animated/Easing';
 export {default as Easing} from './Libraries/Animated/Easing';

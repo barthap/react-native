@@ -285,6 +285,27 @@ class TouchableHighlightImpl extends React.Component<
         }
         nativeID={this.props.id ?? this.props.nativeID}
         testID={this.props.testID}
+        // [macOS
+        acceptsFirstMouse={
+          this.props.acceptsFirstMouse !== false &&
+          this.props.acceptsFirstMouse !== undefined &&
+          !this.props.disabled
+        }
+        enableFocusRing={
+          (this.props.enableFocusRing === undefined ||
+            this.props.enableFocusRing === true) &&
+          !this.props.disabled
+        }
+        tooltip={this.props.tooltip}
+        onDragEnter={this.props.onDragEnter}
+        onDragLeave={this.props.onDragLeave}
+        onDrop={this.props.onDrop}
+        // $FlowFixMe[incompatible-type]
+        onFocus={this.props.onFocus}
+        // $FlowFixMe[incompatible-type]
+        onBlur={this.props.onBlur}
+        draggedTypes={this.props.draggedTypes}
+        // macOS]
         ref={this.props.hostRef}
         {...eventHandlersWithoutBlurAndFocus}>
         {child.type === React.Fragment

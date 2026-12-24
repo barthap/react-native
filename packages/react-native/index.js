@@ -251,6 +251,11 @@ module.exports = {
   get codegenNativeComponent() {
     return require('./Libraries/Utilities/codegenNativeComponent').default;
   },
+  // [macOS
+  get ColorWithSystemEffectMacOS() {
+    return require('./Libraries/StyleSheet/PlatformColorValueTypesMacOS')
+      .ColorWithSystemEffectMacOS;
+  }, // macOS]
   get DeviceEventEmitter() {
     return require('./Libraries/EventEmitter/RCTDeviceEventEmitter').default;
   },
@@ -270,6 +275,12 @@ module.exports = {
     return require('./Libraries/StyleSheet/PlatformColorValueTypesIOS')
       .DynamicColorIOS;
   },
+  // [macOS
+  get DynamicColorMacOS() {
+    return require('./Libraries/StyleSheet/PlatformColorValueTypesMacOS')
+      .DynamicColorMacOS;
+  },
+  // macOS]
   get Easing() {
     return require('./Libraries/Animated/Easing').default;
   },

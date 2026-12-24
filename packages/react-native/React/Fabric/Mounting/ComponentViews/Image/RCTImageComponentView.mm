@@ -141,7 +141,7 @@ using namespace facebook::react;
 
 #pragma mark - RCTImageResponseDelegate
 
-- (void)didReceiveImage:(UIImage *)image metadata:(id)metadata fromObserver:(const void *)observer
+- (void)didReceiveImage:(RCTPlatformImage *)image metadata:(id)metadata fromObserver:(const void *)observer // [macOS]
 {
   if (!_eventEmitter || !_state || observer != _imageResponseObserverProxy.get()) {
     // Notifications are delivered asynchronously and might arrive after the view is already recycled,
@@ -159,6 +159,7 @@ using namespace facebook::react;
 
   const auto &imageProps = static_cast<const ImageProps &>(*_props);
 
+#if !TARGET_OS_OSX // [macOS]
   if (imageProps.tintColor) {
     image = [image imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate];
   }
@@ -171,12 +172,18 @@ using namespace facebook::react;
     image = [image resizableImageWithCapInsets:RCTUIEdgeInsetsFromEdgeInsets(imageProps.capInsets)
                                   resizingMode:UIImageResizingModeStretch];
   }
+#else
+  if (imageProps.resizeMode == ImageResizeMode::Repeat) {
+    image.capInsets = RCTUIEdgeInsetsFromEdgeInsets(imageProps.capInsets);
+    image.resizingMode = NSImageResizingModeTile;
+  }
+#endif // [macOS]
 
   if (imageProps.blurRadius > __FLT_EPSILON__) {
     // Blur on a background thread to avoid blocking interaction.
     CGFloat blurRadius = imageProps.blurRadius;
     dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
-      UIImage *blurredImage = RCTBlurredImageWithRadius(image, blurRadius);
+      RCTPlatformImage *blurredImage = RCTBlurredImageWithRadius(image, blurRadius); // [macOS]
       RCTExecuteOnMainQueue(^{
         self->_imageView.image = blurredImage;
       });

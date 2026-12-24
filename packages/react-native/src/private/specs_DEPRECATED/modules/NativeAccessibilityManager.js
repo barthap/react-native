@@ -34,6 +34,12 @@ export interface Spec extends TurboModule {
     onSuccess: (isDarkerSystemColorsEnabled: boolean) => void,
     onError: (error: UnsafeObject) => void,
   ) => void;
+  // [macOS
+  readonly getCurrentHighContrastState: (
+    onSuccess: (isHighContrastEnabled: boolean) => void,
+    onError: (error: Object) => void,
+  ) => void;
+  // macOS]
   readonly getCurrentPrefersCrossFadeTransitionsState?: (
     onSuccess: (prefersCrossFadeTransitions: boolean) => void,
     onError: (error: UnsafeObject) => void,

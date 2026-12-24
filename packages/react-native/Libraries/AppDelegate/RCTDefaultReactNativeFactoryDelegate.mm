@@ -52,12 +52,13 @@
 
 @synthesize dependencyProvider;
 
-- (UIViewController *)createRootViewController
+- (RCTPlatformViewController *)createRootViewController
 {
   return [RCTRootViewController new];
 }
 
-- (void)setRootView:(UIView *)rootView toRootViewController:(UIViewController *)rootViewController
+- (void)setRootView:(RCTPlatformView *)rootView // [macOS
+    toRootViewController:(RCTPlatformViewController *)rootViewController // macOS]
 {
   rootViewController.view = rootView;
 }

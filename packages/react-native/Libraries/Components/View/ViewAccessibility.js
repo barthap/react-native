@@ -54,6 +54,7 @@ export type AccessibilityRole =
   | 'drawerlayout'
   | 'slidingdrawer'
   | 'iconmenu'
+  | 'menubutton' // [macOS]
   | string;
 
 // Role types for web

@@ -16,6 +16,10 @@ import type {
   GestureResponderEvent,
   LayoutChangeEvent,
 } from '../../Types/CoreEventTypes';
+// [macOS
+import type {DragEvent, MouseEvent} from '../../Types/CoreEventTypes';
+// macOS]
+import type {DraggedTypesType} from '../View/DraggedType'; // [macOS]
 
 import View from '../../Components/View/View';
 import {type AccessibilityProps} from '../../Components/View/ViewAccessibility';
@@ -25,7 +29,19 @@ import {type ViewStyleProp} from '../../StyleSheet/StyleSheet';
 import * as React from 'react';
 import {cloneElement, useMemo} from 'react';
 
-export type TouchableWithoutFeedbackPropsIOS = {};
+export type TouchableWithoutFeedbackPropsIOS = {
+  // [macOS
+  acceptsFirstMouse?: ?boolean,
+  enableFocusRing?: ?boolean,
+  tooltip?: ?string,
+  onMouseEnter?: (event: MouseEvent) => void,
+  onMouseLeave?: (event: MouseEvent) => void,
+  onDragEnter?: (event: DragEvent) => void,
+  onDragLeave?: (event: DragEvent) => void,
+  onDrop?: (event: DragEvent) => void,
+  draggedTypes?: ?DraggedTypesType,
+  // macOS]
+};
 
 export type TouchableWithoutFeedbackPropsAndroid = {
   /**
@@ -150,6 +166,15 @@ const PASSTHROUGH_PROPS = [
   'onBlur',
   'onFocus',
   'onLayout',
+  // [macOS
+  'onMouseEnter',
+  'onMouseLeave',
+  'onDragEnter',
+  'onDragLeave',
+  'onDrop',
+  'draggedTypes',
+  'tooltip',
+  // macOS]
   'testID',
 ] as const;
 
@@ -263,6 +288,16 @@ export default function TouchableWithoutFeedback(
       props.focusable !== false &&
       props.onPress !== undefined &&
       !props.disabled,
+    // [macOS
+    acceptsFirstMouse:
+      props.acceptsFirstMouse !== false &&
+      props.onPress !== undefined &&
+      !props.disabled,
+    enableFocusRing:
+      props.enableFocusRing !== false &&
+      props.onPress !== undefined &&
+      !props.disabled,
+    // macOS]
 
     accessibilityElementsHidden:
       props['aria-hidden'] ?? props.accessibilityElementsHidden,

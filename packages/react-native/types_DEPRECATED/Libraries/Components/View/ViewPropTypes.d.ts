@@ -13,9 +13,14 @@ import {GestureResponderHandlers} from '../../../public/ReactNativeRenderer';
 import {StyleProp} from '../../StyleSheet/StyleSheet';
 import {ViewStyle} from '../../StyleSheet/StyleSheetTypes';
 import {
+  DragEvent, // [macOS]
+  HandledKeyEvent, // [macOS]
+  KeyDownEvent,
+  KeyUpEvent,
   BlurEvent,
   FocusEvent,
   LayoutChangeEvent,
+  MouseEvent, // [macOS]
   PointerEvents,
 } from '../../Types/CoreEventTypes';
 import {Touchable} from '../Touchable/Touchable';
@@ -117,6 +122,34 @@ export interface ViewPropsAndroid {
   tabIndex?: 0 | -1 | undefined;
 }
 
+// [macOS
+export type DraggedType = 'fileUrl' | 'image' | 'string';
+export type DraggedTypesType = DraggedType | DraggedType[];
+
+export interface ViewPropsMacOS {
+  acceptsFirstMouse?: boolean | undefined;
+  allowsVibrancy?: boolean | undefined;
+  mouseDownCanMoveWindow?: boolean | undefined;
+  enableFocusRing?: boolean | undefined;
+  onMouseEnter?: ((event: MouseEvent) => void) | undefined;
+  onMouseLeave?: ((event: MouseEvent) => void) | undefined;
+  onDoubleClick?: ((event: MouseEvent) => void) | undefined;
+  onAuxClick?: ((event: PointerEvent) => void) | undefined;
+  onAuxClickCapture?: ((event: PointerEvent) => void) | undefined;
+  onDragEnter?: ((event: DragEvent) => void) | undefined;
+  onDragLeave?: ((event: DragEvent) => void) | undefined;
+  onDrop?: ((event: DragEvent) => void) | undefined;
+  onKeyDown?: ((event: KeyDownEvent) => void) | undefined;
+  onKeyUp?: ((event: KeyUpEvent) => void) | undefined;
+  keyDownEvents?: HandledKeyEvent[] | undefined;
+  keyUpEvents?: HandledKeyEvent[] | undefined;
+  validKeysDown?: readonly (string | HandledKeyEvent)[] | undefined;
+  validKeysUp?: readonly (string | HandledKeyEvent)[] | undefined;
+  passthroughAllKeyEvents?: boolean | undefined;
+  draggedTypes?: DraggedTypesType | undefined;
+}
+// macOS]
+
 /**
  * @see https://reactnative.dev/docs/view#props
  */
@@ -124,6 +157,7 @@ export interface ViewProps
   extends
     ViewPropsAndroid,
     ViewPropsIOS,
+    ViewPropsMacOS,
     GestureResponderHandlers,
     Touchable,
     PointerEvents,
