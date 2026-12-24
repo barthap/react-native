@@ -42,7 +42,7 @@ the app at a specific Metro, and how the URL can change.
 ## 📐 Design
 
 All bundle loading goes through `RCTHost`
-(`ReactCommon/react/runtime/platform/ios/ReactCommon/RCTHost.mm`). When the app
+(`packages/react-native-ios/ReactApple/Runtime/ReactCommon/RCTHost.mm`). When the app
 starts, or reloads, React Native:
 
 1. Connects to Metro for terminal commands and React Native DevTools.

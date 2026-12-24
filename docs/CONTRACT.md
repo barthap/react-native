@@ -104,6 +104,9 @@ The base of iOS and macOS is `ReactApple/` in the iOS package:
 
 `use_react_native!` always installs the last three pods, so an Apple platform needs this base.
 
+`ReactCommon` has no platform code, except the test modules in `react/nativemodule/samples` and
+the test folders `iostests` and `test_utils/ios`. A test checks this.
+
 Limits of this layout:
 
 - The core pods and `React-hostplatform-apple` use symbols of each other, so the app must link

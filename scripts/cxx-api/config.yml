@@ -58,7 +58,6 @@ platforms:
       - packages/react-native-android/hostplatform
     exclude_patterns:
       - '*/ReactAndroid/src/main/jni/react/featureflags/*'
-      - '*/components/switch/iosswitch/*'
       - '*/components/inputaccessory/*'
       - '*/portable/*'
       - '*/platform/windows/*'
@@ -96,6 +95,7 @@ platforms:
       - packages/react-native/React
       - packages/react-native/ReactApple
       - packages/react-native/Libraries
+      - packages/react-native-ios/ReactApple
     exclude_patterns:
       - '*/jni/*'
       - '*/portable/*'
@@ -106,8 +106,6 @@ platforms:
       - '*+Internal.h'
       - '*/scripts/*'
       - '*/templates/*'
-      - '*/components/progressbar/android/*'
-      - '*/components/switch/androidswitch/*'
     exclude_symbols:
       - 'Android'
       - "\\(Deprecated\\)"

@@ -33,12 +33,30 @@
             "./hostplatform/react/renderer/components/modal/*.cpp"
           ]
         },
+        "react/renderer/components/progressbar": {
+          "sources": [
+            "./hostplatform/react/renderer/components/progressbar/*.cpp"
+          ],
+          "links": [
+            "fbjni",
+            "reactnativejni"
+          ]
+        },
         "react/renderer/components/scrollview": {
           "sources": [
             "./hostplatform/react/renderer/components/scrollview/*.cpp"
           ],
           "privateIncludeDirs": [
             "./hostplatform/react/renderer/components/scrollview"
+          ]
+        },
+        "react/renderer/components/switch": {
+          "sources": [
+            "./hostplatform/react/renderer/components/androidswitch/*.cpp"
+          ],
+          "links": [
+            "fbjni",
+            "reactnativejni"
           ]
         },
         "react/renderer/components/text": {

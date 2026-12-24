@@ -49,9 +49,31 @@ const PLATFORM_HEADERS = [
   'react/renderer/textlayoutmanager/TextLayoutManager.h',
   'react/utils/LowPriorityExecutor.h',
 ];
+
+// The include folders of the platform packages.
+const REACT_APPLE = path.join(ROOT, 'packages/react-native-ios/ReactApple');
+const PLATFORM_INCLUDE_DIRS = [
+  BINDINGS_DIRS.ios,
+  BINDINGS_DIRS.macos,
+  BINDINGS_DIRS.android,
+  ...['hostplatform', 'Runtime', 'NativeModule', 'ImageManager'].map(folder =>
+    path.join(REACT_APPLE, folder),
+  ),
+];
 const PLATFORM_HEADER_NAMES = new Set([
   ...PLATFORM_HEADERS,
   ...PLATFORM_HEADERS.map(header => path.basename(header)),
+  ...PLATFORM_INCLUDE_DIRS.flatMap(dir =>
+    fs
+      .readdirSync(dir, {recursive: true})
+      .map(file => file.split(path.sep).join('/'))
+      .filter(file => /\.h$/.test(file) && !/Host\w+Bindings\.h$/.test(file)),
+  ),
+]);
+
+// Umbrella header of upstream. It includes the Android header only on Android.
+const ALLOWED_BYPASSES = new Set([
+  'react/nativemodule/core/React/NativeModuleCore.h: ReactCommon/JavaTurboModule.h',
 ]);
 
 // The path in the form that `#include` uses, also on Windows.
@@ -64,6 +86,7 @@ const NOT_SHARED = new Set([
   'portable',
   'tests',
   'iostests',
+  'test_utils',
   '__tests__',
 ]);
 
@@ -112,6 +135,11 @@ function findBypasses(reactCommon = REACT_COMMON) {
         return;
       }
       const header = include[1];
+      if (
+        ALLOWED_BYPASSES.has(`${relativePath(reactCommon, file)}: ${header}`)
+      ) {
+        return;
+      }
       if (
         /(^|\/)(platform|portable)\//.test(header) ||
         PLATFORM_HEADER_NAMES.has(header) ||

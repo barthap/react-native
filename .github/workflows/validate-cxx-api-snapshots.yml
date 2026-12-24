@@ -9,6 +9,8 @@ on:
       - 'packages/react-native/React/**'
       - 'packages/react-native/ReactApple/**'
       - 'packages/react-native/Libraries/**'
+      - 'packages/react-native-android/hostplatform/**'
+      - 'packages/react-native-ios/ReactApple/**'
       - 'scripts/cxx-api/**'
   push:
     branches:
@@ -20,6 +22,8 @@ on:
       - 'packages/react-native/React/**'
       - 'packages/react-native/ReactApple/**'
       - 'packages/react-native/Libraries/**'
+      - 'packages/react-native-android/hostplatform/**'
+      - 'packages/react-native-ios/ReactApple/**'
       - 'scripts/cxx-api/**'
 
 env:

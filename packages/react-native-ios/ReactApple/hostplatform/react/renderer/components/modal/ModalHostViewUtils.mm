@@ -5,9 +5,9 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-#import "ModalHostViewUtils.h"
 #import <Foundation/Foundation.h>
 #import <React/RCTUtils.h>
+#import <react/renderer/components/modal/ModalHostViewUtils.h>
 
 namespace facebook::react {
 

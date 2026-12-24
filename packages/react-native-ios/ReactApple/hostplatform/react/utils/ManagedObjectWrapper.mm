@@ -5,7 +5,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-#include "ManagedObjectWrapper.h"
+#include <react/utils/ManagedObjectWrapper.h>
 
 #if TARGET_OS_MAC
 

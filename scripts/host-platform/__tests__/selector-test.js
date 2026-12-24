@@ -81,13 +81,19 @@ test('android graphics uses the sources in the Android package and links fbjni',
   expect(result.links).toEqual(['fbjni']);
 });
 
-// The samples are test modules of RNTester, not host platform code.
+// The samples are test modules of RNTester. The other folders contain tests.
 test('ReactCommon contains no host platform code', () => {
-  const folders = fs
+  const allowed = /(^|\/)(samples\/platform|iostests|test_utils\/ios)(\/|$)/;
+  const files = fs
     .readdirSync(REACT_COMMON, {recursive: true})
-    .filter(file => path.basename(file) === 'platform')
-    .filter(file => !file.includes('samples'));
-  expect(folders).toEqual([]);
+    .map(file => file.split(path.sep).join('/'))
+    .filter(file => !allowed.test(file))
+    .filter(
+      file =>
+        /\.mm?$/.test(file) ||
+        /^(platform|android.*|ios.*|macos.*)$/.test(path.basename(file)),
+    );
+  expect(files).toEqual([]);
 });
 
 test('fantom graphics uses the portable sources and links nothing', () => {

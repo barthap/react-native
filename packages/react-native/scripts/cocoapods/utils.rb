@@ -457,7 +457,6 @@ class ReactNativePodsUtils
                         *ReactNativeHostPlatform.include_dirs("react/renderer/textlayoutmanager"),
                         *ReactNativeHostPlatform.include_dirs("react/renderer/components/text"),
                         *ReactNativeHostPlatform.include_dirs("react/renderer/components/textinput"),
-                        "react/renderer/components/switch/iosswitch",
                     ], false))
                     .concat(ReactNativePodsUtils.create_header_search_path_for_frameworks("PODS_CONFIGURATION_BUILD_DIR", "React-NativeModulesApple", "React_NativeModulesApple", []))
                     .concat(ReactNativePodsUtils.create_header_search_path_for_frameworks("PODS_CONFIGURATION_BUILD_DIR", "React-bridging", "React_bridging", []))

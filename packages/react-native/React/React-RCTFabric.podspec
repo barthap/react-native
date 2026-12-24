@@ -82,7 +82,6 @@ Pod::Spec.new do |s|
     *ReactNativeHostPlatform.include_dirs("react/renderer/components/scrollview"),
     *ReactNativeHostPlatform.include_dirs("react/renderer/components/text"),
     *ReactNativeHostPlatform.include_dirs("react/renderer/components/textinput"),
-    "react/renderer/components/switch/iosswitch",
   ]);
 
   add_dependency(s, "React-graphics", :additional_framework_paths => ReactNativeHostPlatform.include_dirs("react/renderer/graphics"))

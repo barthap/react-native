@@ -19,6 +19,8 @@ Pod::Spec.new do |s|
   s.platforms              = min_supported_versions
   s.source                 = { :git => "https://github.com/facebook/react-native.git", :tag => "v#{package["version"]}" }
   s.source_files           = "hostplatform/**/*.{m,mm,cpp}"
+  # No build uses this file. macOS compiles IOSSwitchShadowNode.mm too.
+  s.exclude_files          = "hostplatform/react/renderer/components/switch/MacOSSwitchShadowNode.mm"
 
   s.dependency "React-hostplatform-apple-headers"
   s.dependency "React-FabricComponents"

@@ -367,6 +367,22 @@ test('shared code does not bypass the contract', () => {
   expect(findBypasses()).toEqual([]);
 });
 
+test('shared code cannot include a header that only a platform package has', () => {
+  write(
+    'react/a/Shared.h',
+    `#include <react/renderer/components/androidswitch/AndroidSwitchShadowNode.h>
+#include <ReactCommon/JavaTurboModule.h>
+#import <ReactCommon/RCTHost.h>
+#include <ReactCommon/TurboModule.h>
+`,
+  );
+  expect(findBypasses(dir)).toEqual([
+    'react/a/Shared.h:1: react/renderer/components/androidswitch/AndroidSwitchShadowNode.h',
+    'react/a/Shared.h:2: ReactCommon/JavaTurboModule.h',
+    'react/a/Shared.h:3: ReactCommon/RCTHost.h',
+  ]);
+});
+
 test('shared code does not select a platform', () => {
   expect(findPlatformChecks()).toEqual([]);
 });

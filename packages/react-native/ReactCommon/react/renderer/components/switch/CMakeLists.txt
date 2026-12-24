@@ -5,9 +5,12 @@
 
 cmake_minimum_required(VERSION 3.13)
 
+include(${REACT_COMMON_DIR}/cmake-utils/react-native-host-platform.cmake)
 include(${REACT_COMMON_DIR}/cmake-utils/react-native-flags.cmake)
 
-file(GLOB rrc_switch_SRCS CONFIGURE_DEPENDS androidswitch/react/renderer/components/androidswitch/*.cpp)
+react_native_host_platform(react/renderer/components/switch
+        SOURCES platform_SRC INCLUDE_DIRS platform_DIR LINKS platform_LINKS)
+file(GLOB rrc_switch_SRCS CONFIGURE_DEPENDS ${platform_SRC})
 
 add_library(
         rrc_switch
@@ -15,12 +18,12 @@ add_library(
         ${rrc_switch_SRCS}
 )
 
-target_include_directories(rrc_switch PUBLIC androidswitch/)
+target_include_directories(rrc_switch PUBLIC ${platform_DIR})
 
 target_link_libraries(
         rrc_switch
+        ${platform_LINKS}
         glog
-        fbjni
         folly_runtime
         glog_init
         react_codegen_rncore
@@ -31,7 +34,6 @@ target_link_libraries(
         react_renderer_debug
         react_renderer_graphics
         react_renderer_uimanager
-        reactnativejni
         rrc_view
         yoga
 )
