@@ -188,6 +188,19 @@ test('a podspec reads the sources of every library in the iOS manifest', () => {
   expect(unused).toEqual([]);
 });
 
+test.each(Object.keys(MANIFESTS))(
+  'CMake accepts every library of the %s manifest',
+  platform => {
+    const {libraries} = JSON.parse(fs.readFileSync(MANIFESTS[platform], 'utf8'))
+      .reactNative.platform;
+    const errors = Object.keys(libraries)
+      .map(library => select(library, MANIFESTS[platform]))
+      .filter(result => result.status !== 0)
+      .map(result => result.stderr);
+    expect(errors).toEqual([]);
+  },
+);
+
 test('every path in every manifest exists', () => {
   const missing = [];
   const all = {

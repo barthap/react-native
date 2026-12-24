@@ -15,9 +15,6 @@
           ]
         },
         "react/renderer/components/scrollview": {
-          "sources": [
-            "platform/cxx/react/renderer/components/scrollview/*.cpp"
-          ],
           "includeDirs": [
             "platform/cxx"
           ],
@@ -26,9 +23,6 @@
           ]
         },
         "react/renderer/components/text": {
-          "sources": [
-            "platform/cxx/react/renderer/components/text/*.cpp"
-          ],
           "includeDirs": [
             "platform/cxx"
           ],
@@ -37,9 +31,6 @@
           ]
         },
         "react/renderer/components/view": {
-          "sources": [
-            "platform/cxx/react/renderer/components/view/*.cpp"
-          ],
           "includeDirs": [
             "platform/cxx"
           ]
