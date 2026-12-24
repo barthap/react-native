@@ -56,6 +56,10 @@ void DevSettingsModule::setIsShakeToShowDevMenuEnabled(
     jsi::Runtime& /*rt*/,
     bool /*enabled*/) {}
 
+void DevSettingsModule::setIsSecondaryClickToShowDevMenuEnabled( // [macOS]
+    jsi::Runtime& /*rt*/,
+    bool /*enabled*/) {}
+
 void DevSettingsModule::openDebugger(jsi::Runtime& /*rt*/) {
   if (auto devServerHelper = devServerHelper_.lock()) {
     devServerHelper->openDebugger();
