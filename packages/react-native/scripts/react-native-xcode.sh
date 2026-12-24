@@ -67,12 +67,16 @@ cd "$PROJECT_ROOT" || exit
 if [[ "$ENTRY_FILE" ]]; then
   # Use ENTRY_FILE defined by user
   :
+elif [[ "$PLATFORM_NAME" == macosx && "$IS_MACCATALYST" != YES ]]; then # [macOS
+  if [[ -s "index.macos.js" ]]; then
+    ENTRY_FILE=${1:-index.macos.js}
+  else
+    ENTRY_FILE=${1:-index.js}
+  fi # macOS]
 elif [[ -s "index.ios.js" ]]; then
-   ENTRY_FILE=${1:-index.ios.js}
-elif [[ -s "index.macos.js" ]]; then
-   ENTRY_FILE=${1:-index.macos.js}
+  ENTRY_FILE=${1:-index.ios.js}
 else
-   ENTRY_FILE=${1:-index.js}
+  ENTRY_FILE=${1:-index.js}
 fi
 
 # check and assign NODE_BINARY env

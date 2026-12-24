@@ -86,19 +86,15 @@ static void RCTCancelTouchesForView(RCTPlatformView *view)
 
 @end
 
-// [macOS Platform-native text view used when selectable={true}.
+#if TARGET_OS_OSX // [macOS
+// Platform-native text view used when selectable={true}.
 // Handles both text rendering and native text selection.
-#if TARGET_OS_OSX
 @interface RCTParagraphSelectableTextView : NSTextView
 
 - (void)setNeedsDisplay;
 
-#else
-@interface RCTParagraphSelectableTextView : UITextView
-#endif
-
 @end
-// macOS]
+#endif // macOS]
 
 #pragma mark - RCTParagraphComponentView // [macOS]
 
@@ -108,10 +104,13 @@ static void RCTCancelTouchesForView(RCTPlatformView *view)
 @property (nonatomic, nullable) UIEditMenuInteraction *editMenuInteraction API_AVAILABLE(ios(16.0));
 
 @end
-#else // [macOS
+#elif TARGET_OS_OSX // [macOS
 @interface RCTParagraphComponentView () <NSTextViewDelegate>
 @end
-#endif // macOS]
+#else // macOS]
+@interface RCTParagraphComponentView ()
+@end
+#endif
 
 @implementation RCTParagraphComponentView {
   ParagraphAttributes _paragraphAttributes;
@@ -121,7 +120,9 @@ static void RCTCancelTouchesForView(RCTPlatformView *view)
 #endif // [macOS]
   RCTParagraphTextView *_textView;
   CGRect _textLayoutFrame;
-  RCTParagraphSelectableTextView *_selectableTextView; // [macOS]
+#if TARGET_OS_OSX // [macOS
+  RCTParagraphSelectableTextView *_selectableTextView;
+#endif // macOS]
 }
 
 - (instancetype)initWithFrame:(CGRect)frame
@@ -185,14 +186,19 @@ static void RCTCancelTouchesForView(RCTPlatformView *view)
   _textView.paragraphAttributes = _paragraphAttributes;
 
   if (newParagraphProps.isSelectable != oldParagraphProps.isSelectable) {
-    // [macOS Replaced enableContextMenu/disableContextMenu with _enableSelection/_disableSelection
-    // to swap in a native text view that supports text selection.
+#if !TARGET_OS_OSX // [macOS]
+    if (newParagraphProps.isSelectable) {
+      [self enableContextMenu];
+    } else {
+      [self disableContextMenu];
+    }
+#else // [macOS Swap in a native text view that supports text selection.
     if (newParagraphProps.isSelectable) {
       [self _enableSelection];
     } else {
       [self _disableSelection];
     }
-    // macOS]
+#endif // macOS]
   }
 
   [super updateProps:props oldProps:oldProps];
@@ -218,9 +224,11 @@ static void RCTCancelTouchesForView(RCTPlatformView *view)
     [_textView setNeedsDisplay];
   }
 
-  if (_selectableTextView) { // [macOS]
+#if TARGET_OS_OSX // [macOS
+  if (_selectableTextView) {
     [self updateSelectableTextStorage];
   }
+#endif // macOS]
 
   // If the attributed string has changed, we need to notify the accessibility system that something changed,
   // otherwise it may hold on to stale values (this happens most often when an element is updated async)
@@ -272,9 +280,11 @@ static void RCTCancelTouchesForView(RCTPlatformView *view)
 - (void)prepareForRecycle
 {
   [super prepareForRecycle];
+#if TARGET_OS_OSX // [macOS
   if (_selectableTextView) {
     [self _disableSelection];
   }
+#endif // macOS]
   _textView.state = nullptr;
   _accessibilityProvider = nil;
 }
@@ -309,18 +319,19 @@ static void RCTCancelTouchesForView(RCTPlatformView *view)
 
   _textLayoutFrame = drawingFrame;
 
-  if (_selectableTextView) { // [macOS]
+#if TARGET_OS_OSX // [macOS
+  if (_selectableTextView) {
     [self updateSelectableTextStorage];
   }
+#endif // macOS]
   _textView.frame = textViewFrame;
   _textView.drawingFrame = CGRectOffset(drawingFrame, -textViewFrame.origin.x, -textViewFrame.origin.y);
-  if (_selectableTextView) {
-    _selectableTextView.frame = self.bounds;
-  } else {
-    _textView.frame = self.bounds;
-  }
+#if TARGET_OS_OSX // [macOS
+  _selectableTextView.frame = self.bounds;
+#endif // macOS]
 }
 
+#if TARGET_OS_OSX // [macOS
 #pragma mark - Selection Management
 
 - (void)_enableSelection
@@ -331,7 +342,6 @@ static void RCTCancelTouchesForView(RCTPlatformView *view)
 
   _selectableTextView = [[RCTParagraphSelectableTextView alloc] initWithFrame:self.bounds];
 
-#if TARGET_OS_OSX // [macOS
   _selectableTextView.delegate = self;
   _selectableTextView.usesFontPanel = NO;
   _selectableTextView.drawsBackground = NO;
@@ -340,14 +350,6 @@ static void RCTCancelTouchesForView(RCTPlatformView *view)
   _selectableTextView.selectable = YES;
   _selectableTextView.verticallyResizable = NO;
   _selectableTextView.layoutManager.usesFontLeading = NO;
-#else // [macOS]
-  _selectableTextView.editable = NO;
-  _selectableTextView.selectable = YES;
-  _selectableTextView.scrollEnabled = NO;
-  _selectableTextView.textContainerInset = UIEdgeInsetsZero;
-  _selectableTextView.textContainer.lineFragmentPadding = 0;
-  _selectableTextView.backgroundColor = [UIColor clearColor];
-#endif // macOS]
 
   // Sync text content into the native text view.
   [self updateSelectableTextStorage];
@@ -355,11 +357,6 @@ static void RCTCancelTouchesForView(RCTPlatformView *view)
   // Swap: remove the default text view, install the selectable one.
   [_textView removeFromSuperview];
   self.contentView = _selectableTextView;
-
-#if !TARGET_OS_OSX // [macOS]
-  // On iOS, also enable the context menu (long press to copy).
-  [self enableContextMenu];
-#endif // [macOS]
 }
 
 - (void)_disableSelection
@@ -367,10 +364,6 @@ static void RCTCancelTouchesForView(RCTPlatformView *view)
   if (!_selectableTextView) {
     return;
   }
-
-#if !TARGET_OS_OSX // [macOS]
-  [self disableContextMenu];
-#endif // [macOS]
 
   // Swap back: remove the selectable text view, restore the default one.
   [_selectableTextView removeFromSuperview];
@@ -401,7 +394,6 @@ static void RCTCancelTouchesForView(RCTPlatformView *view)
                                                                       paragraphAttributes:_paragraphAttributes
                                                                                      size:frame.size];
 
-#if TARGET_OS_OSX // [macOS
   // Sync the layout infrastructure into the NSTextView.
   NSLayoutManager *layoutManager = textStorage.layoutManagers.firstObject;
   NSTextContainer *textContainer = layoutManager.textContainers.firstObject;
@@ -417,12 +409,8 @@ static void RCTCancelTouchesForView(RCTPlatformView *view)
   _selectableTextView.maxSize = frame.size;
   _selectableTextView.frame = frame;
   [[_selectableTextView textStorage] setAttributedString:textStorage];
-#else // [macOS]
-  // On iOS, set the attributed text directly. UITextView manages its own layout.
-  _selectableTextView.attributedText = textStorage;
-  _selectableTextView.frame = frame;
-#endif // macOS]
 }
+#endif // macOS]
 
 #pragma mark - Accessibility
 
@@ -813,12 +801,10 @@ Class<RCTComponentViewProtocol> RCTParagraphCls(void)
 
 @end
 
-// [macOS
+#if TARGET_OS_OSX // [macOS
 #pragma mark - RCTParagraphSelectableTextView Implementation
 
 @implementation RCTParagraphSelectableTextView
-
-#if TARGET_OS_OSX
 
 - (void)setNeedsDisplay
 {
@@ -842,13 +828,5 @@ Class<RCTComponentViewProtocol> RCTParagraphCls(void)
   return [super resignFirstResponder];
 }
 
-#else
-
-// On iOS, let UITextView handle touches natively for selection support.
-// No hitTest override needed — UITextView's built-in gesture recognizers
-// handle long-press-to-select and other selection interactions.
-
-#endif
-
 @end
-// macOS]
+#endif // macOS]

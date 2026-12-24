@@ -197,7 +197,7 @@ static NSSet<NSNumber *> *returnKeyTypesSet;
   [self _restoreTextSelection];
 }
 
-// [macOS
+#if TARGET_OS_OSX // [macOS
 - (void)_updateDefaultTextAttributes
 {
   const auto &props = static_cast<const TextInputProps &>(*_props);
@@ -219,7 +219,7 @@ static NSSet<NSNumber *> *returnKeyTypesSet;
     _comingFromJS = NO;
   }
 }
-// macOS]
+#endif // macOS]
 
 #if !TARGET_OS_OSX // [macOS]
 // TODO: replace with registerForTraitChanges once iOS 17.0 is the lowest supported version
@@ -233,12 +233,6 @@ static NSSet<NSNumber *> *returnKeyTypesSet;
     _backedTextInputView.defaultTextAttributes =
         RCTNSTextAttributesFromTextAttributes(newTextInputProps.getEffectiveTextAttributes(RCTFontSizeMultiplier()));
   }
-
-  // [macOS
-  if ([self.traitCollection hasDifferentColorAppearanceComparedToTraitCollection:previousTraitCollection]) {
-    [self _updateDefaultTextAttributes];
-  }
-  // macOS]
 }
 #else // [macOS
 - (void)viewDidChangeEffectiveAppearance
