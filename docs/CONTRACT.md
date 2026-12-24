@@ -47,7 +47,7 @@ means the platform package, and `bindings` means the bindings header itself.
 - `hostPlatformColorFromComponents(ColorComponents)` returns `Color`.
 - `colorComponentsFromHostPlatformColor(Color)` returns `ColorComponents`.
 - `alphaFromHostPlatformColor`, `redFromHostPlatformColor`, `greenFromHostPlatformColor`,
-  and `blueFromHostPlatformColor` take a `Color` and return `float`.
+  and `blueFromHostPlatformColor` take a `Color` and return `float`, from 0 to 255.
 - `hostPlatformColorIsColorMeaningful(Color)` returns `bool`.
 
 ## Write a platform package

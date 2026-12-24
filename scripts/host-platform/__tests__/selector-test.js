@@ -33,13 +33,18 @@ afterEach(() => {
   fs.rmSync(dir, {recursive: true});
 });
 
+// CMake reads a backslash as an escape character, so Windows paths need "/".
+function cmakePath(file) {
+  return file.split(path.sep).join('/');
+}
+
 // Runs the CMake function for one library and returns its four outputs.
 function select(library, manifest) {
   const script = path.join(dir, 'select.cmake');
   fs.writeFileSync(
     script,
     `cmake_minimum_required(VERSION 3.19)
-include("${REACT_COMMON}/cmake-utils/react-native-host-platform.cmake")
+include("${cmakePath(REACT_COMMON)}/cmake-utils/react-native-host-platform.cmake")
 react_native_host_platform("${library}"
   SOURCES sources INCLUDE_DIRS include_dirs
   PRIVATE_INCLUDE_DIRS private_dirs LINKS links)
@@ -48,9 +53,9 @@ foreach(name sources include_dirs private_dirs links)
 endforeach()
 `,
   );
-  const args = [`-DREACT_COMMON_DIR=${REACT_COMMON}`];
+  const args = [`-DREACT_COMMON_DIR=${cmakePath(REACT_COMMON)}`];
   if (manifest != null) {
-    args.push(`-DRN_HOST_PLATFORM_MANIFEST=${manifest}`);
+    args.push(`-DRN_HOST_PLATFORM_MANIFEST=${cmakePath(manifest)}`);
   }
   const result = spawnSync('cmake', [...args, '-P', script], {
     encoding: 'utf8',
