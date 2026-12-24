@@ -716,9 +716,12 @@ RCT_NOT_IMPLEMENTED(-(instancetype)initWithTarget : (id)target action : (SEL)act
             if (IsPointerWithinInitialTree(activePointer)) {
               eventEmitter->onClick(std::move(pointerEvent));
             }
-          } else if (IsPointerWithinInitialTree(activePointer)) {
+          }
+#if TARGET_OS_OSX // [macOS
+          else if (IsPointerWithinInitialTree(activePointer)) {
             eventEmitter->onAuxClick(std::move(pointerEvent));
           }
+#endif // macOS]
           break;
         }
         case RCTPointerEventTypeCancel: {

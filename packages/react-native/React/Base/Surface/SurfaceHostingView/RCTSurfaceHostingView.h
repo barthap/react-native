@@ -67,7 +67,7 @@ NS_ASSUME_NONNULL_BEGIN
  */
 - (void)disableActivityIndicatorAutoHide:(BOOL)disabled;
 
-#if RCT_DEV_MENU // [macOS
+#if RCT_DEV_MENU && TARGET_OS_OSX // [macOS
 /**
  * Dev menu for macOS context menu access.
  */

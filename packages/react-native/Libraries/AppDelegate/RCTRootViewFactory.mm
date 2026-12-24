@@ -30,7 +30,7 @@
 #import <react/runtime/JSRuntimeFactory.h>
 #import <react/runtime/JSRuntimeFactoryCAPI.h>
 
-#if RCT_DEV_MENU // [macOS
+#if RCT_DEV_MENU && TARGET_OS_OSX // [macOS
 #import "RCTDevMenu.h"
 #endif // macOS]
 
@@ -172,7 +172,7 @@
 #endif
 #endif // [macOS]
 
-#if RCT_DEV_MENU // [macOS
+#if RCT_DEV_MENU && TARGET_OS_OSX // [macOS
   RCTDevMenu *devMenu = [self.reactHost.moduleRegistry moduleForClass:[RCTDevMenu class]];
   if (devMenu) {
     surfaceHostingProxyRootView.devMenu = devMenu;

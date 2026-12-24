@@ -198,9 +198,11 @@
 
 - (void)setTextContainerInset:(UIEdgeInsets)textContainerInset
 {
+#if TARGET_OS_OSX // [macOS
   if (UIEdgeInsetsEqualToEdgeInsets(textContainerInset, _textContainerInset)) {
     return;
   }
+#endif // macOS]
 
   _textContainerInset = textContainerInset;
 #if !TARGET_OS_OSX // [macOS]

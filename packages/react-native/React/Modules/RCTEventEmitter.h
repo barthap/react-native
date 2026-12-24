@@ -13,24 +13,24 @@
  */
 @interface RCTEventEmitter : NSObject <RCTBridgeModule, RCTInvalidating>
 
-@property (nonatomic, weak) RCTBridge * _Nullable bridge; // [macOS]
-@property (nonatomic, weak) RCTModuleRegistry * _Nullable moduleRegistry; // [macOS]
-@property (nonatomic, weak) RCTViewRegistry * _Nullable viewRegistry_DEPRECATED; // [macOS]
+@property (nonatomic, weak) RCTBridge *bridge;
+@property (nonatomic, weak) RCTModuleRegistry *moduleRegistry;
+@property (nonatomic, weak) RCTViewRegistry *viewRegistry_DEPRECATED;
 
-- (instancetype _Nullable)initWithDisabledObservation; // [macOS]
+- (instancetype)initWithDisabledObservation;
 
 /**
  * Override this method to return an array of supported event names. Attempting
  * to observe or send an event that isn't included in this list will result in
  * an error.
  */
-- (NSArray<NSString *> *_Nullable)supportedEvents; // [macOS]
+- (NSArray<NSString *> *)supportedEvents;
 
 /**
  * Send an event that does not relate to a specific view, e.g. a navigation
  * or data update notification.
  */
-- (void)sendEventWithName:(NSString *_Nullable)name body:(id _Nullable )body; // [macOS]
+- (void)sendEventWithName:(NSString *)name body:(id)body;
 
 /**
  * These methods will be called when the first observer is added and when the
@@ -42,7 +42,7 @@
 
 - (void)invalidate NS_REQUIRES_SUPER;
 
-- (void)addListener:(NSString *_Nullable)eventName; // [macOS]
+- (void)addListener:(NSString *)eventName;
 - (void)removeListeners:(double)count;
 
 @end

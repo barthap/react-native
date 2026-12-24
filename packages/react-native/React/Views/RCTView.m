@@ -986,7 +986,7 @@ RCT_NOT_IMPLEMENTED(-(instancetype)initWithCoder : unused)
   }
 }
 
-// [macOS
+#if TARGET_OS_OSX // [macOS
 - (BOOL)becomeFirstResponder
 {
   if (![super becomeFirstResponder]) {
@@ -1010,7 +1010,7 @@ RCT_NOT_IMPLEMENTED(-(instancetype)initWithCoder : unused)
 
   return YES;
 }
-// macOS]
+#endif // macOS]
 
 #if !TARGET_OS_OSX // [macOS]
 - (void)traitCollectionDidChange:(UITraitCollection *)previousTraitCollection
@@ -1234,7 +1234,9 @@ static CGFloat RCTDefaultIfNegativeTo(CGFloat defaultValue, CGFloat x)
     RCTCornerRadiiAreEqualAndSymmetrical(cornerRadii) &&
     RCTBorderInsetsAreEqual(borderInsets) &&
     RCTBorderColorsAreEqual(borderColors) &&
+#if TARGET_OS_OSX // [macOS
     _borderStyle == RCTBorderStyleSolid &&
+#endif // macOS]
 
     // iOS draws borders in front of the content whereas CSS draws them behind
     // the content. For this reason, only use iOS border drawing when clipping

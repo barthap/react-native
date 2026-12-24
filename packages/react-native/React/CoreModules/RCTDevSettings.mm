@@ -121,10 +121,14 @@ void RCTDevSettingsSetEnabled(BOOL enabled)
     }
   }
 
-  // [macOS] protect against race conditions where another thread holds a mutext trying to set this at the same time
+#if !TARGET_OS_OSX // [macOS]
+  [_userDefaults setObject:_settings forKey:kRCTDevSettingsUserDefaultsKey];
+#else // [macOS
+  // Protect against race conditions where another thread holds a mutex and sets this at the same time
   RCTExecuteOnMainQueue(^{
     [self->_userDefaults setObject:self->_settings forKey:kRCTDevSettingsUserDefaultsKey];
   });
+#endif // macOS]
 }
 
 @end
@@ -160,7 +164,9 @@ RCT_EXPORT_MODULE()
   NSDictionary *defaultValues = @{
     kRCTDevSettingShakeToShowDevMenu : @YES,
     kRCTDevSettingHotLoadingEnabled : @YES,
-    kRCTDevSettingSecondClickToShowDevMenu: @YES, // [macOS]
+#if TARGET_OS_OSX // [macOS
+    kRCTDevSettingSecondClickToShowDevMenu: @YES,
+#endif // macOS]
   };
   RCTDevSettingsUserDefaultsDataSource *dataSource =
       [[RCTDevSettingsUserDefaultsDataSource alloc] initWithDefaultValues:defaultValues];
@@ -536,7 +542,9 @@ RCT_EXPORT_MODULE()
 
 @implementation RCTDevSettings
 
-RCT_EXPORT_MODULE()	// [macOS]
+#if TARGET_OS_OSX // [macOS
+RCT_EXPORT_MODULE()
+#endif // macOS]
 
 - (instancetype)initWithDataSource:(id<RCTDevSettingsDataSource>)dataSource
 {

@@ -132,8 +132,10 @@ static const NSTimeInterval kAutoRetryInterval = 20.0;
 {
   RCTUILabel *label = [[RCTUILabel alloc] initWithFrame:CGRectZero];
   label.translatesAutoresizingMaskIntoConstraints = NO;
+#if TARGET_OS_OSX // [macOS
   label.lineBreakMode = NSLineBreakByWordWrapping;
-  label.numberOfLines = 0; // [macOS]
+  label.numberOfLines = 0;
+#endif // macOS]
   return label;
 }
 
@@ -587,6 +589,7 @@ static const NSTimeInterval kAutoRetryInterval = 20.0;
     messageLabel.accessibilityIdentifier = @"redbox-error";
     messageLabel.textColor = [RCTUIColor whiteColor]; // [macOS]
     messageLabel.font = [UIFont systemFontOfSize:14 weight:UIFontWeightMedium];
+    messageLabel.lineBreakMode = NSLineBreakByWordWrapping;
     messageLabel.numberOfLines = 0;
     messageLabel.tag = 100;
     [cell.contentView addSubview:messageLabel];
@@ -687,6 +690,7 @@ static const NSTimeInterval kAutoRetryInterval = 20.0;
 #else // [macOS
   codeLabel.attributedStringValue = highlighted;
 #endif // macOS]
+  codeLabel.numberOfLines = 0;
   codeLabel.lineBreakMode = NSLineBreakByClipping;
 
 #if !TARGET_OS_OSX // [macOS]

@@ -60,9 +60,9 @@
  @property (nonatomic, assign) CGFloat pointScaleFactor;
  - (NSSize)sizeThatFits:(NSSize)size;
  - (void)setReadablePasteBoardTypes:(NSArray<NSPasteboardType> *)readablePasteboardTypes;
- #endif // macOS]
  
- @property (nonatomic, getter=isGhostTextChanging) BOOL ghostTextChanging; // [macOS]
+ @property (nonatomic, getter=isGhostTextChanging) BOOL ghostTextChanging;
+ #endif // macOS]
  
  @end
  
