@@ -36,7 +36,7 @@ using namespace facebook::react;
   _contentHasAppeared = NO;
 }
 
-- (void)mountChildComponentView:(UIView<RCTComponentViewProtocol> *)childComponentView index:(NSInteger)index
+- (void)mountChildComponentView:(RCTPlatformView<RCTComponentViewProtocol> *)childComponentView index:(NSInteger)index // [macOS]
 {
   [super mountChildComponentView:childComponentView index:index];
   if (!self->_contentHasAppeared) {

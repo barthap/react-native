@@ -44,23 +44,24 @@ Pod::Spec.new do |s|
   s.dependency "React-jsiexecutor"
   add_dependency(s, "React-cxxreact")
   s.dependency "React-callinvoker"
-  add_dependency(s, "React-runtimeexecutor", :additional_framework_paths => ["platform/ios"])
+  add_dependency(s, "React-runtimeexecutor", :additional_framework_paths => ReactNativeHostPlatform.local_include_dirs("runtimeexecutor"))
   s.dependency "React-runtimescheduler"
   s.dependency "React-jsi"
   s.dependency "React-Core/Default"
   s.dependency "React-CoreModules"
   s.dependency "React-NativeModulesApple"
-  s.dependency "React-RCTFabric"
+  add_dependency(s, "React-RCTFabric", :framework_name => "RCTFabric")
   s.dependency "Yoga"
   s.dependency "React-RuntimeCore"
   s.dependency "React-Mapbuffer"
   s.dependency "React-jserrorhandler"
   s.dependency "React-jsinspector"
-  s.dependency "React-featureflags"
+  add_dependency(s, "React-featureflags")
   s.dependency "React-cxxstableapi"
+  s.dependency "React-hostplatform"
   add_dependency(s, "React-jsitooling", :framework_name => "JSITooling")
   add_dependency(s, "React-RCTFBReactNativeSpec")
-  add_dependency(s, "React-utils", :additional_framework_paths => ["react/utils/platform/ios"])
+  add_dependency(s, "React-utils", :additional_framework_paths => ReactNativeHostPlatform.include_dirs("react/utils"))
 
   if use_third_party_jsc()
     s.exclude_files = ["ReactCommon/RCTHermesInstance.{mm,h}", "ReactCommon/RCTJscInstance.{mm,h}"]

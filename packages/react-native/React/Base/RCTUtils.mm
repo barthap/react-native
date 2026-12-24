@@ -16,7 +16,7 @@
 #import <cmath>
 #import <vector>
 
-#import <UIKit/UIKit.h>
+#import <React/RCTUIKit.h> // [macOS]
 
 #import <CommonCrypto/CommonCrypto.h>
 
@@ -24,6 +24,8 @@
 #import <ReactCommon/RuntimeExecutorSyncUIThreadUtils.h>
 #import "RCTAssert.h"
 #import "RCTLog.h"
+
+static const NSUInteger RCTMaxCachableImageCount = 100;
 
 using namespace facebook::react;
 
@@ -39,10 +41,12 @@ NSString *__nullable RCTHomePathForURL(NSURL *__nullable URL);
 // Determines if a given image URL refers to a image in Home directory (~)
 BOOL RCTIsHomeAssetURL(NSURL *__nullable imageURL);
 
+#if !TARGET_OS_OSX // [macOS]
 // Returns the current device's orientation
-#if !TARGET_OS_TV
+#if TARGET_OS_IOS // [macOS]
 UIDeviceOrientation RCTDeviceOrientation(void);
-#endif
+#endif // [macOS]
+#endif // [macOS]
 
 // Whether the New Architecture is enabled or not
 BOOL RCTIsNewArchEnabled(void)
@@ -341,6 +345,8 @@ static void RCTUnsafeExecuteOnMainQueueOnceSync(dispatch_once_t *onceToken, disp
 #endif
 }
 
+#if !TARGET_OS_OSX // [macOS]
+
 CGFloat RCTScreenScale(void)
 {
   static dispatch_once_t onceTokenScreenScale;
@@ -377,12 +383,12 @@ CGFloat RCTFontSizeMultiplier(void)
   return mapping[RCTSharedApplication().preferredContentSizeCategory].floatValue;
 }
 
-#if !TARGET_OS_TV
+#if TARGET_OS_IOS // [macOS]
 UIDeviceOrientation RCTDeviceOrientation(void)
 {
   return [[UIDevice currentDevice] orientation];
 }
-#endif
+#endif // [macOS]
 
 CGSize RCTScreenSize(void)
 {
@@ -391,32 +397,58 @@ CGSize RCTScreenSize(void)
 
   if (CGSizeEqualToSize(size, CGSizeZero)) {
     RCTUnsafeExecuteOnMainQueueSync(^{
+#if !TARGET_OS_VISION // [visionOS]
       UIScreen *screen = RCTKeyWindow().screen;
       if (screen == nil) {
         screen = UIScreen.screens.firstObject;
       }
       CGSize screenSize = screen.bounds.size;
+#else // [visionOS
+      CGSize screenSize = RCTKeyWindow().bounds.size;
+#endif // visionOS]
       size = CGSizeMake(MIN(screenSize.width, screenSize.height), MAX(screenSize.width, screenSize.height));
       cachedSize.store(size, std::memory_order_relaxed);
     });
   }
 
-#if !TARGET_OS_TV
+#if TARGET_OS_IOS // [macOS]
   if (UIDeviceOrientationIsLandscape(RCTDeviceOrientation())) {
     return CGSizeMake(size.height, size.width);
   } else {
     return CGSizeMake(size.width, size.height);
   }
-#else
+#elif TARGET_OS_TV // [macOS]
   // tvOS doesn't have device orientation, always return landscape size
   return CGSizeMake(size.height, size.width);
-#endif
+#else // [visionOS
+  // visionOS does not expose device orientation.
+  return CGSizeMake(size.width, size.height);
+#endif // [macOS] [visionOS]
 }
+#else // [macOS
+CGFloat RCTScreenScale(void)
+{
+  return [NSScreen mainScreen].backingScaleFactor;
+}
+
+CGFloat RCTFontSizeMultiplier(void) {
+  return 1.0;
+}
+
+CGSize RCTScreenSize(void)
+{
+  return [NSScreen mainScreen].frame.size;
+}
+#endif // macOS]
 
 CGSize RCTViewportSize(void)
 {
-  UIWindow *window = RCTKeyWindow();
+  RCTPlatformWindow *window = RCTKeyWindow(); // [macOS]
+#if !TARGET_OS_OSX // [macOS]
   return window ? window.bounds.size : RCTScreenSize();
+#else // [macOS
+  return window ? window.frame.size : RCTScreenSize();
+#endif // macOS]
 }
 
 CGSize RCTSwitchSize(void)
@@ -428,7 +460,7 @@ CGSize RCTSwitchSize(void)
   static dispatch_once_t onceToken;
   dispatch_once(&onceToken, ^{
     RCTUnsafeExecuteOnMainQueueSync(^{
-      rctSwitchSize = [UISwitch new].intrinsicContentSize;
+      rctSwitchSize = [RCTPlatformSwitch new].intrinsicContentSize; // [macOS]
     });
   });
   return rctSwitchSize;
@@ -455,7 +487,7 @@ CGSize RCTSizeInPixels(CGSize pointSize, CGFloat scale)
   };
 }
 
-void RCTSwapClassMethods(Class cls, SEL original, SEL replacement)
+IMP RCTSwapClassMethods(Class cls, SEL original, SEL replacement) // [macOS]
 {
   Method originalMethod = class_getClassMethod(cls, original);
   IMP originalImplementation = method_getImplementation(originalMethod);
@@ -470,9 +502,11 @@ void RCTSwapClassMethods(Class cls, SEL original, SEL replacement)
   } else {
     method_exchangeImplementations(originalMethod, replacementMethod);
   }
+
+  return originalImplementation; // [macOS]
 }
 
-void RCTSwapInstanceMethods(Class cls, SEL original, SEL replacement)
+IMP RCTSwapInstanceMethods(Class cls, SEL original, SEL replacement) // [macOS]
 {
   Method originalMethod = class_getInstanceMethod(cls, original);
   IMP originalImplementation = method_getImplementation(originalMethod);
@@ -487,6 +521,8 @@ void RCTSwapInstanceMethods(Class cls, SEL original, SEL replacement)
   } else {
     method_exchangeImplementations(originalMethod, replacementMethod);
   }
+
+  return originalImplementation; // [macOS]
 }
 
 void RCTSwapInstanceMethodWithBlock(Class cls, SEL original, id replacementBlock, SEL replacementSelector)
@@ -596,21 +632,28 @@ BOOL RCTRunningInTestEnvironment(void)
   return isTestEnvironment;
 }
 
+#if !TARGET_OS_OSX // [macOS]
 BOOL RCTRunningInAppExtension(void)
 {
   return [[[[NSBundle mainBundle] bundlePath] pathExtension] isEqualToString:@"appex"];
 }
+#endif // [macOS]
 
-UIApplication *__nullable RCTSharedApplication(void)
+RCTPlatformApplication *__nullable RCTSharedApplication(void) // [macOS]
 {
+#if !TARGET_OS_OSX // [macOS]
   if (RCTRunningInAppExtension()) {
     return nil;
   }
   return [[UIApplication class] performSelector:@selector(sharedApplication)];
+#else // [macOS
+  return NSApp;
+#endif // macOS]
 }
 
-UIWindow *__nullable RCTKeyWindow(void)
+RCTPlatformWindow *__nullable RCTKeyWindow(void) // [macOS]
 {
+#if !TARGET_OS_OSX // [macOS]
   if (RCTRunningInAppExtension()) {
     return nil;
   }
@@ -676,8 +719,12 @@ UIWindow *__nullable RCTKeyWindow(void)
   }
 
   return nil;
+#else // [macOS
+  return [NSApp keyWindow];
+#endif // macOS]
 }
 
+#if !TARGET_OS_OSX // [macOS]
 BOOL RCTIsSceneDelegateApp(void)
 {
   if (@available(iOS 13.0, *)) {
@@ -718,13 +765,18 @@ UIViewController *__nullable RCTPresentedViewController(void)
 
   return controller;
 }
+#endif // [macOS]
 
 BOOL RCTForceTouchAvailable(void)
 {
   static BOOL forceSupported;
   static dispatch_once_t onceToken;
   dispatch_once(&onceToken, ^{
+#if !TARGET_OS_OSX // [macOS]
     forceSupported = [UITraitCollection currentTraitCollection].forceTouchCapability == UIForceTouchCapabilityAvailable;
+#else // [macOS
+    forceSupported = NO;
+#endif // macOS]
   });
 
   return forceSupported;
@@ -1101,7 +1153,7 @@ NSString *__nullable RCTAssetCatalogNameForURL(NSURL *__nullable URL)
   return name;
 }
 
-UIImage *__nullable RCTImageFromLocalBundleAssetURL(NSURL *imageURL)
+RCTPlatformImage *__nullable RCTImageFromLocalBundleAssetURL(NSURL *imageURL)
 {
   if (![imageURL.scheme isEqualToString:@"file"]) {
     // We only want to check for local file assets
@@ -1115,7 +1167,20 @@ UIImage *__nullable RCTImageFromLocalBundleAssetURL(NSURL *imageURL)
   return RCTImageFromLocalAssetURL(bundleImageUrl);
 }
 
-UIImage *__nullable RCTImageFromLocalAssetURL(NSURL *imageURL)
+#if TARGET_OS_OSX // [macOS
+static NSCache<NSURL *, RCTPlatformImage *> *RCTLocalImageCache(void) // [macOS]
+{
+  static NSCache *imageCache;
+  static dispatch_once_t onceToken;
+  dispatch_once(&onceToken, ^{
+    imageCache = [NSCache new];
+    imageCache.countLimit = RCTMaxCachableImageCount;
+  });
+  return imageCache;
+}
+#endif // macOS]
+
+RCTPlatformImage *__nullable RCTImageFromLocalAssetURL(NSURL *imageURL) // [macOS]
 {
   if (RCTUseAssetCatalog()) {
     NSString *catalogName = RCTAssetCatalogNameForURL(imageURL);
@@ -1134,7 +1199,11 @@ UIImage *__nullable RCTImageFromLocalAssetURL(NSURL *imageURL)
             imageURL);
         return nil;
       }
+#if !TARGET_OS_OSX // [macOS]
       UIImage *image = [UIImage imageNamed:catalogName inBundle:assetCatalogBundle compatibleWithTraitCollection:nil];
+#else // [macOS
+      NSImage *image = [assetCatalogBundle imageForResource:catalogName];
+#endif // macOS]
       if (image == nil) {
         RCTLogError(
             @"Image \"%@\" (%@) was not found in the asset catalog. RCTUseAssetCatalog is enabled, "
@@ -1147,6 +1216,14 @@ UIImage *__nullable RCTImageFromLocalAssetURL(NSURL *imageURL)
   }
 
   NSString *imageName = RCTBundlePathForURL(imageURL);
+#if TARGET_OS_OSX // [macOS
+  NSURL *bundleImageURL = nil;
+
+  RCTPlatformImage *cachedImage = [RCTLocalImageCache() objectForKey:imageURL]; // [macOS]
+  if (cachedImage) {
+    return cachedImage;
+  }
+#endif // macOS]
 
   NSBundle *bundle = nil;
   NSArray *imagePathComponents = [imageName pathComponents];
@@ -1155,14 +1232,35 @@ UIImage *__nullable RCTImageFromLocalAssetURL(NSURL *imageURL)
     NSString *bundlePath = [imagePathComponents firstObject];
     bundle = bundleForPath([bundlePath stringByDeletingPathExtension]);
     imageName = [imageName substringFromIndex:(bundlePath.length + 1)];
+#if TARGET_OS_OSX // [macOS
+    // Bundle structure under macOS uses Contents/Resources structure unlike iOS to store the assets.
+    // If the image asset is placed under a sub-directory inside of Resources folder, then first
+    // get the URL path to the image and then use this URL to load the image.
+    NSString *subDirectory = nil;
+    if (([imagePathComponents count] > 3) &&
+      [imageName hasPrefix:@"Contents/Resources/"]) {
+      subDirectory = [[imageName stringByReplacingOccurrencesOfString:@"Contents/Resources/" withString:@""] stringByDeletingLastPathComponent];
+    }
+    NSString *imageExtension = [imageName pathExtension];
+    NSString *imageNameWithoutExt = [[imageName lastPathComponent] stringByDeletingPathExtension];
+    bundleImageURL = [bundle URLForResource:imageNameWithoutExt withExtension:imageExtension subdirectory:subDirectory];
+#endif // macOS]
   }
 
-  UIImage *image = nil;
+#if TARGET_OS_OSX // [macOS
+  imageName = [imageName stringByDeletingPathExtension];
+#endif // macOS]
+
+  RCTPlatformImage *image = nil; // [macOS]
   if (imageName) {
     if (bundle) {
+#if !TARGET_OS_OSX // [macOS]
       image = [UIImage imageNamed:imageName inBundle:bundle compatibleWithTraitCollection:nil];
+#else // [macOS
+      image = (bundleImageURL == nil) ? [bundle imageForResource:imageName] : [[NSImage alloc] initWithContentsOfURL:bundleImageURL];
+#endif // macOS]
     } else {
-      image = [UIImage imageNamed:imageName];
+      image = [RCTPlatformImage imageNamed:imageName]; // [macOS]
     }
   }
 
@@ -1174,7 +1272,14 @@ UIImage *__nullable RCTImageFromLocalAssetURL(NSURL *imageURL)
       if (filePath.pathExtension.length == 0) {
         filePath = [filePath stringByAppendingPathExtension:@"png"];
       }
+#if !TARGET_OS_OSX // [macOS]
       image = [UIImage imageWithContentsOfFile:filePath];
+#else // [macOS
+      // macOS keeps file handles in open state for lifetime of image if "initWithContentsOfFile:" is used with path inside app bundle
+      // Workaround is to load file in data and then convert data to image
+      NSData *data = [NSData dataWithContentsOfFile:filePath];
+      image = [[NSImage alloc] initWithData:data];
+#endif // macOS]
     }
   }
 
@@ -1187,13 +1292,24 @@ UIImage *__nullable RCTImageFromLocalAssetURL(NSURL *imageURL)
                                                            error:nil];
     for (NSURL *frameworkURL in possibleFrameworks) {
       bundle = [NSBundle bundleWithURL:frameworkURL];
+#if !TARGET_OS_OSX // [macOS]
       image = [UIImage imageNamed:imageName inBundle:bundle compatibleWithTraitCollection:nil];
+#else // [macOS
+      image = [bundle imageForResource:imageName];
+#endif // macOS]
       if (image) {
         RCTLogWarn(@"Image %@ not found in mainBundle, but found in %@", imageName, bundle);
         break;
       }
     }
   }
+
+#if TARGET_OS_OSX // [macOS
+  if (image) {
+    [RCTLocalImageCache() setObject:image forKey:imageURL];
+  }
+#endif // macOS]
+
   return image;
 }
 
@@ -1298,12 +1414,14 @@ NSString *RCTColorToHexString(CGColorRef color)
   }
 }
 
+#if !TARGET_OS_OSX // [macOS]
 // (https://github.com/0xced/XCDFormInputAccessoryView/blob/master/XCDFormInputAccessoryView/XCDFormInputAccessoryView.m#L10-L14)
 NSString *RCTUIKitLocalizedString(NSString *string)
 {
   NSBundle *UIKitBundle = [NSBundle bundleForClass:[UIApplication class]];
   return UIKitBundle ? [UIKitBundle localizedStringForKey:string value:string table:nil] : string;
 }
+#endif // [macOS]
 
 NSString *RCTHumanReadableType(NSObject *obj)
 {
@@ -1416,5 +1534,9 @@ RCT_EXTERN BOOL RCTValidateTypeOfViewCommandArgument(
 
 BOOL RCTIsAppActive(void)
 {
+#if !TARGET_OS_OSX // [macOS]
   return [RCTSharedApplication() applicationState] == UIApplicationStateActive;
+#else // [macOS
+  return [RCTSharedApplication() isActive];
+#endif // macOS]
 }

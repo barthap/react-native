@@ -33,6 +33,7 @@ static const CGFloat kClippingLeeway = 44.0;
 // Well past UIKit's fixed-duration `setContentOffset:animated:` animation.
 static const NSTimeInterval kProgrammaticScrollEndFallbackDelay = 1.0;
 
+#if TARGET_OS_IOS // [macOS] [visionOS]
 static UIScrollViewKeyboardDismissMode RCTUIKeyboardDismissModeFromProps(const ScrollViewProps &props)
 {
   switch (props.keyboardDismissMode) {
@@ -44,7 +45,9 @@ static UIScrollViewKeyboardDismissMode RCTUIKeyboardDismissModeFromProps(const S
       return UIScrollViewKeyboardDismissModeInteractive;
   }
 }
+#endif // [macOS] [visionOS]
 
+#if !TARGET_OS_OSX // [macOS]
 static UIScrollViewIndicatorStyle RCTUIScrollViewIndicatorStyleFromProps(const ScrollViewProps &props)
 {
   switch (props.indicatorStyle) {
@@ -56,6 +59,7 @@ static UIScrollViewIndicatorStyle RCTUIScrollViewIndicatorStyleFromProps(const S
       return UIScrollViewIndicatorStyleWhite;
   }
 }
+#endif // [macOS]
 
 /*
  * Whether React Native pads the content container by the safe area across the scrollable axis. Along-axis insets
@@ -67,8 +71,9 @@ static BOOL RCTPadsContentForSafeArea(ContentInsetAdjustmentBehavior contentInse
       contentInsetAdjustmentBehavior == ContentInsetAdjustmentBehavior::Always;
 }
 
-static UIEdgeInsets RCTWindowSafeAreaInsetsInView(UIView *view)
+static UIEdgeInsets RCTWindowSafeAreaInsetsInView(RCTPlatformView *view) // [macOS]
 {
+#if !TARGET_OS_OSX // [macOS]
   UIWindow *window = view.window;
   if (window == nil) {
     return UIEdgeInsetsZero;
@@ -81,6 +86,9 @@ static UIEdgeInsets RCTWindowSafeAreaInsetsInView(UIView *view)
       MAX(0, insets.left - CGRectGetMinX(frame)),
       MAX(0, insets.bottom - (CGRectGetMaxY(bounds) - CGRectGetMaxY(frame))),
       MAX(0, insets.right - (CGRectGetMaxX(bounds) - CGRectGetMaxX(frame))));
+#else // [macOS AppKit adds no safe area to the content inset
+  return UIEdgeInsetsZero;
+#endif // macOS]
 }
 
 static CGFloat RCTWindowSafeAreaContentInset(CGFloat contentInset, CGFloat windowSafeAreaInset)
@@ -89,10 +97,21 @@ static CGFloat RCTWindowSafeAreaContentInset(CGFloat contentInset, CGFloat windo
 }
 
 @interface RCTScrollViewComponentView () <
+#if !TARGET_OS_OSX // [macOS]
     UIScrollViewDelegate,
+#endif // [macOS]
     RCTScrollViewProtocol,
     RCTScrollableProtocol,
     RCTEnhancedScrollViewOverridingDelegate>
+
+- (void)_preserveContentOffsetIfNeededWithBlock:(void (^)())block;
+- (void)_remountChildrenIfNeeded;
+- (void)_remountChildren;
+- (void)_forceDispatchNextScrollEvent;
+- (void)_handleScrollEndIfNeeded;
+- (void)_handleFinishedScrolling:(RCTUIScrollView *)scrollView;
+- (void)_prepareForMaintainVisibleScrollPosition;
+- (void)_adjustForMaintainVisibleContentPosition;
 
 @end
 
@@ -116,10 +135,10 @@ static CGFloat RCTWindowSafeAreaContentInset(CGFloat contentInset, CGFloat windo
 
   CGPoint _contentOffsetWhenClipped;
 
-  __weak UIView *_contentView;
+  __weak RCTUIView *_contentView; // [macOS]
 
   CGRect _prevFirstVisibleFrame;
-  __weak UIView *_firstVisibleView;
+  __weak RCTPlatformView *_firstVisibleView; // [macOS]
   NSInteger _firstVisibleViewTag;
 
   CGFloat _endDraggingSensitivityMultiplier;
@@ -136,10 +155,10 @@ static CGFloat RCTWindowSafeAreaContentInset(CGFloat contentInset, CGFloat windo
   RCTVirtualViewContainerState *_virtualViewContainerState;
 }
 
-+ (RCTScrollViewComponentView *_Nullable)findScrollViewComponentViewForView:(UIView *)view
++ (RCTScrollViewComponentView *_Nullable)findScrollViewComponentViewForView:(RCTPlatformView *)view // [macOS]
 {
   do {
-    view = view.superview;
+    view = (RCTPlatformView *)view.superview; // [macOS]
   } while (view != nil && ![view isKindOfClass:[RCTScrollViewComponentView class]]);
   return (RCTScrollViewComponentView *)view;
 }
@@ -151,7 +170,9 @@ static CGFloat RCTWindowSafeAreaContentInset(CGFloat contentInset, CGFloat windo
     _scrollView = [[RCTEnhancedScrollView alloc] initWithFrame:self.bounds];
     _scrollView.clipsToBounds = _props->getClipsContentToBounds();
     _scrollView.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+#if !TARGET_OS_OSX // [macOS]
     _scrollView.delaysContentTouches = NO;
+#endif // [macOS]
     ((RCTEnhancedScrollView *)_scrollView).overridingDelegate = self;
     _isUserTriggeredScrolling = NO;
     _shouldUpdateContentInsetAdjustmentBehavior = YES;
@@ -159,10 +180,19 @@ static CGFloat RCTWindowSafeAreaContentInset(CGFloat contentInset, CGFloat windo
     _isAccessibilityAPIUsed = NO;
     [self addSubview:_scrollView];
 
-    _containerView = [[UIView alloc] initWithFrame:CGRectZero];
+    _containerView = [[RCTUIView alloc] initWithFrame:CGRectZero]; // [macOS]
+#if !TARGET_OS_OSX // [macOS]
     [_scrollView addSubview:_containerView];
+#else // [macOS
+    // Force overlay scrollbar style to avoid layout issues with legacy scrollbars.
+    _scrollView.scrollerStyle = NSScrollerStyleOverlay;
+    // Don't set autoresizingMask — AppKit corrupts the documentView frame during tile/resize.
+    [_scrollView setDocumentView:_containerView];
+#endif // macOS]
 
+#if !TARGET_OS_OSX // [macOS]
     [self.scrollViewDelegateSplitter addDelegate:self];
+#endif // [macOS]
 #if TARGET_OS_IOS
     [self _registerKeyboardListener];
 #endif
@@ -178,8 +208,19 @@ static CGFloat RCTWindowSafeAreaContentInset(CGFloat contentInset, CGFloat windo
 {
   // Removing all delegates from the splitter nils the actual delegate which prevents a crash on UIScrollView
   // deallocation.
+#if !TARGET_OS_OSX // [macOS]
   [self.scrollViewDelegateSplitter removeAllDelegates];
+#endif // [macOS]
 }
+
+#if TARGET_OS_OSX // [macOS
+- (void)_preferredScrollerStyleDidChange:(NSNotification *)notification
+{
+  // Re-force overlay style when system preference changes.
+  _scrollView.scrollerStyle = NSScrollerStyleOverlay;
+  [_scrollView tile];
+}
+#endif // macOS]
 
 #if TARGET_OS_IOS
 - (void)_registerKeyboardListener
@@ -287,7 +328,20 @@ static inline UIViewAnimationOptions animationOptionsWithCurve(UIViewAnimationCu
 }
 #endif
 
-- (RCTGenericDelegateSplitter<id<UIScrollViewDelegate>> *)scrollViewDelegateSplitter
+#if TARGET_OS_OSX // [macOS
+- (void)setContentInset:(UIEdgeInsets)contentInset
+{
+  if (UIEdgeInsetsEqualToEdgeInsets(contentInset, _contentInset)) {
+    return;
+  }
+
+  _contentInset = contentInset;
+  _scrollView.contentInset = contentInset;
+  _scrollView.scrollIndicatorInsets = contentInset;
+}
+#endif // macOS]
+
+- (RCTGenericDelegateSplitter<id<RCTUIScrollViewDelegate>> *)scrollViewDelegateSplitter
 {
   return ((RCTEnhancedScrollView *)_scrollView).delegateSplitter;
 }
@@ -327,7 +381,9 @@ static inline UIViewAnimationOptions animationOptionsWithCurve(UIViewAnimationCu
         : CGAffineTransformMakeScale(-1, 1);
 
     _containerView.transform = transform;
+#if !TARGET_OS_OSX // [macOS]
     _scrollView.transform = transform;
+#endif // [macOS]
   }
 }
 
@@ -356,22 +412,26 @@ static inline UIViewAnimationOptions animationOptionsWithCurve(UIViewAnimationCu
   // FIXME: Commented props are not supported yet.
   MAP_SCROLL_VIEW_PROP(alwaysBounceHorizontal);
   MAP_SCROLL_VIEW_PROP(alwaysBounceVertical);
+#if !TARGET_OS_OSX // [macOS]
   MAP_SCROLL_VIEW_PROP(bounces);
   MAP_SCROLL_VIEW_PROP(bouncesZoom);
   MAP_SCROLL_VIEW_PROP(canCancelContentTouches);
+#endif // [macOS]
   MAP_SCROLL_VIEW_PROP(centerContent);
   MAP_SCROLL_VIEW_PROP(horizontal);
   // MAP_SCROLL_VIEW_PROP(automaticallyAdjustContentInsets);
+#if !TARGET_OS_OSX // [macOS]
   MAP_SCROLL_VIEW_PROP(decelerationRate);
   MAP_SCROLL_VIEW_PROP(directionalLockEnabled);
   MAP_SCROLL_VIEW_PROP(maximumZoomScale);
   MAP_SCROLL_VIEW_PROP(minimumZoomScale);
+#endif // [macOS]
   MAP_SCROLL_VIEW_PROP(scrollEnabled);
-#if !TARGET_OS_TV
+#if !TARGET_OS_OSX && !TARGET_OS_TV // [macOS]
   MAP_SCROLL_VIEW_PROP(pagingEnabled);
   MAP_SCROLL_VIEW_PROP(pinchGestureEnabled);
   MAP_SCROLL_VIEW_PROP(scrollsToTop);
-#endif
+#endif // [macOS]
   MAP_SCROLL_VIEW_PROP(showsHorizontalScrollIndicator);
   MAP_SCROLL_VIEW_PROP(showsVerticalScrollIndicator);
 
@@ -382,7 +442,9 @@ static inline UIViewAnimationOptions animationOptionsWithCurve(UIViewAnimationCu
   }
 
   if (oldScrollViewProps.indicatorStyle != newScrollViewProps.indicatorStyle) {
+#if !TARGET_OS_OSX // [macOS]
     _scrollView.indicatorStyle = RCTUIScrollViewIndicatorStyleFromProps(newScrollViewProps);
+#endif // [macOS]
   }
 
   _endDraggingSensitivityMultiplier = newScrollViewProps.endDraggingSensitivityMultiplier;
@@ -412,15 +474,23 @@ static inline UIViewAnimationOptions animationOptionsWithCurve(UIViewAnimationCu
   // When disabling centerContent, reset inset to prop value
   // (enabling is handled automatically by the setCenterContent: setter)
   if (oldScrollViewProps.centerContent && !newScrollViewProps.centerContent) {
+#if !TARGET_OS_OSX // [macOS]
     ((RCTEnhancedScrollView *)_scrollView).baseContentInset =
         RCTUIEdgeInsetsFromEdgeInsets(newScrollViewProps.contentInset);
+#else // [macOS
+    self.contentInset = RCTUIEdgeInsetsFromEdgeInsets(newScrollViewProps.contentInset);
+#endif // macOS]
   }
 
   // Only apply contentInset from props if centerContent is disabled
   // When centerContent is enabled, the inset is calculated by centerContentIfNeeded
   if (oldScrollViewProps.contentInset != newScrollViewProps.contentInset && !newScrollViewProps.centerContent) {
+#if !TARGET_OS_OSX // [macOS]
     ((RCTEnhancedScrollView *)_scrollView).baseContentInset =
         RCTUIEdgeInsetsFromEdgeInsets(newScrollViewProps.contentInset);
+#else // [macOS
+    self.contentInset = RCTUIEdgeInsetsFromEdgeInsets(newScrollViewProps.contentInset);
+#endif // macOS]
   }
   if (oldScrollViewProps.contentOffset != newScrollViewProps.contentOffset) {
     _scrollView.contentOffset = RCTCGPointFromPoint(newScrollViewProps.contentOffset);
@@ -445,6 +515,7 @@ static inline UIViewAnimationOptions animationOptionsWithCurve(UIViewAnimationCu
     scrollView.snapToOffsets = snapToOffsets;
   }
 
+#if !TARGET_OS_OSX // [macOS]
   if (oldScrollViewProps.automaticallyAdjustsScrollIndicatorInsets !=
       newScrollViewProps.automaticallyAdjustsScrollIndicatorInsets) {
     scrollView.automaticallyAdjustsScrollIndicatorInsets = newScrollViewProps.automaticallyAdjustsScrollIndicatorInsets;
@@ -466,12 +537,15 @@ static inline UIViewAnimationOptions animationOptionsWithCurve(UIViewAnimationCu
         RCTPadsContentForSafeArea(contentInsetAdjustmentBehavior);
     _shouldUpdateContentInsetAdjustmentBehavior = NO;
   }
+#endif // [macOS]
 
   MAP_SCROLL_VIEW_PROP(disableIntervalMomentum);
   MAP_SCROLL_VIEW_PROP(snapToInterval);
 
   if (oldScrollViewProps.keyboardDismissMode != newScrollViewProps.keyboardDismissMode) {
+#if TARGET_OS_IOS // [macOS] [visionOS]
     scrollView.keyboardDismissMode = RCTUIKeyboardDismissModeFromProps(newScrollViewProps);
+#endif // [macOS] [visionOS]
   }
 
   [super updateProps:props oldProps:oldProps];
@@ -526,16 +600,20 @@ static inline UIViewAnimationOptions animationOptionsWithCurve(UIViewAnimationCu
   }];
 }
 
-- (UIView *)betterHitTest:(CGPoint)point withEvent:(UIEvent *)event
+- (RCTPlatformView *)betterHitTest:(CGPoint)point withEvent:(UIEvent *)event // [macOS]
 {
   // This is the same algorithm as in the RCTViewComponentView with the exception of
   // skipping the immediate child (_containerView) and checking grandchildren instead.
   // This prevents issues with touches outside of _containerView being ignored even
   // if they are within the bounds of the _containerView's children.
 
+#if !TARGET_OS_OSX // [macOS]
   if (!self.userInteractionEnabled || self.hidden || self.alpha < 0.01) {
-    return nil;
-  }
+#else // [macOS
+    if (!self.userInteractionEnabled || self.hidden || self.alphaValue < 0.01  ) {
+#endif // macOS]
+      return nil;
+    }
 
   BOOL isPointInside = [self pointInside:point withEvent:event];
 
@@ -547,8 +625,20 @@ static inline UIViewAnimationOptions animationOptionsWithCurve(UIViewAnimationCu
     return nil;
   }
 
-  for (UIView *subview in [_containerView.subviews reverseObjectEnumerator]) {
-    UIView *hitView = [subview hitTest:[subview convertPoint:point fromView:self] withEvent:event];
+#if TARGET_OS_OSX // [macOS
+  // Check scrollbars before content subviews — scrollers are NSScrollView children,
+  // not documentView children, so full-width content would swallow their clicks.
+  if (isPointInside) {
+    NSPoint scrollViewPoint = [_scrollView convertPoint:point fromView:self];
+    NSView *scrollViewHit = [_scrollView hitTest:scrollViewPoint];
+    if ([scrollViewHit isKindOfClass:[NSScroller class]]) {
+      return (RCTPlatformView *)scrollViewHit;
+    }
+  }
+#endif // macOS]
+
+  for (RCTPlatformView *subview in [_containerView.subviews reverseObjectEnumerator]) { // [macOS]
+    RCTPlatformView *hitView = RCTUIViewHitTestWithEvent(subview, point, self, event); // [macOS]
     if (hitView) {
       return hitView;
     }
@@ -573,7 +663,7 @@ static inline UIViewAnimationOptions animationOptionsWithCurve(UIViewAnimationCu
   [((RCTEnhancedScrollView *)_scrollView) preserveContentOffsetWithBlock:block];
 }
 
-- (void)mountChildComponentView:(UIView<RCTComponentViewProtocol> *)childComponentView index:(NSInteger)index
+- (void)mountChildComponentView:(RCTUIView<RCTComponentViewProtocol> *)childComponentView index:(NSInteger)index // [macOS]
 {
   [_containerView insertSubview:childComponentView atIndex:index];
   if (![childComponentView conformsToProtocol:@protocol(RCTCustomPullToRefreshViewProtocol)]) {
@@ -582,7 +672,7 @@ static inline UIViewAnimationOptions animationOptionsWithCurve(UIViewAnimationCu
   }
 }
 
-- (void)unmountChildComponentView:(UIView<RCTComponentViewProtocol> *)childComponentView index:(NSInteger)index
+- (void)unmountChildComponentView:(RCTUIView<RCTComponentViewProtocol> *)childComponentView index:(NSInteger)index // [macOS]
 {
   [childComponentView removeFromSuperview];
   if (![childComponentView conformsToProtocol:@protocol(RCTCustomPullToRefreshViewProtocol)] &&
@@ -598,23 +688,23 @@ static inline UIViewAnimationOptions animationOptionsWithCurve(UIViewAnimationCu
  */
 - (BOOL)_shouldDisableScrollInteraction
 {
-  UIView *ancestorJSResponder = [self _ancestorJSResponder];
+  RCTPlatformView *ancestorJSResponder = [self _ancestorJSResponder];
   return ancestorJSResponder != nil && ![ancestorJSResponder isKindOfClass:[RCTScrollViewComponentView class]];
 }
 
-- (UIView *)_ancestorJSResponder
+- (RCTPlatformView *)_ancestorJSResponder
 {
-  UIView *ancestorView = self.superview;
+  RCTUIView *ancestorView = (RCTUIView *)self.superview; // [macOS]
 
   while (ancestorView) {
     if ([ancestorView respondsToSelector:@selector(isJSResponder)]) {
-      BOOL isJSResponder = ((UIView<RCTComponentViewProtocol> *)ancestorView).isJSResponder;
+      BOOL isJSResponder = ((RCTUIView<RCTComponentViewProtocol> *)ancestorView).isJSResponder; // [macOS]
       if (isJSResponder) {
         return ancestorView;
       }
     }
 
-    ancestorView = ancestorView.superview;
+    ancestorView = (RCTUIView *)ancestorView.superview; // [macOS]
   }
 
   return nil;
@@ -694,6 +784,7 @@ static inline UIViewAnimationOptions animationOptionsWithCurve(UIViewAnimationCu
   }
 }
 
+#if !TARGET_OS_OSX // [macOS]
 - (NSInteger)accessibilityElementCount
 {
   // From empirical testing, method `accessibilityElementCount` is called lazily only
@@ -714,6 +805,24 @@ static inline UIViewAnimationOptions animationOptionsWithCurve(UIViewAnimationCu
   [self _disableViewCullingIfNecessary];
   return [super focusItemsInRect:rect];
 }
+#else // [macOS
+- (NSArray *)accessibilityChildren
+{
+  // macOS equivalent of accessibilityElementCount: VoiceOver calls accessibilityChildren
+  // to enumerate child elements. Detecting this API use allows us to disable view culling
+  // when Accessibility Inspector or VoiceOver is active.
+  [self _disableViewCullingIfNecessary];
+  return [super accessibilityChildren];
+}
+
+- (id)accessibilityHitTest:(NSPoint)point
+{
+  // macOS equivalent of focusItemsInRect: VoiceOver calls accessibilityHitTest:
+  // when navigating spatially.
+  [self _disableViewCullingIfNecessary];
+  return [super accessibilityHitTest:point];
+}
+#endif // macOS]
 
 - (void)_updateStateWithContentOffset
 {
@@ -737,8 +846,12 @@ static inline UIViewAnimationOptions animationOptionsWithCurve(UIViewAnimationCu
         }
         auto newData = oldData;
         newData.contentOffset = contentOffset;
+#if !TARGET_OS_OSX // [macOS]
         newData.disableViewCulling =
             UIAccessibilityIsVoiceOverRunning() || UIAccessibilityIsSwitchControlRunning() || isAccessibilityAPIUsed;
+#else // [macOS
+        newData.disableViewCulling = [[NSWorkspace sharedWorkspace] isVoiceOverEnabled] || isAccessibilityAPIUsed;
+#endif // macOS]
         return std::make_shared<const ScrollViewShadowNode::ConcreteState::Data>(newData);
       },
       enableImmediateUpdateModeForContentOffsetChanges ? EventQueue::UpdateMode::unstable_Immediate
@@ -769,8 +882,10 @@ static inline UIViewAnimationOptions animationOptionsWithCurve(UIViewAnimationCu
   // We set the default behavior to "never" so that iOS
   // doesn't do weird things to UIScrollView insets automatically
   // and keeps it as an opt-in behavior.
+#if !TARGET_OS_OSX // [macOS]
   _scrollView.contentInsetAdjustmentBehavior = UIScrollViewContentInsetAdjustmentNever;
   ((RCTEnhancedScrollView *)_scrollView).padsContentForSafeArea = NO;
+#endif // [macOS]
   _shouldUpdateContentInsetAdjustmentBehavior = YES;
   _automaticallyAdjustKeyboardInsets = NO;
   _isUserTriggeredScrolling = NO;
@@ -787,8 +902,25 @@ static inline UIViewAnimationOptions animationOptionsWithCurve(UIViewAnimationCu
   _scrollView.frame = self.bounds;
 }
 
+#if TARGET_OS_OSX // [macOS
+#pragma mark - NSScrollView scroll notification
+
+- (void)scrollViewDocumentViewBoundsDidChange:(__unused NSNotification *)notification
+{
+  RCTEnhancedScrollView *scrollView = _scrollView;
+
+  if (scrollView.centerContent) {
+    // Update content centering through contentOffset setter
+    [scrollView setContentOffset:scrollView.contentOffset];
+  }
+
+  [self scrollViewDidScroll:scrollView];
+}
+#endif // macOS]
+
 #pragma mark - UIScrollViewDelegate
 
+#if !TARGET_OS_OSX // [macOS]
 - (void)scrollViewWillEndDragging:(UIScrollView *)scrollView
                      withVelocity:(CGPoint)velocity
               targetContentOffset:(inout CGPoint *)targetContentOffset
@@ -809,14 +941,15 @@ static inline UIViewAnimationOptions animationOptionsWithCurve(UIViewAnimationCu
   static_cast<const ScrollViewEventEmitter &>(*_eventEmitter).onScrollEndDrag(metrics);
 }
 
-- (BOOL)touchesShouldCancelInContentView:(__unused UIView *)view
+- (BOOL)touchesShouldCancelInContentView:(__unused RCTPlatformView *)view // [macOS]
 {
   // Historically, `UIScrollView`s in React Native do not cancel touches
   // started on `UIControl`-based views (as normal iOS `UIScrollView`s do).
   return ![self _shouldDisableScrollInteraction];
 }
+#endif // [macOS]
 
-- (void)scrollViewDidScroll:(UIScrollView *)scrollView
+- (void)scrollViewDidScroll:(RCTUIScrollView *)scrollView // [macOS]
 {
   auto scrollMetrics = [self _scrollViewMetrics];
 
@@ -833,18 +966,18 @@ static inline UIViewAnimationOptions animationOptionsWithCurve(UIViewAnimationCu
   [self _remountChildrenIfNeeded];
 }
 
-- (void)scrollViewDidZoom:(UIScrollView *)scrollView
+- (void)scrollViewDidZoom:(RCTUIScrollView *)scrollView // [macOS]
 {
   [self scrollViewDidScroll:scrollView];
 }
 
-- (BOOL)scrollViewShouldScrollToTop:(UIScrollView *)scrollView
+- (BOOL)scrollViewShouldScrollToTop:(RCTUIScrollView *)scrollView // [macOS]
 {
   _isUserTriggeredScrolling = YES;
   return YES;
 }
 
-- (void)scrollViewDidScrollToTop:(UIScrollView *)scrollView
+- (void)scrollViewDidScrollToTop:(RCTUIScrollView *)scrollView // [macOS]
 {
   if (!_eventEmitter) {
     return;
@@ -855,7 +988,7 @@ static inline UIViewAnimationOptions animationOptionsWithCurve(UIViewAnimationCu
   [self _updateStateWithContentOffset];
 }
 
-- (void)scrollViewWillBeginDragging:(UIScrollView *)scrollView
+- (void)scrollViewWillBeginDragging:(RCTUIScrollView *)scrollView // [macOS]
 {
   [self _cancelTouchesUnderScrollViewJSResponder];
   [self _forceDispatchNextScrollEvent];
@@ -875,7 +1008,7 @@ static inline UIViewAnimationOptions animationOptionsWithCurve(UIViewAnimationCu
   _isUserTriggeredScrolling = YES;
 }
 
-- (void)scrollViewDidEndDragging:(UIScrollView *)scrollView willDecelerate:(BOOL)decelerate
+- (void)scrollViewDidEndDragging:(RCTUIScrollView *)scrollView willDecelerate:(BOOL)decelerate // [macOS]
 {
   [self _forceDispatchNextScrollEvent];
 
@@ -892,7 +1025,7 @@ static inline UIViewAnimationOptions animationOptionsWithCurve(UIViewAnimationCu
   }
 }
 
-- (void)scrollViewWillBeginDecelerating:(UIScrollView *)scrollView
+- (void)scrollViewWillBeginDecelerating:(RCTUIScrollView *)scrollView // [macOS]
 {
   [self _forceDispatchNextScrollEvent];
 
@@ -903,7 +1036,7 @@ static inline UIViewAnimationOptions animationOptionsWithCurve(UIViewAnimationCu
   static_cast<const ScrollViewEventEmitter &>(*_eventEmitter).onMomentumScrollBegin([self _scrollViewMetrics]);
 }
 
-- (void)scrollViewDidEndDecelerating:(UIScrollView *)scrollView
+- (void)scrollViewDidEndDecelerating:(RCTUIScrollView *)scrollView // [macOS]
 {
   [self _forceDispatchNextScrollEvent];
 
@@ -916,14 +1049,43 @@ static inline UIViewAnimationOptions animationOptionsWithCurve(UIViewAnimationCu
   _isUserTriggeredScrolling = NO;
 }
 
-- (void)scrollViewDidEndScrollingAnimation:(UIScrollView *)scrollView
+- (void)scrollViewDidEndScrollingAnimation:(RCTUIScrollView *)scrollView // [macOS]
 {
   [self _handleFinishedScrolling:scrollView];
 }
 
+#if !TARGET_OS_OSX // [macOS]
 - (void)didMoveToWindow
 {
   [super didMoveToWindow];
+#else // [macOS
+- (void)viewDidMoveToWindow // [macOS]
+{
+  [super viewDidMoveToWindow];
+#endif // macOS]
+
+#if TARGET_OS_OSX // [macOS
+  NSNotificationCenter *defaultCenter = [NSNotificationCenter defaultCenter];
+  if (self.window == nil) {
+    // Unregister scrollview's clipview bounds change notifications
+    [defaultCenter removeObserver:self
+                             name:NSViewBoundsDidChangeNotification
+                           object:_scrollView.contentView];
+    [defaultCenter removeObserver:self
+                             name:NSPreferredScrollerStyleDidChangeNotification
+                           object:nil];
+  } else {
+    // Register for scrollview's clipview bounds change notifications so we can track scrolling
+    [defaultCenter addObserver:self
+                      selector:@selector(scrollViewDocumentViewBoundsDidChange:)
+                          name:NSViewBoundsDidChangeNotification
+                        object:_scrollView.contentView]; // NSClipView
+    [defaultCenter addObserver:self
+                      selector:@selector(_preferredScrollerStyleDidChange:)
+                          name:NSPreferredScrollerStyleDidChangeNotification
+                        object:nil];
+  }
+#endif // macOS]
 
   if (!self.window) {
     // The view is being removed, ensure that the scroll end event is dispatched
@@ -946,10 +1108,12 @@ static inline UIViewAnimationOptions animationOptionsWithCurve(UIViewAnimationCu
   [self _updateContentViewSafeAreaPadding];
 }
 
+#if !TARGET_OS_OSX // [macOS]
 - (void)scrollViewDidChangeAdjustedContentInset:(UIScrollView *)scrollView
 {
   [self _updateContentViewSafeAreaPadding];
 }
+#endif // [macOS]
 
 /*
  * Hands the content container the safe area to lay its content out clear of.
@@ -997,6 +1161,7 @@ static inline UIViewAnimationOptions animationOptionsWithCurve(UIViewAnimationCu
 
 - (void)_handleScrollEndIfNeeded
 {
+#if !TARGET_OS_OSX // [macOS]
   if (_scrollView.isDecelerating || !_scrollView.isTracking) {
     _isProgrammaticScrollAnimating = NO;
     if (!_eventEmitter) {
@@ -1007,9 +1172,10 @@ static inline UIViewAnimationOptions animationOptionsWithCurve(UIViewAnimationCu
     [self _updateStateWithContentOffset];
     _isUserTriggeredScrolling = NO;
   }
+#endif // [macOS]
 }
 
-- (void)_handleFinishedScrolling:(UIScrollView *)scrollView
+- (void)_handleFinishedScrolling:(RCTUIScrollView *)scrollView // [macOS]
 {
   [self _forceDispatchNextScrollEvent];
   [self scrollViewDidScroll:scrollView];
@@ -1027,7 +1193,7 @@ static inline UIViewAnimationOptions animationOptionsWithCurve(UIViewAnimationCu
   [self _updateStateWithContentOffset];
 }
 
-- (void)scrollViewWillBeginZooming:(UIScrollView *)scrollView withView:(nullable UIView *)view
+- (void)scrollViewWillBeginZooming:(RCTUIScrollView *)scrollView withView:(nullable RCTUIView *)view // [macOS]
 {
 #if !TARGET_OS_TV
   // Cancel only for a pinch. UIKit also calls this method for a zoom that a command animates.
@@ -1045,7 +1211,7 @@ static inline UIViewAnimationOptions animationOptionsWithCurve(UIViewAnimationCu
   static_cast<const ScrollViewEventEmitter &>(*_eventEmitter).onScrollBeginDrag([self _scrollViewMetrics]);
 }
 
-- (void)scrollViewDidEndZooming:(UIScrollView *)scrollView withView:(nullable UIView *)view atScale:(CGFloat)scale
+- (void)scrollViewDidEndZooming:(RCTUIScrollView *)scrollView withView:(nullable RCTUIView *)view atScale:(CGFloat)scale // [macOS]
 {
   [self _forceDispatchNextScrollEvent];
 
@@ -1059,7 +1225,7 @@ static inline UIViewAnimationOptions animationOptionsWithCurve(UIViewAnimationCu
   [self _updateStateWithContentOffset];
 }
 
-- (UIView *)viewForZoomingInScrollView:(__unused UIScrollView *)scrollView
+- (RCTPlatformView *)viewForZoomingInScrollView:(__unused RCTUIScrollView *)scrollView // [macOS]
 {
   return _containerView;
 }
@@ -1080,7 +1246,11 @@ static inline UIViewAnimationOptions animationOptionsWithCurve(UIViewAnimationCu
 
 - (void)flashScrollIndicators
 {
+#if !TARGET_OS_OSX // [macOS]
   [_scrollView flashScrollIndicators];
+#else // [macOS
+  [(RCTEnhancedScrollView *)_scrollView flashScrollers];
+#endif // macOS]
 }
 
 - (void)scrollTo:(double)x y:(double)y animated:(BOOL)animated
@@ -1127,7 +1297,7 @@ static inline UIViewAnimationOptions animationOptionsWithCurve(UIViewAnimationCu
 
 #pragma mark - Child views mounting
 
-- (void)updateClippedSubviewsWithClipRect:(CGRect)clipRect relativeToView:(UIView *)clipView
+- (void)updateClippedSubviewsWithClipRect:(CGRect)clipRect relativeToView:(RCTUIView *)clipView // [macOS]
 {
   // Do nothing. ScrollView manages its subview clipping individually in `_remountChildren`.
 }
@@ -1152,12 +1322,14 @@ static inline UIViewAnimationOptions animationOptionsWithCurve(UIViewAnimationCu
 
 - (void)_remountChildren
 {
+#if !TARGET_OS_OSX // [macOS]
   if (ReactNativeFeatureFlags::enableViewCulling()) {
     return;
   }
 
   [_scrollView updateClippedSubviewsWithClipRect:CGRectInset(_scrollView.bounds, -kClippingLeeway, -kClippingLeeway)
                                   relativeToView:_scrollView];
+#endif // [macOS]
 }
 
 #pragma mark - RCTScrollableProtocol
@@ -1238,15 +1410,19 @@ static inline UIViewAnimationOptions animationOptionsWithCurve(UIViewAnimationCu
 
 - (void)zoomToRect:(CGRect)rect animated:(BOOL)animated
 {
+#if !TARGET_OS_OSX // [macOS]
   [_scrollView zoomToRect:rect animated:animated];
+#else // [macOS
+  [(RCTEnhancedScrollView *)_scrollView zoomToRect:rect animated:animated];
+#endif // macOS]
 }
 
-- (void)addScrollListener:(NSObject<UIScrollViewDelegate> *)scrollListener
+- (void)addScrollListener:(NSObject<RCTUIScrollViewDelegate> *)scrollListener // [macOS]
 {
   [self.scrollViewDelegateSplitter addDelegate:scrollListener];
 }
 
-- (void)removeScrollListener:(NSObject<UIScrollViewDelegate> *)scrollListener
+- (void)removeScrollListener:(NSObject<RCTUIScrollViewDelegate> *)scrollListener // [macOS]
 {
   [self.scrollViewDelegateSplitter removeDelegate:scrollListener];
 }
@@ -1264,21 +1440,21 @@ static inline UIViewAnimationOptions animationOptionsWithCurve(UIViewAnimationCu
 
   BOOL horizontal = _scrollView.contentSize.width > self.frame.size.width;
   int minIndex = props.maintainVisibleContentPosition.value().minIndexForVisible;
-  NSArray<UIView *> *subviews =
+  NSArray<RCTPlatformView *> *subviews =
       minIndex > 0 ? [self _sortedContentSubviewsWithHorizontal:horizontal] : _contentView.subviews;
   if ((NSUInteger)minIndex >= subviews.count) {
     return;
   }
 
   CGFloat currentScroll = horizontal ? _scrollView.contentOffset.x : _scrollView.contentOffset.y;
-  UIView *firstVisibleView = nil;
+  RCTPlatformView *firstVisibleView = nil;
   // We cannot assume that the views will be in position order because of things like z-index
   // which will change the order of views in their parent. This means we need to iterate through
   // the full children array and find the view with the smallest position that is bigger than
   // the scroll position.
   CGFloat firstVisibleViewPosition = CGFLOAT_MAX;
   for (NSUInteger index = minIndex; index < subviews.count; ++index) {
-    UIView *subview = subviews[index];
+    RCTPlatformView *subview = subviews[index];
 
     // Compute the position of the end of the child
     CGFloat position = horizontal ? subview.frame.origin.x + subview.frame.size.width
@@ -1323,10 +1499,10 @@ static inline UIViewAnimationOptions animationOptionsWithCurve(UIViewAnimationCu
 ///
 /// Call this only when minIndexForVisible > 0. In those cases, we need to skip in-order items, and
 /// sorting allows us to do that.
-- (NSArray<UIView *> *)_sortedContentSubviewsWithHorizontal:(BOOL)horizontal
+- (NSArray<RCTPlatformView *> *)_sortedContentSubviewsWithHorizontal:(BOOL)horizontal
 {
-  NSArray<UIView *> *subviews = _contentView.subviews;
-  return [subviews sortedArrayUsingComparator:^NSComparisonResult(UIView *a, UIView *b) {
+  NSArray<RCTPlatformView *> *subviews = _contentView.subviews;
+  return [subviews sortedArrayUsingComparator:^NSComparisonResult(RCTPlatformView *a, RCTPlatformView *b) {
     CGFloat offsetA = horizontal ? CGRectGetMinX(a.frame) : CGRectGetMinY(a.frame);
     CGFloat offsetB = horizontal ? CGRectGetMinX(b.frame) : CGRectGetMinY(b.frame);
     if (offsetA != offsetB) {

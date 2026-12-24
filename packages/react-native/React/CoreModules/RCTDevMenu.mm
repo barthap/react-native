@@ -12,7 +12,9 @@
 #import <React/RCTBundleURLProvider.h>
 #import <React/RCTDefines.h>
 #import <React/RCTDevSettings.h>
+#if !TARGET_OS_OSX // [macOS]
 #import <React/RCTKeyCommands.h>
+#endif // [macOS]
 #import <React/RCTLog.h>
 #import <React/RCTReloadCommand.h>
 #import <React/RCTUtils.h>
@@ -83,16 +85,26 @@ static void RCTDevMenuGetCurrentBundler(NSURL *bundleURL, NSString **host, NSNum
 }
 @end
 
+#if !TARGET_OS_OSX // [macOS]
+
+// [macOS
+typedef void (*MotionEndedWithEventImpType)(id self, SEL selector, UIEventSubtype motion, UIEvent *event);
+static MotionEndedWithEventImpType RCTOriginalUIWindowMotionEndedWithEventImp = nil;
+// macOS]
+
 @implementation UIWindow (RCTDevMenu)
 
 - (void)RCT_motionEnded:(__unused UIEventSubtype)motion withEvent:(UIEvent *)event
 {
+  RCTOriginalUIWindowMotionEndedWithEventImp(self, @selector(motionEnded:withEvent:), motion, event); // [macOS]
   if (event.subtype == UIEventSubtypeMotionShake) {
     [[NSNotificationCenter defaultCenter] postNotificationName:RCTShowDevMenuNotification object:nil];
   }
 }
 
 @end
+
+#endif // [macOS]
 
 @implementation RCTDevMenuItem {
   RCTDevMenuItemTitleBlock _titleBlock;
@@ -141,7 +153,11 @@ RCT_NOT_IMPLEMENTED(-(instancetype)init)
 
 @end
 
+#if !TARGET_OS_OSX // [macOS]
 typedef void (^RCTDevMenuAlertActionHandler)(UIAlertAction *action);
+#else // [macOS
+typedef void (^RCTDevMenuAlertActionHandler)(NSModalResponse response);
+#endif // macOS]
 
 @interface RCTDevMenu () <RCTBridgeModule, RCTInvalidating, NativeDevMenuSpec>
 
@@ -200,7 +216,11 @@ static void RCTTogglePerfettoTrace(void)
 #endif
 
 @implementation RCTDevMenu {
+#if !TARGET_OS_OSX // [macOS]
   UIAlertController *_actionSheet;
+#else // [macOS
+  NSAlert *_alert;
+#endif // [macOS]
   NSMutableArray<RCTDevMenuItem *> *_extraMenuItems;
 }
 
@@ -212,10 +232,10 @@ RCT_EXPORT_MODULE()
 
 + (void)initialize
 {
+#if !TARGET_OS_OSX // [macOS]
   // We're swizzling here because it's poor form to override methods in a category,
-  // however UIWindow doesn't actually implement motionEnded:withEvent:, so there's
-  // no need to call the original implementation.
-  RCTSwapInstanceMethods([UIWindow class], @selector(motionEnded:withEvent:), @selector(RCT_motionEnded:withEvent:));
+  RCTOriginalUIWindowMotionEndedWithEventImp = (MotionEndedWithEventImpType) RCTSwapInstanceMethods([UIWindow class], @selector(motionEnded:withEvent:), @selector(RCT_motionEnded:withEvent:)); // [macOS]
+#endif // [macOS]
 }
 
 + (BOOL)requiresMainQueueSetup
@@ -310,23 +330,27 @@ RCT_EXPORT_MODULE()
 - (void)invalidate
 {
   _presentedItems = nil;
+#if !TARGET_OS_OSX // [macOS]
   [_actionSheet dismissViewControllerAnimated:YES
                                    completion:^(void){
                                    }];
+#endif // [macOS]
 }
 
 - (void)showOnShake
 {
   if ([((RCTDevSettings *)[_moduleRegistry moduleForName:"DevSettings"]) isShakeToShowDevMenuEnabled]) {
-    NSMutableArray<UIWindow *> *windows = [NSMutableArray new];
+    NSMutableArray<RCTPlatformWindow *> *windows = [NSMutableArray new]; // [macOS]
+#if !TARGET_OS_OSX // [macOS]
     for (UIWindowScene *scene in RCTSharedApplication().connectedScenes) {
       [windows addObjectsFromArray:scene.windows];
     }
+#endif // [macOS]
     // Look for a React Native root view (RCTSurfaceHostingView, RCTSurfaceView or RCTRootView), not only for
     // mounted content. When the bundle fails to load no RCTView is ever mounted, and the dev menu is how the
     // developer points the app at a reachable bundler.
     NSArray<NSString *> *reactViewClassNamePrefixes = @[ @"RCTView", @"RCTSurface", @"RCTRootView" ];
-    for (UIWindow *window in windows) {
+    for (RCTPlatformWindow *window in windows) { // [macOS]
       NSString *recursiveDescription = [window valueForKey:@"recursiveDescription"];
       for (NSString *classNamePrefix in reactViewClassNamePrefixes) {
         if ([recursiveDescription containsString:classNamePrefix]) {
@@ -338,6 +362,7 @@ RCT_EXPORT_MODULE()
   }
 }
 
+#if !TARGET_OS_OSX // [macOS]
 - (void)toggle
 {
   if (_actionSheet.isBeingPresented || _actionSheet.beingDismissed) {
@@ -353,10 +378,15 @@ RCT_EXPORT_MODULE()
     [self show];
   }
 }
+#endif // macOS]
 
 - (BOOL)isActionSheetShown
 {
+#if !TARGET_OS_OSX // [macOS]
   return _actionSheet != nil;
+#else // [macOS
+  return _alert != nil;
+#endif // macOS]
 }
 
 - (void)addItem:(NSString *)title handler:(void (^)(void))handler
@@ -467,6 +497,7 @@ RCT_EXPORT_MODULE()
                       return @"Configure Bundler";
                     }
                     handler:^{
+#if !TARGET_OS_OSX // [macOS]
                       NSString *currentHost = nil;
                       NSNumber *currentPort = nil;
                       RCTDevMenuGetCurrentBundler(bundleManager.bundleURL, &currentHost, &currentPort);
@@ -532,6 +563,78 @@ RCT_EXPORT_MODULE()
                       [configCancelAction setValue:[UIColor systemRedColor] forKey:@"titleTextColor"];
                       [alertController addAction:configCancelAction];
                       [RCTPresentedViewController() presentViewController:alertController animated:YES completion:NULL];
+#else // [macOS
+                      NSAlert *alert = [NSAlert new];
+                      [alert setMessageText:@"Change packager location"];
+                      [alert setInformativeText:@"Input packager IP, port and entrypoint"];
+
+                      // Create accessory view with text fields
+                      NSView *accessoryView = [[NSView alloc] initWithFrame:NSMakeRect(0.0, 0.0, 300.0, 90.0)];
+
+                      // IP Address text field
+                      NSTextField *ipTextField = [[NSTextField alloc] initWithFrame:NSMakeRect(0.0, 60.0, 300.0, 22.0)];
+                      ipTextField.placeholderString = @"0.0.0.0";
+                      ipTextField.cell.scrollable = YES;
+                      [accessoryView addSubview:ipTextField];
+
+                      // Port text field
+                      NSTextField *portTextField =
+                          [[NSTextField alloc] initWithFrame:NSMakeRect(0.0, 30.0, 300.0, 22.0)];
+                      portTextField.placeholderString = @"8081";
+                      portTextField.cell.scrollable = YES;
+                      [accessoryView addSubview:portTextField];
+
+                      // Entrypoint text field
+                      NSTextField *entrypointTextField =
+                          [[NSTextField alloc] initWithFrame:NSMakeRect(0.0, 0.0, 300.0, 22.0)];
+                      entrypointTextField.placeholderString = @"index";
+                      entrypointTextField.cell.scrollable = YES;
+                      [accessoryView addSubview:entrypointTextField];
+
+                      alert.accessoryView = accessoryView;
+
+                      [alert addButtonWithTitle:@"Apply Changes"];
+                      [alert addButtonWithTitle:@"Reset to Default"];
+                      [alert addButtonWithTitle:@"Cancel"];
+                      [alert setAlertStyle:NSAlertStyleWarning];
+
+                      NSModalResponse response = [alert runModal];
+
+                      if (response == NSAlertFirstButtonReturn) {
+                        // Apply Changes
+                        NSString *ipAddress = ipTextField.stringValue;
+                        NSString *port = portTextField.stringValue;
+                        NSString *bundleRoot = entrypointTextField.stringValue;
+
+                        if (ipAddress.length == 0 && port.length == 0) {
+                          [weakSelf setDefaultJSBundle];
+                          return;
+                        }
+
+                        NSNumberFormatter *formatter = [NSNumberFormatter new];
+                        formatter.numberStyle = NSNumberFormatterDecimalStyle;
+                        NSNumber *portNumber = [formatter numberFromString:port];
+                        if (portNumber == nil) {
+                          portNumber = [NSNumber numberWithInt:RCT_METRO_PORT];
+                        }
+
+                        [RCTBundleURLProvider sharedSettings].jsLocation =
+                            [NSString stringWithFormat:@"%@:%d", ipAddress, portNumber.intValue];
+
+                        if (bundleRoot.length == 0) {
+                          [bundleManager resetBundleURL];
+                        } else {
+                          bundleManager.bundleURL = [[RCTBundleURLProvider sharedSettings]
+                              jsBundleURLForBundleRoot:bundleRoot];
+                        }
+
+                        RCTTriggerReloadCommandListeners(@"Dev menu - apply changes");
+                      } else if (response == NSAlertSecondButtonReturn) {
+                        // Reset to Default
+                        [weakSelf setDefaultJSBundle];
+                      }
+                      // Cancel - do nothing
+#endif // macOS]
                     }]];
 
   [items addObjectsFromArray:_extraMenuItems];
@@ -540,15 +643,26 @@ RCT_EXPORT_MODULE()
 
 - (void)show
 {
+#if !TARGET_OS_OSX // [macOS]
   if ((_actionSheet != nullptr) || RCTRunningInAppExtension() || !_devMenuEnabled) {
     return;
   }
+#else // [macOS
+  if (_alert) {
+    return;
+  }
+#endif // [macOS]
 
+#if !TARGET_OS_OSX // [macOS]
   // On larger devices we don't have an anchor point for the action sheet
   UIAlertControllerStyle style = [[UIDevice currentDevice] userInterfaceIdiom] == UIUserInterfaceIdiomPhone
       ? UIAlertControllerStyleActionSheet
       : UIAlertControllerStyleAlert;
+#else // [macOS
+  NSAlertStyle style = NSAlertStyleInformational;
+#endif // macOS]
 
+#if !TARGET_OS_OSX // [macOS]
   _actionSheet = [UIAlertController alertControllerWithTitle:@"React Native Dev Menu" message:nil preferredStyle:style];
 
   NSAttributedString *title =
@@ -573,10 +687,43 @@ RCT_EXPORT_MODULE()
 
   _presentedItems = items;
   [RCTPresentedViewController() presentViewController:_actionSheet animated:YES completion:nil];
+#else // [macOS
+  _alert = [NSAlert new];
+  [_alert setMessageText:@"React Native Dev Menu"];
+  [_alert setAlertStyle:NSAlertStyleInformational];
+
+  NSArray<RCTDevMenuItem *> *items = [self _menuItemsToPresent];
+  for (RCTDevMenuItem *item in items) {
+    [_alert addButtonWithTitle:item.title];
+  }
+
+  [_alert addButtonWithTitle:@"Cancel"];
+
+  _presentedItems = items;
+
+  // If Invoked from Metro, both the key window and main window may be nil, so we fallback to the first window in that case
+  NSWindow *window = RCTKeyWindow() ?: [NSApp mainWindow] ?: [[NSApp windows] firstObject];
+
+
+  [_alert beginSheetModalForWindow:window completionHandler:^(NSModalResponse response) {
+    // Button responses are NSAlertFirstButtonReturn, NSAlertSecondButtonReturn, etc.
+    // The last button (Cancel) will have response = NSAlertFirstButtonReturn + menuItems.count
+    NSInteger buttonIndex = response - NSAlertFirstButtonReturn;
+
+    RCTDevMenuItem *selectedItem = nil;
+    if (buttonIndex >= 0 && buttonIndex < self->_presentedItems.count) {
+      // Execute the corresponding menu item
+      selectedItem = self->_presentedItems[buttonIndex];
+    }
+    RCTDevMenuAlertActionHandler handler = [self alertActionHandlerForDevItem:selectedItem];
+    handler(response);
+  }];
+#endif // macOS]
 
   [_callableJSModules invokeModule:@"RCTNativeAppEventEmitter" method:@"emit" withArgs:@[ @"RCTDevMenuShown" ]];
 }
 
+#if !TARGET_OS_OSX // [macOS]
 - (RCTDevMenuAlertActionHandler)alertActionHandlerForDevItem:(RCTDevMenuItem *__nullable)item
 {
   return ^(__unused UIAlertAction *action) {
@@ -587,6 +734,53 @@ RCT_EXPORT_MODULE()
     self->_actionSheet = nil;
   };
 }
+#else // [macOS
+- (RCTDevMenuAlertActionHandler)alertActionHandlerForDevItem:(RCTDevMenuItem *__nullable)item
+{
+  return ^(NSModalResponse response) {
+    if (item) {
+      [item callHandler];
+    }
+
+    self->_alert = nil;
+  };
+}
+#endif // [macOS]
+
+#if TARGET_OS_OSX // [macOS
+- (NSMenu *)menu
+{
+  if ([((RCTDevSettings *)[_moduleRegistry moduleForName:"DevSettings"]) isSecondaryClickToShowDevMenuEnabled]) {
+    NSMenu *menu = [NSMenu new];
+
+    [menu addItem:[NSMenuItem sectionHeaderWithTitle:@"React Native Dev Menu"]];
+
+    NSArray<RCTDevMenuItem *> *items = [self _menuItemsToPresent];
+    for (RCTDevMenuItem *item in items) {
+      NSMenuItem *menuItem = [[NSMenuItem alloc] initWithTitle:[item title]
+                                                        action:@selector(menuItemSelected:)
+                                                 keyEquivalent:@""];
+      [menuItem setTarget:self];
+      [menuItem setRepresentedObject:item];
+      [menu addItem:menuItem];
+    }
+    return menu;
+  }
+  return nil;
+}
+
+- (void)menuItemSelected:(id)sender
+{
+  NSMenuItem *menuItem = (NSMenuItem *)sender;
+  RCTDevMenuItem *item = (RCTDevMenuItem *)[menuItem representedObject];
+  [item callHandler];
+}
+
+- (void)setSecondaryClickToShow:(BOOL)secondaryClickToShow
+{
+  ((RCTDevSettings *)[_moduleRegistry moduleForName:"DevSettings"]).isSecondaryClickToShowDevMenuEnabled = secondaryClickToShow;
+}
+#endif // macOS]
 
 #pragma mark - deprecated methods and properties
 

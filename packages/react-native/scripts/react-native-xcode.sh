@@ -13,7 +13,7 @@ set -x -e
 DEST="$CONFIGURATION_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH"
 
 # Enables iOS devices to get the IP address of the machine running Metro
-if [[ ! "$SKIP_BUNDLING_METRO_IP" && "$CONFIGURATION" = *Debug* && ! "$PLATFORM_NAME" == *simulator ]]; then
+if [[ ! "$SKIP_BUNDLING_METRO_IP" && "$CONFIGURATION" = *Debug* && ! "$PLATFORM_NAME" == *simulator && ! "$PLATFORM_NAME" == macosx ]]; then # [macOS]
   for num in 0 1 2 3 4 5 6 7 8; do
     IP=$(ipconfig getifaddr en${num} || echo "")
     if [ ! -z "$IP" ]; then
@@ -34,7 +34,7 @@ fi
 
 case "$CONFIGURATION" in
   *Debug*)
-    if [[ "$PLATFORM_NAME" == *simulator ]]; then
+    if [[ "$PLATFORM_NAME" == *simulator || "$PLATFORM_NAME" == macosx ]]; then
       if [[ "$FORCE_BUNDLING" ]]; then
         echo "FORCE_BUNDLING enabled; continuing to bundle."
       else
@@ -68,9 +68,11 @@ if [[ "$ENTRY_FILE" ]]; then
   # Use ENTRY_FILE defined by user
   :
 elif [[ -s "index.ios.js" ]]; then
-  ENTRY_FILE=${1:-index.ios.js}
+   ENTRY_FILE=${1:-index.ios.js}
+elif [[ -s "index.macos.js" ]]; then
+   ENTRY_FILE=${1:-index.macos.js}
 else
-  ENTRY_FILE=${1:-index.js}
+   ENTRY_FILE=${1:-index.js}
 fi
 
 # check and assign NODE_BINARY env

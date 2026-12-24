@@ -9,7 +9,12 @@
  */
 
 import type {HostInstance} from '../../../src/private/types/HostInstance';
-import type {SafeAreaInsetsChangeEvent} from '../../Types/CoreEventTypes';
+import type {
+  HandledKeyEvent,
+  KeyDownEvent,
+  KeyUpEvent,
+  SafeAreaInsetsChangeEvent,
+} from '../../Types/CoreEventTypes'; // [macOS]
 import type {ViewProps} from './ViewPropTypes';
 
 import TextAncestorContext from '../../Text/TextAncestorContext';
@@ -80,6 +85,10 @@ component View(
     props['aria-valuemin'] !== undefined ||
     props['aria-valuenow'] !== undefined ||
     props['aria-valuetext'] !== undefined ||
+    // [macOS The key handlers below wrap these.
+    props.onKeyDown != null ||
+    props.onKeyUp != null ||
+    // macOS]
     (__DEV__ && props.experimental_onSafeAreaInsetsChange != null);
 
   if (!hasRemappedProps) {
@@ -97,6 +106,44 @@ component View(
     }
     return actualView;
   }
+
+  // [macOS
+  const onKeyDown = (event: KeyDownEvent) => {
+    const keyDownEvents = props.keyDownEvents;
+    if (keyDownEvents != null && !event.isPropagationStopped()) {
+      const isHandled = keyDownEvents.some(
+        ({key, metaKey, ctrlKey, altKey, shiftKey}: HandledKeyEvent) =>
+          event.nativeEvent.key === key &&
+          Boolean(metaKey) === event.nativeEvent.metaKey &&
+          Boolean(ctrlKey) === event.nativeEvent.ctrlKey &&
+          Boolean(altKey) === event.nativeEvent.altKey &&
+          Boolean(shiftKey) === event.nativeEvent.shiftKey,
+      );
+      if (isHandled) {
+        event.stopPropagation();
+      }
+    }
+    props.onKeyDown?.(event);
+  };
+
+  const onKeyUp = (event: KeyUpEvent) => {
+    const keyUpEvents = props.keyUpEvents;
+    if (keyUpEvents != null && !event.isPropagationStopped()) {
+      const isHandled = keyUpEvents.some(
+        ({key, metaKey, ctrlKey, altKey, shiftKey}: HandledKeyEvent) =>
+          event.nativeEvent.key === key &&
+          Boolean(metaKey) === event.nativeEvent.metaKey &&
+          Boolean(ctrlKey) === event.nativeEvent.ctrlKey &&
+          Boolean(altKey) === event.nativeEvent.altKey &&
+          Boolean(shiftKey) === event.nativeEvent.shiftKey,
+      );
+      if (isHandled) {
+        event.stopPropagation();
+      }
+    }
+    props.onKeyUp?.(event);
+  };
+  // macOS]
 
   const {
     accessibilityState,
@@ -195,6 +242,14 @@ component View(
         warnOnRepeatedSafeAreaInsetsChanges(onSafeAreaInsetsChange);
     }
   }
+
+  // [macOS
+  if (resolvedProps.onKeyDown != null || resolvedProps.onKeyUp != null) {
+    resolvedProps.onKeyDown =
+      resolvedProps.onKeyDown != null ? onKeyDown : undefined;
+    resolvedProps.onKeyUp = resolvedProps.onKeyUp != null ? onKeyUp : undefined;
+  }
+  // macOS]
 
   const actualView = createNativeViewElement(
     ViewNativeComponent,

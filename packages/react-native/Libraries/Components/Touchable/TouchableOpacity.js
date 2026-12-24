@@ -194,8 +194,13 @@ class TouchableOpacity extends React.Component<
   render(): React.Node {
     // BACKWARD-COMPATIBILITY: Focus and blur events were never supported before
     // adopting `Pressability`, so preserve that behavior.
-    const {onBlur, onFocus, ...eventHandlersWithoutBlurAndFocus} =
-      this.state.pressability.getEventHandlers();
+    const {
+      onBlur,
+      onFocus,
+      onMouseEnter, // [macOS]
+      onMouseLeave, // [macOS]
+      ...eventHandlersWithoutBlurAndFocus
+    } = this.state.pressability.getEventHandlers();
 
     let _accessibilityState = {
       busy: this.props['aria-busy'] ?? this.props.accessibilityState?.busy,
@@ -271,6 +276,29 @@ class TouchableOpacity extends React.Component<
           this.props.onPress !== undefined &&
           !this.props.disabled
         }
+        // [macOS
+        enableFocusRing={
+          (this.props.enableFocusRing === undefined ||
+            this.props.enableFocusRing === true) &&
+          !this.props.disabled
+        }
+        acceptsFirstMouse={
+          this.props.acceptsFirstMouse !== false &&
+          this.props.acceptsFirstMouse !== undefined &&
+          !this.props.disabled
+        }
+        tooltip={this.props.tooltip}
+        onMouseEnter={this.props.onMouseEnter}
+        onMouseLeave={this.props.onMouseLeave}
+        onDragEnter={this.props.onDragEnter}
+        onDragLeave={this.props.onDragLeave}
+        onDrop={this.props.onDrop}
+        // $FlowFixMe[incompatible-type]
+        onFocus={this.props.onFocus}
+        // $FlowFixMe[incompatible-type]
+        onBlur={this.props.onBlur}
+        draggedTypes={this.props.draggedTypes}
+        // macOS]
         ref={this.props.hostRef}
         {...eventHandlersWithoutBlurAndFocus}>
         {this.props.children}

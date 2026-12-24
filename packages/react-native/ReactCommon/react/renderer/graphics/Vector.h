@@ -9,7 +9,7 @@
 
 #include <react/cxxstableapi/UmbrellaGuard.h>
 
-#include <react/renderer/graphics/Float.h>
+#include <react/renderer/graphics/HostFloat.h>
 
 namespace facebook::react {
 

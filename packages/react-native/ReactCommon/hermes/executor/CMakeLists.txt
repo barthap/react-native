@@ -6,7 +6,7 @@
 cmake_minimum_required(VERSION 3.13)
 set(CMAKE_VERBOSE_MAKEFILE on)
 
-include(${REACT_COMMON_DIR}/cmake-utils/internal/react-native-platform-selector.cmake)
+include(${REACT_COMMON_DIR}/cmake-utils/react-native-host-platform.cmake)
 include(${REACT_COMMON_DIR}/cmake-utils/react-native-flags.cmake)
 
 file(GLOB_RECURSE hermes_executor_SRC CONFIGURE_DEPENDS *.cpp)
@@ -16,14 +16,15 @@ add_library(
         ${hermes_executor_SRC}
 )
 target_include_directories(hermes_executor_common PUBLIC .)
-react_native_android_selector(reactnative reactnative "")
+react_native_host_platform(hermes/executor
+        LINKS platform_LINKS)
 target_link_libraries(hermes_executor_common
         hermes-engine::hermesvm
         hermes_inspector_modern
         jsi
         jsireact
         react_cxxstableapi
-        ${reactnative}
+        ${platform_LINKS}
 )
 
 target_compile_reactnative_options(hermes_executor_common PRIVATE)

@@ -7,7 +7,7 @@
 
 #include <react/cxxstableapi/FrameworksGuard.h>
 
-#import <UIKit/UIKit.h>
+#import <React/RCTUIKit.h> // [macOS]
 
 #import <React/RendererCore.h>
 #import <react/renderer/attributedstring/AttributedString.h>
@@ -60,6 +60,12 @@ using RCTTextLayoutFragmentEnumerationBlock =
                  enumerateAttribute:(NSString *)enumerateAttribute
                               frame:(CGRect)frame
                          usingBlock:(RCTTextLayoutFragmentEnumerationBlock)block;
+
+// [macOS iOS
+- (NSTextStorage *)getTextStorageForAttributedString:(facebook::react::AttributedString)attributedString
+                                 paragraphAttributes:(facebook::react::ParagraphAttributes)paragraphAttributes
+                                                size:(CGSize)size;
+// macOS iOS]
 
 @end
 

@@ -64,12 +64,12 @@ RCT_NOT_IMPLEMENTED(-(instancetype)initWithCoder : (NSCoder *)aDecoder)
   return super.surface.moduleName;
 }
 
-- (UIView *)view
+- (RCTPlatformView *)view // [macOS]
 {
-  return (UIView *)super.surface.view;
+  return (RCTUIView *)super.surface.view; // [macOS]
 }
 
-- (UIView *)contentView
+- (RCTUIView *)contentView
 {
   return self;
 }
@@ -99,14 +99,14 @@ RCT_NOT_IMPLEMENTED(-(instancetype)initWithCoder : (NSCoder *)aDecoder)
   [super.surface setProperties:appProperties];
 }
 
-- (UIView *)loadingView
+- (RCTPlatformView *)loadingView // [macOS]
 {
   return super.activityIndicatorViewFactory ? super.activityIndicatorViewFactory() : nil;
 }
 
-- (void)setLoadingView:(UIView *)loadingView
+- (void)setLoadingView:(RCTPlatformView *)loadingView // [macOS]
 {
-  super.activityIndicatorViewFactory = ^UIView *(void) {
+  super.activityIndicatorViewFactory = ^RCTPlatformView *(void) { // [macOS]
     return loadingView;
   };
 }

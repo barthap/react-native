@@ -301,7 +301,7 @@ static CGSize RCTTextLayoutSizeForFrameSize(CGSize frameSize, const ParagraphAtt
                       return;
                     }
                     NSArray<NSString *> *lines = attrs[@"lines"];
-                    UIColor *strokeColor = attrs[@"color"];
+                    RCTPlatformColor *strokeColor = attrs[@"color"]; // [macOS]
                     NSString *style = attrs[@"style"];
                     UIFont *font = [textStorage attribute:NSFontAttributeName
                                                   atIndex:attrRange.location
@@ -433,11 +433,22 @@ static CGSize RCTTextLayoutSizeForFrameSize(CGSize frameSize, const ParagraphAtt
                                   withinSelectedGlyphRange:range
                                            inTextContainer:textContainer
                                                 usingBlock:^(CGRect enclosingRect, __unused BOOL *anotherStop) {
+#if !TARGET_OS_OSX // [macOS] We dont' have access to RCTUIKit, so let's copy the implementation here
                                                   UIBezierPath *path = [UIBezierPath
                                                       bezierPathWithRoundedRect:CGRectInset(enclosingRect, -2, -2)
                                                                    cornerRadius:2];
+#else // [macOS
+                                                  NSBezierPath *path = [NSBezierPath
+                                                      bezierPathWithRoundedRect:CGRectInset(enclosingRect, -2, -2)
+                                                                        xRadius:2
+                                                                        yRadius:2];
+#endif // macOS]
                                                   if (highlightPath != nullptr) {
+#if !TARGET_OS_OSX // [macOS]
                                                     [highlightPath appendPath:path];
+#else // [macOS
+                                                    [highlightPath appendBezierPath:path];
+#endif // macOS]
                                                   } else {
                                                     highlightPath = path;
                                                   }
@@ -839,5 +850,19 @@ static CGSize RCTTextLayoutSizeForFrameSize(CGSize frameSize, const ParagraphAtt
 
   return TextMeasurement{.size = {.width = size.width, .height = size.height}, .attachments = attachments};
 }
+
+// [macOS Expose text storage for shared Apple-platform measurement.
+- (NSTextStorage *)getTextStorageForAttributedString:(AttributedString)attributedString
+                                 paragraphAttributes:(ParagraphAttributes)paragraphAttributes
+                                                size:(CGSize)size
+{
+  NSAttributedString *nsAttributedString = [self _nsAttributedStringFromAttributedString:attributedString];
+  NSTextStorage *textStorage = [self _textStorageAndLayoutManagerWithAttributesString:nsAttributedString
+                                                                  paragraphAttributes:paragraphAttributes
+                                                                                 size:size];
+
+  return textStorage;
+}
+// macOS]
 
 @end

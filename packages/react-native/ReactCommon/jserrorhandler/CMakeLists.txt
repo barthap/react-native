@@ -15,12 +15,10 @@ add_library(
         ${js_error_handler_SRC}
 )
 target_include_directories(jserrorhandler PUBLIC .)
-react_native_android_selector(marbufferjni marbufferjni "")
 target_link_libraries(jserrorhandler
         jsi
         callinvoker
         folly_runtime
-        ${mapbufferjni}
         react_cxxstableapi
         react_debug
         react_featureflags

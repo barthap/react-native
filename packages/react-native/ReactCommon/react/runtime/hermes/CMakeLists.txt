@@ -6,7 +6,7 @@
 cmake_minimum_required(VERSION 3.13)
 set(CMAKE_VERBOSE_MAKEFILE on)
 
-include(${REACT_COMMON_DIR}/cmake-utils/internal/react-native-platform-selector.cmake)
+include(${REACT_COMMON_DIR}/cmake-utils/react-native-host-platform.cmake)
 include(${REACT_COMMON_DIR}/cmake-utils/react-native-flags.cmake)
 
 file(GLOB_RECURSE bridgeless_hermes_SRC CONFIGURE_DEPENDS *.cpp)
@@ -17,7 +17,8 @@ add_library(
 )
 target_include_directories(bridgelesshermes PUBLIC .)
 
-react_native_android_selector(reactnative reactnative "")
+react_native_host_platform(react/runtime/hermes
+        LINKS platform_LINKS)
 target_link_libraries(bridgelesshermes
         hermes-engine::hermesvm
         hermes_executor_common
@@ -27,7 +28,7 @@ target_link_libraries(bridgelesshermes
         jsinspector
         logger
         react_cxxstableapi
-        ${reactnative}
+        ${platform_LINKS}
 )
 
 target_compile_reactnative_options(bridgelesshermes PRIVATE)

@@ -62,9 +62,10 @@ Pod::Spec.new do |s|
   s.dependency "React-Fabric/observers/resize"
   s.dependency "React-runtimescheduler"
   s.dependency "React-cxxstableapi"
+  s.dependency "React-hostplatform"
   add_dependency(s, "React-RCTFBReactNativeSpec")
-  add_dependency(s, "React-runtimeexecutor", :additional_framework_paths => ["platform/ios"])
-  add_dependency(s, "React-graphics", :additional_framework_paths => ["react/renderer/graphics/platform/ios"])
+  add_dependency(s, "React-runtimeexecutor", :additional_framework_paths => ReactNativeHostPlatform.local_include_dirs("runtimeexecutor"))
+  add_dependency(s, "React-graphics", :additional_framework_paths => ReactNativeHostPlatform.include_dirs("react/renderer/graphics"))
 
   mark_as_react_native_build(s)
 end

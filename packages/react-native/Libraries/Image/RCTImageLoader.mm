@@ -26,11 +26,51 @@
 
 using namespace facebook::react;
 
-static NSInteger RCTImageBytesForImage(UIImage *image)
+static NSInteger RCTImageBytesForImage(RCTPlatformImage *image) // [macOS]
 {
-  NSInteger singleImageBytes = (NSInteger)(image.size.width * image.size.height * image.scale * image.scale * 4);
+  CGFloat imageScale = 1.0;
+#if !TARGET_OS_OSX // [macOS] no .scale prop on NSImage
+  imageScale = image.scale;
+#endif // [macOS]
+  NSInteger singleImageBytes = (NSInteger)(image.size.width * image.size.height * imageScale * imageScale * 4);
+#if !TARGET_OS_OSX // [macOS]
   return image.images ? image.images.count * singleImageBytes : singleImageBytes;
+#else // [macOS
+    return singleImageBytes;
+#endif // macOS]
 }
+
+#if TARGET_OS_OSX // [macOS
+
+/**
+ * Github #1611 - We can't depend on RCTUIKit here, because this file's podspec (React-RCTImage) doesn't
+ * take a dependency on RCTUIKit's pod `React-Core`. Let's just copy the methods we want to shim here
+ */
+
+static NSData *NSImageDataForFileType(NSImage *image, NSBitmapImageFileType fileType, NSDictionary<NSString *, id> *properties)
+{
+  RCTAssert(image.representations.count == 1, @"Expected only a single representation since UIImage only supports one.");
+
+  NSBitmapImageRep *imageRep = (NSBitmapImageRep *)image.representations.firstObject;
+  if (![imageRep isKindOfClass:[NSBitmapImageRep class]]) {
+    RCTAssert([imageRep isKindOfClass:[NSBitmapImageRep class]], @"We need an NSBitmapImageRep to create an image.");
+    return nil;
+  }
+
+  return [imageRep representationUsingType:fileType properties:properties];
+}
+
+
+NSData *UIImagePNGRepresentation(NSImage *image) {
+  return NSImageDataForFileType(image, NSBitmapImageFileTypePNG, @{});
+}
+
+NSData *UIImageJPEGRepresentation(NSImage *image, CGFloat compressionQuality) {
+  return NSImageDataForFileType(image,
+                                NSBitmapImageFileTypeJPEG,
+                                @{NSImageCompressionFactor: @(compressionQuality)});
+}
+#endif // macOS]
 
 static constinit auto currentRequestCount = std::atomic<uint64_t>(0);
 
@@ -49,7 +89,7 @@ static NSError *addResponseHeadersToError(NSError *originalError, NSHTTPURLRespo
 
 @end
 
-@implementation UIImage (React)
+@implementation RCTPlatformImage (React) // [macOS]
 
 - (NSInteger)reactDecodedImageBytes
 {
@@ -294,7 +334,7 @@ RCT_EXPORT_MODULE()
   return nil;
 }
 
-static UIImage *RCTResizeImageIfNeeded(UIImage *image, CGSize size, CGFloat scale, RCTResizeMode resizeMode)
+static RCTPlatformImage *RCTResizeImageIfNeeded(RCTPlatformImage *image, CGSize size, CGFloat scale, RCTResizeMode resizeMode) // [macOS]
 {
   if (CGSizeEqualToSize(size, CGSizeZero) || CGSizeEqualToSize(image.size, CGSizeZero) ||
       CGSizeEqualToSize(image.size, size)) {
@@ -312,7 +352,7 @@ static UIImage *RCTResizeImageIfNeeded(UIImage *image, CGSize size, CGFloat scal
  * The fallback key must stay in sync with the one used by
  * prefetchImageWithMetadata:queryRootName:rootTag:resolve:reject:.
  */
-static UIImage *RCTCachedImageForURL(
+static RCTPlatformImage *RCTCachedImageForURL( // [macOS]
     id<RCTImageCache> imageCache,
     NSString *urlString,
     CGSize size,
@@ -320,7 +360,7 @@ static UIImage *RCTCachedImageForURL(
     BOOL clipped,
     RCTResizeMode resizeMode)
 {
-  UIImage *image = [imageCache imageForUrl:urlString size:size scale:scale resizeMode:resizeMode];
+  RCTPlatformImage *image = [imageCache imageForUrl:urlString size:size scale:scale resizeMode:resizeMode];
   if (image != nil) {
     return image;
   }
@@ -351,7 +391,7 @@ static RCTImageLoaderCancellationBlock RCTLoadImageURLFromLoader(
                              resizeMode:resizeMode
                         progressHandler:progressHandler
                      partialLoadHandler:partialLoadHandler
-          completionHandlerWithMetadata:^(NSError *error, UIImage *image, id metadata) {
+          completionHandlerWithMetadata:^(NSError *error, RCTPlatformImage *image, id metadata) { // [macOS]
             completionHandler(error, image, metadata);
           }];
   } else {
@@ -361,7 +401,7 @@ static RCTImageLoaderCancellationBlock RCTLoadImageURLFromLoader(
                              resizeMode:resizeMode
                         progressHandler:progressHandler
                      partialLoadHandler:partialLoadHandler
-                      completionHandler:^(NSError *error, UIImage *image) {
+                      completionHandler:^(NSError *error, RCTPlatformImage *image) { // [macOS]
                         completionHandler(error, image, nil);
                       }];
   }
@@ -429,7 +469,7 @@ static RCTImageLoaderCancellationBlock RCTLoadImageURLFromLoader(
                                                         attribution:{}
                                                       progressBlock:progressBlock
                                                    partialLoadBlock:partialLoadBlock
-                                                    completionBlock:^(NSError *error, UIImage *image, id metadata) {
+                                                    completionBlock:^(NSError *error, RCTPlatformImage *image, id metadata) { // [macOS]
                                                       completionBlock(error, image);
                                                     }];
   return ^{
@@ -501,6 +541,12 @@ static RCTImageLoaderCancellationBlock RCTLoadImageURLFromLoader(
   });
 }
 
+// [macOS
+- (NSInteger)activeTasks {
+  return _activeTasks;
+}
+// macOS]
+
 /**
  * This returns either an image, or raw image data, depending on the loading
  * path taken. This is useful if you want to skip decoding, e.g. when preloading
@@ -560,7 +606,7 @@ static RCTImageLoaderCancellationBlock RCTLoadImageURLFromLoader(
   }
 
   if (cacheResult && partialLoadHandler) {
-    UIImage *image =
+    RCTPlatformImage *image =
         RCTCachedImageForURL([self imageCache], request.URL.absoluteString, size, scale, clipped, resizeMode);
     if (image) {
       partialLoadHandler(image);
@@ -580,7 +626,7 @@ static RCTImageLoaderCancellationBlock RCTLoadImageURLFromLoader(
 
         // If we've received an image, we should try to set it synchronously,
         // if it's data, do decoding on a background thread.
-        if (RCTIsMainQueue() && ![imageOrData isKindOfClass:[UIImage class]]) {
+        if (RCTIsMainQueue() && ![imageOrData isKindOfClass:[RCTPlatformImage class]]) { // [macOS]
           // Most loaders do not return on the main thread, so caller is probably not
           // expecting it, and may do expensive post-processing in the callback
           dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
@@ -611,7 +657,7 @@ static RCTImageLoaderCancellationBlock RCTLoadImageURLFromLoader(
                  attribution:attributionCopy
              progressHandler:progressHandler
           partialLoadHandler:partialLoadHandler
-           completionHandler:^(NSError *error, UIImage *image, id metadata) {
+           completionHandler:^(NSError *error, RCTPlatformImage *image, id metadata) { // [macOS]
              completionHandler(error, image, metadata, nil);
            }];
     }
@@ -624,7 +670,7 @@ static RCTImageLoaderCancellationBlock RCTLoadImageURLFromLoader(
         resizeMode,
         progressHandler,
         partialLoadHandler,
-        ^(NSError *error, UIImage *image, id metadata) {
+        ^(NSError *error, RCTPlatformImage *image, id metadata) {
           completionHandler(error, image, metadata, nil);
         });
     return [[RCTImageURLLoaderRequest alloc] initWithRequestId:nil imageURL:request.URL cancellationBlock:cb];
@@ -655,7 +701,7 @@ static RCTImageLoaderCancellationBlock RCTLoadImageURLFromLoader(
                    attribution:attributionCopy
                progressHandler:progressHandler
             partialLoadHandler:partialLoadHandler
-             completionHandler:^(NSError *error, UIImage *image, id metadata) {
+             completionHandler:^(NSError *error, RCTPlatformImage *image, id metadata) { // [macOS]
                completionHandler(error, image, metadata, nil);
              }];
         cancelLoadLocal = loaderRequest.cancellationBlock;
@@ -668,7 +714,7 @@ static RCTImageLoaderCancellationBlock RCTLoadImageURLFromLoader(
             resizeMode,
             progressHandler,
             partialLoadHandler,
-            ^(NSError *error, UIImage *image, id metadata) {
+            ^(NSError *error, RCTPlatformImage *image, id metadata) { // [macOS]
               completionHandler(error, image, metadata, nil);
             });
       }
@@ -676,7 +722,7 @@ static RCTImageLoaderCancellationBlock RCTLoadImageURLFromLoader(
       cancelLoad = cancelLoadLocal;
       [cancelLoadLock unlock];
     } else {
-      UIImage *image;
+      RCTPlatformImage *image; // [macOS]
       if (cacheResult) {
         image =
             RCTCachedImageForURL([strongSelf imageCache], request.URL.absoluteString, size, scale, clipped, resizeMode);
@@ -866,7 +912,7 @@ static RCTImageLoaderCancellationBlock RCTLoadImageURLFromLoader(
           return;
         }
 
-        if (!imageOrData || [imageOrData isKindOfClass:[UIImage class]]) {
+        if (!imageOrData || [imageOrData isKindOfClass:[RCTPlatformImage class]]) { // [macOS]
           [cancelLoadLock lock];
           cancelLoad = nil;
           [cancelLoadLock unlock];
@@ -874,7 +920,7 @@ static RCTImageLoaderCancellationBlock RCTLoadImageURLFromLoader(
           return;
         }
 
-        RCTImageLoaderCompletionBlock decodeCompletionHandler = ^(NSError *error_, UIImage *image) {
+        RCTImageLoaderCompletionBlock decodeCompletionHandler = ^(NSError *error_, RCTPlatformImage *image) { // [macOS]
           if (cacheResult && image) {
             // Store decoded image in cache
             [[strongSelf imageCache] addImageToCache:image
@@ -927,7 +973,7 @@ static RCTImageLoaderCancellationBlock RCTLoadImageURLFromLoader(
   return NO;
 }
 
-- (void)trackURLImageVisibilityForRequest:(RCTImageURLLoaderRequest *)loaderRequest imageView:(UIView *)imageView
+- (void)trackURLImageVisibilityForRequest:(RCTImageURLLoaderRequest *)loaderRequest imageView:(RCTUIView *)imageView // [macOS]
 {
   if (!loaderRequest || !imageView) {
     return;
@@ -980,7 +1026,7 @@ static RCTImageLoaderCancellationBlock RCTLoadImageURLFromLoader(
   }
 
   auto cancelled = std::make_shared<std::atomic<int>>(0);
-  void (^completionHandler)(NSError *, UIImage *) = ^(NSError *error, UIImage *image) {
+  void (^completionHandler)(NSError *, RCTPlatformImage *) = ^(NSError *error, RCTPlatformImage *image) { // [macOS]
     if (RCTIsMainQueue()) {
       // Most loaders do not return on the main thread, so caller is probably not
       // expecting it, and may do expensive post-processing in the callback
@@ -1015,10 +1061,10 @@ static RCTImageLoaderCancellationBlock RCTLoadImageURLFromLoader(
       dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
         if (!std::atomic_load(cancelled.get())) {
           // Decompress the image data (this may be CPU and memory intensive)
-          UIImage *image = RCTDecodeImageWithData(data, size, scale, resizeMode);
+          RCTPlatformImage *image = RCTDecodeImageWithData(data, size, scale, resizeMode); // [macOS]
 
-#if RCT_DEV
-          CGSize imagePixelSize = RCTSizeInPixels(image.size, image.scale);
+#if !TARGET_OS_OSX && RCT_DEV // [macOS]
+          CGSize imagePixelSize = RCTSizeInPixels(image.size, UIImageGetScale(image)); // [macOS]
           CGSize screenPixelSize = RCTSizeInPixels(RCTScreenSize(), RCTScreenScale());
           if (imagePixelSize.width * imagePixelSize.height > screenPixelSize.width * screenPixelSize.height) {
             RCTLogInfo(
@@ -1110,10 +1156,16 @@ static RCTImageLoaderCancellationBlock RCTLoadImageURLFromLoader(
               break;
           }
         } else {
-          UIImage *image = imageOrData;
+          RCTPlatformImage *image = imageOrData; // [macOS]
+#if !TARGET_OS_OSX // [macOS]
+          CGFloat imageScale = image.scale;
+#else // [macOS
+          // Trust -[NSImage size] on macOS since an image is a collection of representations instead of a thin wrapper around a CGImage
+          CGFloat imageScale = 1.0;
+#endif // macOS]
           size = (CGSize){
-              image.size.width * image.scale,
-              image.size.height * image.scale,
+              image.size.width * imageScale, // [macOS]
+              image.size.height * imageScale, // [macOS]
           };
         }
         callback(error, size);
@@ -1206,7 +1258,7 @@ static RCTImageLoaderCancellationBlock RCTLoadImageURLFromLoader(
 {
   __block RCTImageLoaderCancellationBlock requestToken;
   requestToken = [self loadImageWithURLRequest:request
-                                      callback:^(NSError *error, UIImage *image) {
+                                      callback:^(NSError *error, RCTPlatformImage *image) { // [macOS]
                                         if (error) {
                                           [delegate URLRequest:requestToken didCompleteWithError:error];
                                           return;
@@ -1214,7 +1266,7 @@ static RCTImageLoaderCancellationBlock RCTLoadImageURLFromLoader(
 
                                         NSString *mimeType = nil;
                                         NSData *imageData = nil;
-                                        if (RCTImageHasAlpha(image.CGImage)) {
+                                        if (RCTUIImageHasAlpha(image)) { // [macOS]
                                           mimeType = @"image/png";
                                           imageData = UIImagePNGRepresentation(image);
                                         } else {
@@ -1308,7 +1360,7 @@ static RCTImageLoaderCancellationBlock RCTLoadImageURLFromLoader(
   }
                   progressBlock:nil
                partialLoadBlock:nil
-                completionBlock:^(NSError *error, UIImage *image, id completionMetadata) {
+                completionBlock:^(NSError *error, RCTPlatformImage *image, id completionMetadata) { // [macOS]
                   if (error) {
                     reject(@"E_PREFETCH_FAILURE", nil, error);
                     return;

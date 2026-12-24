@@ -68,15 +68,15 @@ Pod::Spec.new do |s|
     s.dependency 'React-hermes'
   end
 
-  add_dependency(s, "React-runtimeexecutor", :additional_framework_paths => ["platform/ios"])
+  add_dependency(s, "React-runtimeexecutor", :additional_framework_paths => ReactNativeHostPlatform.local_include_dirs("runtimeexecutor"))
   add_dependency(s, "ReactCommon", :subspec => "turbomodule/core", :additional_framework_paths => ["react/nativemodule/core"])
   add_dependency(s, "React-NativeModulesApple")
   add_dependency(s, "React-runtimescheduler")
   add_dependency(s, "React-RCTFabric", :framework_name => "RCTFabric")
   add_dependency(s, "React-RuntimeCore")
   add_dependency(s, "React-RuntimeApple")
-  add_dependency(s, "React-Fabric", :additional_framework_paths => ["react/renderer/components/view/platform/cxx"])
-  add_dependency(s, "React-graphics", :additional_framework_paths => ["react/renderer/graphics/platform/ios"])
+  add_dependency(s, "React-Fabric", :additional_framework_paths => ReactNativeHostPlatform.include_dirs("react/renderer/components/view"))
+  add_dependency(s, "React-graphics", :additional_framework_paths => ReactNativeHostPlatform.include_dirs("react/renderer/graphics"))
   add_dependency(s, "React-utils")
   add_dependency(s, "React-debug")
   add_dependency(s, "React-rendererdebug")

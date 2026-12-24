@@ -11,7 +11,7 @@
 
 #import <Foundation/Foundation.h>
 #import <React/RCTBridgeModuleDecorator.h>
-#import <UIKit/UIKit.h>
+#import <React/RCTUIKit.h> // [macOS]
 #include <folly/dynamic.h>
 
 NS_ASSUME_NONNULL_BEGIN
@@ -28,20 +28,20 @@ typedef void (^InterceptorBlock)(std::string eventName, folly::dynamic &&event);
                           bridgeProxy:(nullable RCTBridgeProxy *)bridgeProxy
                 bridgelessInteropData:(RCTBridgeModuleDecorator *)bridgelessInteropData;
 
-- (UIView *)createPaperViewWithTag:(NSInteger)tag;
+- (RCTPlatformView *)createPaperViewWithTag:(NSInteger)tag; // [macOS]
 
 - (void)addObserveForTag:(NSInteger)tag usingBlock:(InterceptorBlock)block;
 
 - (void)removeObserveForTag:(NSInteger)tag;
 
-- (void)setProps:(NSDictionary<NSString *, id> *)props forView:(UIView *)view;
+- (void)setProps:(NSDictionary<NSString *, id> *)props forView:(RCTPlatformView *)view; // [macOS]
 
 - (NSString *)componentViewName;
 
 - (void)handleCommand:(NSString *)commandName
                  args:(NSArray *)args
              reactTag:(NSInteger)tag
-            paperView:(UIView *)paperView;
+             paperView:(RCTPlatformView *)paperView; // [macOS]
 @end
 
 NS_ASSUME_NONNULL_END

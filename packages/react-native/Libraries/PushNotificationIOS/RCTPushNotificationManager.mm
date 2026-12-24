@@ -82,6 +82,7 @@ static UNNotification *kInitialNotification = nil;
 
 @end
 
+#if !TARGET_OS_OSX // [macOS]
 @implementation RCTConvert (UIBackgroundFetchResult)
 
 RCT_ENUM_CONVERTER(
@@ -95,6 +96,7 @@ RCT_ENUM_CONVERTER(
     integerValue)
 
 @end
+#endif // [macOS]
 
 @implementation RCTPushNotificationManager
 
@@ -250,6 +252,7 @@ RCT_EXPORT_MODULE()
   }
 }
 
+#if !TARGET_OS_OSX // [macOS]
 + (void)didReceiveRemoteNotification:(NSDictionary *)notification
               fetchCompletionHandler:(RCTRemoteNotificationCallback)completionHandler
 {
@@ -260,6 +263,7 @@ RCT_EXPORT_MODULE()
                                                       object:self
                                                     userInfo:userInfo];
 }
+#endif // [macOS]
 
 + (void)setInitialNotification:(UNNotification *)notification
 {
@@ -273,6 +277,7 @@ RCT_EXPORT_MODULE()
   kInitialNotification = nil;
 }
 
+
 - (void)dealloc
 {
   kInitialNotification = nil;
@@ -285,6 +290,7 @@ RCT_EXPORT_MODULE()
 
 - (void)handleRemoteNotificationReceived:(NSNotification *)notification
 {
+#if !TARGET_OS_OSX // [macOS]
   NSMutableDictionary *remoteNotification =
       [NSMutableDictionary dictionaryWithDictionary:notification.userInfo[@"notification"]];
   RCTRemoteNotificationCallback completionHandler = notification.userInfo[@"completionHandler"];
@@ -300,6 +306,7 @@ RCT_EXPORT_MODULE()
   }
 
   [self sendEventWithName:@"remoteNotificationReceived" body:remoteNotification];
+#endif // [macOS]
 }
 
 - (void)handleRemoteNotificationsRegistered:(NSNotification *)notification
@@ -320,6 +327,7 @@ RCT_EXPORT_MODULE()
 
 - (void)onFinishRemoteNotification:(NSString *)notificationId fetchResult:(NSString *)fetchResult
 {
+#if !TARGET_OS_OSX // [macOS]
   UIBackgroundFetchResult result = [RCTConvert UIBackgroundFetchResult:fetchResult];
   RCTRemoteNotificationCallback completionHandler = self.remoteNotificationCallbacks[notificationId];
   if (!completionHandler) {
@@ -328,6 +336,7 @@ RCT_EXPORT_MODULE()
   }
   completionHandler(result);
   [self.remoteNotificationCallbacks removeObjectForKey:notificationId];
+#endif // [macOS]
 }
 
 /**
@@ -335,6 +344,7 @@ RCT_EXPORT_MODULE()
  */
 - (void)setApplicationIconBadgeNumber:(double)number
 {
+#if !TARGET_OS_OSX // [macOS]
   NSInteger badgeCount = (NSInteger)lround(number);
   if (@available(iOS 16.0, *)) {
     dispatch_async(RCTBadgeCountQueue(), ^{
@@ -349,6 +359,11 @@ RCT_EXPORT_MODULE()
   } else {
     RCTSharedApplication().applicationIconBadgeNumber = badgeCount;
   }
+#else // [macOS
+  NSDockTile *tile = [NSApp dockTile];
+  tile.showsApplicationBadge = number > 0;
+  tile.badgeLabel = number > 0 ? [NSString stringWithFormat:@"%.0lf", number] : nil;
+#endif // macOS]
 }
 
 /**
@@ -356,13 +371,18 @@ RCT_EXPORT_MODULE()
  */
 - (void)getApplicationIconBadgeNumber:(RCTResponseSenderBlock)callback
 {
+#if !TARGET_OS_OSX // [macOS]
   callback(@[ @(RCTSharedApplication().applicationIconBadgeNumber) ]);
+#else // [macOS
+  callback(@[ @([NSApp dockTile].badgeLabel.integerValue) ]);
+#endif // macOS]
 }
 
 - (void)requestPermissions:(JS::NativePushNotificationManagerIOS::SpecRequestPermissionsPermission &)permissions
                    resolve:(RCTPromiseResolveBlock)resolve
                     reject:(RCTPromiseRejectBlock)reject
 {
+#if !TARGET_OS_OSX // [macOS]
   if (RCTRunningInAppExtension()) {
     reject(
         kErrorUnableToRequestPermissions,
@@ -370,6 +390,7 @@ RCT_EXPORT_MODULE()
         RCTErrorWithMessage(@"Requesting push notifications is currently unavailable in an app extension"));
     return;
   }
+#endif // [macOS]
 
   // Add a listener to make sure that startObserving has been called
   [self addListener:@"remoteNotificationsRegistered"];
@@ -385,7 +406,6 @@ RCT_EXPORT_MODULE()
   if (permissions.sound()) {
     options |= UNAuthorizationOptionSound;
   }
-
   [UNUserNotificationCenter.currentNotificationCenter
       requestAuthorizationWithOptions:options
                     completionHandler:^(BOOL granted, NSError *_Nullable error) {
@@ -411,10 +431,12 @@ RCT_EXPORT_MODULE()
 
 - (void)checkPermissions:(RCTResponseSenderBlock)callback
 {
+#if !TARGET_OS_OSX // [macOS]
   if (RCTRunningInAppExtension()) {
     callback(@[ RCTSettingsDictForUNNotificationSettings(NO, NO, NO, NO, NO, NO, UNAuthorizationStatusNotDetermined) ]);
     return;
   }
+#endif // [macOS]
 
   [UNUserNotificationCenter.currentNotificationCenter
       getNotificationSettingsWithCompletionHandler:^(UNNotificationSettings *_Nonnull settings) {

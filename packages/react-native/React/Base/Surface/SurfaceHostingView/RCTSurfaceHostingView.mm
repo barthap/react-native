@@ -15,6 +15,10 @@
 #import "RCTSurfaceView.h"
 #import "RCTUtils.h"
 
+#if RCT_DEV_MENU // [macOS
+#import "RCTDevMenu.h"
+#endif // macOS]
+
 @interface RCTSurfaceHostingView ()
 
 @property (nonatomic, assign) BOOL isActivityIndicatorViewVisible;
@@ -23,8 +27,8 @@
 @end
 
 @implementation RCTSurfaceHostingView {
-  UIView *_Nullable _activityIndicatorView;
-  UIView *_Nullable _surfaceView;
+  RCTPlatformView *_Nullable _activityIndicatorView; // [macOS]
+  RCTPlatformView *_Nullable _surfaceView; // [macOS]
   RCTSurfaceStage _stage;
   BOOL _autoHideDisabled;
 }
@@ -46,7 +50,7 @@ RCT_NOT_IMPLEMENTED(-(nullable instancetype)initWithCoder : (NSCoder *)coder)
     [self _updateViews];
 
     // For backward compatibility with RCTRootView, set a color here instead of transparent (OS default).
-    self.backgroundColor = [UIColor whiteColor];
+    self.backgroundColor = [RCTPlatformColor whiteColor]; // [macOS]
   }
 
   return self;
@@ -66,7 +70,11 @@ RCT_NOT_IMPLEMENTED(-(nullable instancetype)initWithCoder : (NSCoder *)coder)
 
   RCTSurfaceMinimumSizeAndMaximumSizeFromSizeAndSizeMeasureMode(
       self.bounds.size, _sizeMeasureMode, &minimumSize, &maximumSize);
+#if !TARGET_OS_OSX // [macOS]
   CGRect windowFrame = [self.window convertRect:self.frame fromView:self.superview];
+#else // [macOS
+  CGRect windowFrame = [self.window.contentView convertRect:self.frame toView:self.superview];
+#endif // macOS]
 
   [_surface setMinimumSize:minimumSize maximumSize:maximumSize viewportOffset:windowFrame.origin];
 }
@@ -88,7 +96,11 @@ RCT_NOT_IMPLEMENTED(-(nullable instancetype)initWithCoder : (NSCoder *)coder)
 {
   if (RCTSurfaceStageIsPreparing(_stage)) {
     if (_activityIndicatorView) {
+#if !TARGET_OS_OSX // [macOS]
       return [_activityIndicatorView sizeThatFits:size];
+#else // [macOS
+      return [_activityIndicatorView fittingSize];
+#endif // macOS]
     }
 
     return CGSizeZero;
@@ -128,10 +140,20 @@ RCT_NOT_IMPLEMENTED(-(nullable instancetype)initWithCoder : (NSCoder *)coder)
   _sizeMeasureMode = sizeMeasureMode;
   [self _invalidateLayout];
 }
+
 - (void)disableActivityIndicatorAutoHide:(BOOL)disabled
 {
   _autoHideDisabled = disabled;
 }
+
+#pragma mark - NSView
+
+#if TARGET_OS_OSX // [macOS
+- (void)viewDidEndLiveResize {
+  [super viewDidEndLiveResize];
+  [self setNeedsLayout];
+}
+#endif // macOS]
 
 #pragma mark - isActivityIndicatorViewVisible
 
@@ -176,7 +198,11 @@ RCT_NOT_IMPLEMENTED(-(nullable instancetype)initWithCoder : (NSCoder *)coder)
       // hiding it when it's ready.
       // Let's add the surfaceView below the activity indicator so it's ready once
       // the activity indicator is hidden.
+#if !TARGET_OS_OSX // [macOS]
       [self insertSubview:_surfaceView belowSubview:_activityIndicatorView];
+#else // [macOS
+      [self addSubview:_surfaceView positioned:NSWindowBelow relativeTo:_activityIndicatorView];
+#endif // macOS]
     } else {
       [self addSubview:_surfaceView];
     }
@@ -199,6 +225,7 @@ RCT_NOT_IMPLEMENTED(-(nullable instancetype)initWithCoder : (NSCoder *)coder)
 
 #pragma mark - UITraitCollection updates
 
+#if !TARGET_OS_OSX // [macOS]
 - (void)traitCollectionDidChange:(UITraitCollection *)previousTraitCollection
 {
   [super traitCollectionDidChange:previousTraitCollection];
@@ -214,13 +241,29 @@ RCT_NOT_IMPLEMENTED(-(nullable instancetype)initWithCoder : (NSCoder *)coder)
                     RCTUserInterfaceStyleDidChangeNotificationTraitCollectionKey : self.traitCollection,
                   }];
 }
+#else // [macOS
+- (void)viewDidChangeEffectiveAppearance
+{
+  [super viewDidChangeEffectiveAppearance];
+  [[NSNotificationCenter defaultCenter]
+      postNotificationName:RCTUserInterfaceStyleDidChangeNotification
+                    object:self
+                  userInfo:@{
+                    RCTUserInterfaceStyleDidChangeNotificationAppearanceKey : self.effectiveAppearance,
+                  }];
+}
+#endif // macOS]
 
 #pragma mark - Private stuff
 
 - (void)_invalidateLayout
 {
   [self invalidateIntrinsicContentSize];
+#if !TARGET_OS_OSX // [macOS]
   [self.superview setNeedsLayout];
+#else // [macOS
+  [self.superview setNeedsLayout:YES];
+#endif // macOS]
 }
 
 - (void)_updateViews
@@ -250,5 +293,24 @@ RCT_NOT_IMPLEMENTED(-(nullable instancetype)initWithCoder : (NSCoder *)coder)
     [self _invalidateLayout];
   });
 }
+
+#if TARGET_OS_OSX // [macOS
+
+#pragma mark - Context Menu
+
+- (NSMenu *)menuForEvent:(NSEvent *)event
+{
+#if __has_include("RCTDevMenu.h") && RCT_DEV
+  // Try direct dev menu property first (simplest approach)
+  if (_devMenu) {
+    return [_devMenu menu];
+  }
+  
+
+#endif
+
+  return [super menuForEvent:event];
+}
+#endif // macOS]
 
 @end

@@ -23,7 +23,6 @@ static NSUInteger RCTDeviceFreeMemory(void)
   vm_size_t page_size;
   vm_statistics_data_t vm_stat;
   kern_return_t kern;
-
   kern = host_page_size(host_port, &page_size);
   if (kern != KERN_SUCCESS) {
     return 0;
@@ -38,19 +37,19 @@ static NSUInteger RCTDeviceFreeMemory(void)
 @interface RCTUIImageViewAnimated () <RCTDisplayRefreshable>
 
 @property (nonatomic, assign) NSUInteger maxBufferSize;
-@property (nonatomic, strong, readwrite) UIImage *currentFrame;
+@property (nonatomic, strong, readwrite) RCTPlatformImage *currentFrame; // [macOS]
 @property (nonatomic, assign, readwrite) NSUInteger currentFrameIndex;
 @property (nonatomic, assign, readwrite) NSUInteger currentLoopCount;
 @property (nonatomic, assign) NSUInteger totalFrameCount;
 @property (nonatomic, assign) NSUInteger totalLoopCount;
-@property (nonatomic, strong) UIImage<RCTAnimatedImage> *animatedImage;
-@property (nonatomic, strong) NSMutableDictionary<NSNumber *, UIImage *> *frameBuffer;
+@property (nonatomic, strong) RCTPlatformImage<RCTAnimatedImage> *animatedImage; // [macOS]
+@property (nonatomic, strong) NSMutableDictionary<NSNumber *, RCTPlatformImage *> *frameBuffer; // [macOS]
 @property (nonatomic, assign) NSTimeInterval currentTime;
 @property (nonatomic, assign) BOOL bufferMiss;
 @property (nonatomic, assign) NSUInteger maxBufferCount;
 @property (nonatomic, strong) NSOperationQueue *fetchQueue;
 @property (nonatomic, strong) dispatch_semaphore_t lock;
-@property (nonatomic, strong) CADisplayLink *displayLink;
+@property (nonatomic, strong) RCTPlatformDisplayLink *displayLink; // [macOS]
 
 @end
 
@@ -60,10 +59,12 @@ static NSUInteger RCTDeviceFreeMemory(void)
 {
   if (self = [super initWithFrame:frame]) {
     self.lock = dispatch_semaphore_create(1);
+#if !TARGET_OS_OSX // [macOS]
     [[NSNotificationCenter defaultCenter] addObserver:self
                                              selector:@selector(didReceiveMemoryWarning:)
                                                  name:UIApplicationDidReceiveMemoryWarningNotification
                                                object:nil];
+#endif // [macOS]
   }
   return self;
 }
@@ -87,9 +88,9 @@ static NSUInteger RCTDeviceFreeMemory(void)
   dispatch_semaphore_signal(self.lock);
 }
 
-- (void)setImage:(UIImage *)image
+- (void)setImage:(RCTPlatformImage *)image // [macOS]
 {
-  UIImage *thisImage = self.animatedImage != nil ? self.animatedImage : super.image;
+  RCTPlatformImage *thisImage = self.animatedImage != nil ? self.animatedImage : super.image; // [macOS]
   if (image == thisImage) {
     return;
   }
@@ -98,14 +99,13 @@ static NSUInteger RCTDeviceFreeMemory(void)
   [self resetAnimatedImage];
 
   if ([image respondsToSelector:@selector(animatedImageFrameAtIndex:)]) {
-    NSUInteger animatedImageFrameCount = ((UIImage<RCTAnimatedImage> *)image).animatedImageFrameCount;
-
+    NSUInteger animatedImageFrameCount = ((RCTPlatformImage<RCTAnimatedImage> *)image).animatedImageFrameCount; // [macOS]
     // In case frame count is 0, there is no reason to continue.
     if (animatedImageFrameCount == 0) {
       return;
     }
 
-    self.animatedImage = (UIImage<RCTAnimatedImage> *)image;
+    self.animatedImage = (RCTPlatformImage<RCTAnimatedImage> *)image; // [macOS]
     self.totalFrameCount = animatedImageFrameCount;
 
     // Get the current frame and loop count.
@@ -141,7 +141,7 @@ static NSUInteger RCTDeviceFreeMemory(void)
   return _fetchQueue;
 }
 
-- (NSMutableDictionary<NSNumber *, UIImage *> *)frameBuffer
+- (NSMutableDictionary<NSNumber *, RCTPlatformImage *> *)frameBuffer // [macOS]
 {
   if (!_frameBuffer) {
     _frameBuffer = [NSMutableDictionary dictionary];
@@ -149,7 +149,7 @@ static NSUInteger RCTDeviceFreeMemory(void)
   return _frameBuffer;
 }
 
-- (CADisplayLink *)displayLink
+- (RCTPlatformDisplayLink *)displayLink // [macOS]
 {
   // We only need a displayLink in the case of animated images, so short-circuit this code and don't create one for most
   // of the use cases. Since this class is used for all RCTImageView's, this is especially important.
@@ -166,13 +166,13 @@ static NSUInteger RCTDeviceFreeMemory(void)
   return _displayLink;
 }
 
-- (void)prefetchNextFrame:(UIImage *)fetchFrame fetchFrameIndex:(NSInteger)fetchFrameIndex
+- (void)prefetchNextFrame:(RCTPlatformImage *)fetchFrame fetchFrameIndex:(NSInteger)fetchFrameIndex // [macOS]
 {
   if (!fetchFrame && !(self.frameBuffer.count == self.totalFrameCount) && self.fetchQueue.operationCount == 0) {
     // Prefetch next frame in background queue
-    UIImage<RCTAnimatedImage> *animatedImage = self.animatedImage;
+    RCTPlatformImage<RCTAnimatedImage> *animatedImage = self.animatedImage; // [macOS]
     NSOperation *operation = [NSBlockOperation blockOperationWithBlock:^{
-      UIImage *frame = [animatedImage animatedImageFrameAtIndex:fetchFrameIndex];
+      RCTPlatformImage *frame = [animatedImage animatedImageFrameAtIndex:fetchFrameIndex]; // [macOS]
       dispatch_semaphore_wait(self.lock, DISPATCH_TIME_FOREVER);
       self.frameBuffer[@(fetchFrameIndex)] = frame;
       dispatch_semaphore_signal(self.lock);
@@ -198,16 +198,19 @@ static NSUInteger RCTDeviceFreeMemory(void)
   return self.displayLink.isPaused;
 }
 
-- (void)displayDidRefresh:(CADisplayLink *)displayLink
+- (void)displayDidRefresh:(RCTPlatformDisplayLink *)displayLink // [macOS]
 {
   // displaylink.duration -- time interval between frames, assuming maximumFramesPerSecond
   // displayLink.preferredFramesPerSecond (>= iOS 10) -- Set to 30 for displayDidRefresh to be called at 30 fps
   // durationToNextRefresh -- Time interval to the next time displayDidRefresh is called
+#if !TARGET_OS_OSX // [macOS]
   NSTimeInterval durationToNextRefresh = displayLink.targetTimestamp - displayLink.timestamp;
+#else // [macOS
+  NSTimeInterval durationToNextRefresh = displayLink.duration;
+#endif // macOS]
   NSUInteger totalFrameCount = self.totalFrameCount;
   NSUInteger currentFrameIndex = self.currentFrameIndex;
   NSUInteger nextFrameIndex = (currentFrameIndex + 1) % totalFrameCount;
-
   // Check if we have the frame buffer firstly to improve performance
   if (!self.bufferMiss) {
     // Then check if timestamp is reached
@@ -228,10 +231,9 @@ static NSUInteger RCTDeviceFreeMemory(void)
     self.currentFrameIndex = nextFrameIndex;
     nextFrameIndex = (currentFrameIndex + 1) % totalFrameCount;
   }
-
   // Update the current frame
-  UIImage *currentFrame;
-  UIImage *fetchFrame;
+  RCTPlatformImage *currentFrame; // [macOS]
+  RCTPlatformImage *fetchFrame; // [macOS]
   dispatch_semaphore_wait(self.lock, DISPATCH_TIME_FOREVER);
   currentFrame = self.frameBuffer[@(currentFrameIndex)];
   fetchFrame = currentFrame ? self.frameBuffer[@(nextFrameIndex)] : nil;
@@ -249,7 +251,6 @@ static NSUInteger RCTDeviceFreeMemory(void)
   } else {
     self.bufferMiss = YES;
   }
-
   // Update the loop count when last frame rendered
   if (nextFrameIndex == 0 && !self.bufferMiss) {
     // Update the loop count
@@ -261,7 +262,6 @@ static NSUInteger RCTDeviceFreeMemory(void)
       return;
     }
   }
-
   // Check if we should prefetch next frame or current frame
   NSUInteger fetchFrameIndex;
   if (self.bufferMiss) {
@@ -279,7 +279,13 @@ static NSUInteger RCTDeviceFreeMemory(void)
 
 - (void)calculateMaxBufferCount
 {
+#if !TARGET_OS_OSX // [macOS]
   NSUInteger bytes = CGImageGetBytesPerRow(self.currentFrame.CGImage) * CGImageGetHeight(self.currentFrame.CGImage);
+#else // [macOS
+  // NSImage doesn't have a direct CGImage property like UIImage
+  CGImageRef cgImage = [self.currentFrame CGImageForProposedRect:nil context:nil hints:nil];
+  NSUInteger bytes = cgImage ? (CGImageGetBytesPerRow(cgImage) * CGImageGetHeight(cgImage)) : 0;
+#endif // macOS]
   if (bytes == 0) {
     bytes = 1024;
   }
@@ -293,13 +299,11 @@ static NSUInteger RCTDeviceFreeMemory(void)
     NSUInteger free = RCTDeviceFreeMemory();
     max = MIN((double)total * 0.2, (double)free * 0.6);
   }
-
   NSUInteger maxBufferCount = (double)max / (double)bytes;
   if (!maxBufferCount) {
     // At least 1 frame
     maxBufferCount = 1;
   }
-
   self.maxBufferCount = maxBufferCount;
 }
 
@@ -312,6 +316,7 @@ static NSUInteger RCTDeviceFreeMemory(void)
   _displayLink = nil;
 }
 
+#if !TARGET_OS_OSX // [macOS]
 - (void)didReceiveMemoryWarning:(NSNotification *)notification
 {
   [_fetchQueue cancelAllOperations];
@@ -328,5 +333,6 @@ static NSUInteger RCTDeviceFreeMemory(void)
     dispatch_semaphore_signal(self.lock);
   }];
 }
+#endif // [macOS]
 
 @end

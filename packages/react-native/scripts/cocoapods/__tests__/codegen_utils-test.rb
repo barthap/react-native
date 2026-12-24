@@ -24,8 +24,20 @@ def min_ios_version_supported
     return '15.1'
 end
 
+# [macOS
+def min_macos_version_supported
+    return '14.0'
+end
+# macOS]
+
+# [visionOS
+def self.min_visionos_version_supported
+    return '1.0'
+end
+# visionOS]
+
 def min_supported_versions
-  return  { :ios => min_ios_version_supported }
+  return  { :ios => min_ios_version_supported, :osx => min_macos_version_supported, :visionos => min_visionos_version_supported } # [macOS] # [visionOS]
 end
 
 class CodegenUtilsTests < Test::Unit::TestCase
@@ -228,6 +240,7 @@ class CodegenUtilsTests < Test::Unit::TestCase
           'header_mappings_dir' => './',
           'platforms' => {
             :ios => '15.1',
+            :osx => '11.0',
           },
           'source_files' => "**/*.{h,mm,cpp}",
           'exclude_files' => "RCTAppDependencyProvider.{h,mm}",

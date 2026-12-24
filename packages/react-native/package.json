@@ -156,6 +156,8 @@
     "@react-native/gradle-plugin": "0.87.0-main",
     "@react-native/normalize-colors": "0.87.0-main",
     "@react-native/virtualized-lists": "0.87.0-main",
+    "@rn-agnostic/android": "0.89.1",
+    "@rn-agnostic/ios": "0.89.1",
     "anser": "^1.4.9",
     "ansi-regex": "^5.0.0",
     "flow-parser": "0.348.0",

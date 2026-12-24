@@ -4,8 +4,11 @@
  * This source code is licensed under the MIT license found in the
  * LICENSE file in the root directory of this source tree.
  */
+#import <optional>
 
-#import <UIKit/UIKit.h>
+#import <React/RCTUIKit.h> // [macOS]
+#import <React/RCTUITextField.h> // [macOS]
+#import <React/RCTUITextView.h> // [macOS]
 
 #import <optional>
 
@@ -15,9 +18,11 @@
 NS_ASSUME_NONNULL_BEGIN
 
 void RCTCopyBackedTextInput(
-    UIView<RCTBackedTextInputViewProtocol> *fromTextInput,
-    UIView<RCTBackedTextInputViewProtocol> *toTextInput);
+    RCTPlatformView<RCTBackedTextInputViewProtocol> *fromTextInput,
+    RCTPlatformView<RCTBackedTextInputViewProtocol> *toTextInput
+);
 
+#if !TARGET_OS_OSX // [macOS]
 UITextAutocorrectionType RCTUITextAutocorrectionTypeFromOptionalBool(std::optional<bool> autoCorrect);
 
 UITextAutocapitalizationType RCTUITextAutocapitalizationTypeFromAutocapitalizationType(
@@ -48,5 +53,6 @@ UIDataDetectorTypes RCTUITextViewDataDetectorTypesFromStringVector(const std::ve
 #if TARGET_OS_IOS && !TARGET_OS_MACCATALYST && __IPHONE_OS_VERSION_MAX_ALLOWED >= 180400
 UIConversationContext *_Nullable RCTTextInputConversationContextFromJSON(id _Nullable value) API_AVAILABLE(ios(18.4));
 #endif
+#endif // [macOS]
 
 NS_ASSUME_NONNULL_END

@@ -23,7 +23,11 @@ type LinkingEventDefinitions = {
 
 class LinkingImpl extends NativeEventEmitter<LinkingEventDefinitions> {
   constructor() {
-    super(Platform.OS === 'ios' ? nullthrows(NativeLinkingManager) : undefined);
+    super(
+      Platform.OS === 'ios' || Platform.OS === 'macos' // [macOS]
+        ? nullthrows(NativeLinkingManager)
+        : undefined,
+    );
   }
 
   /**

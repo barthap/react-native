@@ -9,7 +9,7 @@
 
 #include <react/cxxstableapi/FrameworksGuard.h>
 
-#include <react/renderer/components/text/HostPlatformParagraphProps.h>
+#include <react/renderer/components/text/HostParagraphProps.h>
 
 namespace facebook::react {
 
@@ -18,5 +18,5 @@ namespace facebook::react {
  * Most of the props are directly stored in composed `ParagraphAttributes`
  * object.
  */
-using ParagraphProps = HostPlatformParagraphProps;
+using ParagraphProps = hostplatform::text::ParagraphProps;
 } // namespace facebook::react

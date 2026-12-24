@@ -353,6 +353,12 @@ module.exports = {
   get codegenNativeComponent() {
     return require('./Libraries/Utilities/codegenNativeComponent').default;
   },
+  // [macOS
+  // $FlowFixMe[unsafe-getters-setters]
+  get ColorWithSystemEffectMacOS() {
+    return require('./Libraries/StyleSheet/PlatformColorValueTypesMacOS')
+      .ColorWithSystemEffectMacOS;
+  }, // macOS]
   // $FlowFixMe[unsafe-getters-setters]
   get DeviceEventEmitter() {
     return require('./Libraries/EventEmitter/RCTDeviceEventEmitter').default;
@@ -378,6 +384,13 @@ module.exports = {
     return require('./Libraries/StyleSheet/PlatformColorValueTypesIOS')
       .DynamicColorIOS;
   },
+  // [macOS
+  // $FlowFixMe[unsafe-getters-setters]
+  get DynamicColorMacOS() {
+    return require('./Libraries/StyleSheet/PlatformColorValueTypesMacOS')
+      .DynamicColorMacOS;
+  },
+  // macOS]
   // $FlowFixMe[unsafe-getters-setters]
   get Easing() {
     return require('./Libraries/Animated/Easing').default;

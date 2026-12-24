@@ -16,6 +16,14 @@ import type {
   NativeSyntheticEvent,
   ScrollEvent,
 } from '../../Types/CoreEventTypes';
+// [macOS
+import type {
+  DataTransfer,
+  HandledKeyEvent,
+  KeyDownEvent,
+  KeyUpEvent,
+} from '../../Types/CoreEventTypes';
+// macOS]
 import type {ViewProps} from '../View/ViewPropTypes';
 
 import ReactNativeElement from '../../../src/private/webapis/dom/nodes/ReactNativeElement';
@@ -220,16 +228,55 @@ export type TextInputSubmitEditingEvent =
 export type TextInputEditingEvent =
   NativeSyntheticEvent<TextInputEndEditingEventData>;
 
+// [macOS macOS-only
+export type SettingChangeEvent = NativeSyntheticEvent<
+  Readonly<{|
+    autoCorrectEnabled: boolean,
+    spellCheckEnabled: boolean,
+    grammarCheckEnabled: boolean,
+  |}>,
+>;
+
+export type PasteEvent = NativeSyntheticEvent<
+  Readonly<{|
+    dataTransfer: DataTransfer,
+  |}>,
+>;
+
+export type SubmitKeyEvent = Readonly<{|
+  key: string,
+  altKey?: ?boolean,
+  ctrlKey?: ?boolean,
+  metaKey?: ?boolean,
+  shiftKey?: ?boolean,
+  functionKey?: ?boolean,
+|}>;
+// macOS]
+
+// [macOS
 type DataDetectorTypesType =
+  // iOS+macOS
   | 'phoneNumber'
   | 'link'
   | 'address'
   | 'calendarEvent'
+  // iOS-only
   | 'trackingNumber'
   | 'flightNumber'
   | 'lookupSuggestion'
   | 'none'
-  | 'all';
+  | 'all'
+  // [macOS] macOS-only
+  | 'ortography'
+  | 'spelling'
+  | 'grammar'
+  | 'quote'
+  | 'dash'
+  | 'replacement'
+  | 'correction'
+  | 'regularExpression'
+  | 'transitInformation';
+// macOS]
 
 export type KeyboardType =
   | 'default'
@@ -487,6 +534,121 @@ export type TextInputIOSProps = Readonly<{
    */
   onInsertInputSuggestion?: ?(e: TextInputInsertInputSuggestionEvent) => void,
 }>;
+
+// [macOS
+type TextInputMacOSProps = Readonly<{
+  /**
+   * If `true`, clears the text field synchronously before `onSubmitEditing` is emitted.
+   *
+   * @platform macos
+   */
+  clearTextOnSubmit?: ?boolean,
+
+  /**
+   * If `false`, disables grammar-check.
+   *
+   * @platform macos
+   */
+  grammarCheck?: ?boolean,
+
+  /**
+   * If `true`, hide vertical scrollbar on the underlying multiline scrollview
+   * The default value is `false`.
+   *
+   * @platform macos
+   */
+  hideVerticalScrollIndicator?: ?boolean,
+
+  /**
+   * Fired when a supported element is pasted
+   *
+   * @platform macos
+   */
+  onPaste?: (event: PasteEvent) => void,
+
+  /**
+   * Callback that is called when the text input's autoCorrect setting changes.
+   * This will be called with
+   * `{ nativeEvent: { enabled } }`.
+   * Does only work with 'multiline={true}'.
+   *
+   * @platform macos
+   */
+  onAutoCorrectChange?: ?(e: SettingChangeEvent) => unknown,
+
+  /**
+   * Callback that is called when the text input's spellCheck setting changes.
+   * This will be called with
+   * `{ nativeEvent: { enabled } }`.
+   * Does only work with 'multiline={true}'.
+   *
+   * @platform macos
+   */
+  onSpellCheckChange?: ?(e: SettingChangeEvent) => unknown,
+
+  /**
+   * Callback that is called when the text input's grammarCheck setting changes.
+   * This will be called with
+   * `{ nativeEvent: { enabled } }`.
+   * Does only work with 'multiline={true}'.
+   *
+   * @platform macos
+   */
+  onGrammarCheckChange?: ?(e: SettingChangeEvent) => unknown,
+
+  /**
+   * Enables Paste support for certain types of pasted types
+   *
+   * Possible values for `pastedTypes` are:
+   *
+   * - `'fileUrl'`
+   * - `'image'`
+   * - `'string'`
+   *
+   * @platform macos
+   */
+  pastedTypes?: PastedTypesType,
+
+  /**
+   * Configures keys that can be used to submit editing for the TextInput. Defaults to 'Enter' key.
+   * @platform macos
+   */
+  submitKeyEvents?: ?ReadonlyArray<SubmitKeyEvent>,
+
+  /**
+   * Specifies the tooltip.
+   *
+   * @platform macos
+   */
+  tooltip?: ?string,
+
+  /**
+   * An array of key events that should be handled by the TextInput.
+   * When a key event matches one of these specifications, event propagation will be stopped.
+   * @platform macos
+   */
+  keyDownEvents?: ?ReadonlyArray<HandledKeyEvent>,
+
+  /**
+   * An array of key events that should be handled by the TextInput.
+   * When a key event matches one of these specifications, event propagation will be stopped.
+   * @platform macos
+   */
+  keyUpEvents?: ?ReadonlyArray<HandledKeyEvent>,
+
+  /**
+   * Callback that is called when a key is pressed down.
+   * @platform macos
+   */
+  onKeyDown?: ?(e: KeyDownEvent) => unknown,
+
+  /**
+   * Callback that is called when a key is released.
+   * @platform macos
+   */
+  onKeyUp?: ?(e: KeyUpEvent) => unknown,
+}>;
+// macOS]
 
 export type TextInputAndroidProps = Readonly<{
   /**
@@ -951,7 +1113,7 @@ type TextInputBaseProps = Readonly<{
   /**
    * Callback that is called when the text input is focused.
    */
-  onFocus?: ?(e: TextInputFocusEvent) => unknown,
+  onFocus?: ?(e: TextInputFocusEvent) => void, // [macOS]
 
   /**
    * Callback that is called when a key is pressed.
@@ -1129,12 +1291,16 @@ type TextInputBaseProps = Readonly<{
   textAlign?: ?('left' | 'center' | 'right' | 'start' | 'end'),
 }>;
 
+export type PasteType = 'fileUrl' | 'image' | 'string'; // [macOS]
+export type PastedTypesType = PasteType | ReadonlyArray<PasteType>; // [macOS]
+
 /** @build-types emit-as-interface Uniwind compatibility */
 export type TextInputProps = Readonly<{
   ...Omit<ViewProps, 'style' | 'experimental_accessibilityOrder'>,
   ...TextInputIOSProps,
   ...TextInputAndroidProps,
   ...TextInputBaseProps,
+  ...TextInputMacOSProps, // [macOS]
 }>;
 
 /**
@@ -1155,6 +1321,7 @@ declare class _TextInputInstance extends ReactNativeElement {
    * Sets the start and end positions of text selection.
    */
   setSelection(start: number, end: number): void;
+  setGhostText(ghostText: ?string): void; // [macOS]
 }
 
 export type TextInputInstance = _TextInputInstance;
@@ -1281,6 +1448,8 @@ export type TextInputComponentStatics = Readonly<{
     currentlyFocusedField: () => ?number,
     focusTextInput: (textField: ?HostInstance) => void,
     blurTextInput: (textField: ?HostInstance) => void,
+    onTextInputFocus: (textField: ?HostInstance) => void, // [macOS]
+    onTextInputBlur: (textField: ?HostInstance) => void, // [macOS]
   }>,
 }>;
 

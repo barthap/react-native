@@ -9,11 +9,11 @@
 
 #include <react/cxxstableapi/FrameworksGuard.h>
 
-#include <react/renderer/components/scrollview/HostPlatformScrollViewProps.h>
+#include <react/renderer/components/scrollview/HostScrollViewProps.h>
 
 #include <memory>
 
 namespace facebook::react {
-using ScrollViewProps = HostPlatformScrollViewProps;
+using ScrollViewProps = hostplatform::scrollview::ScrollViewProps;
 using SharedScrollViewProps = std::shared_ptr<const ScrollViewProps>;
 } // namespace facebook::react

@@ -6,7 +6,7 @@
  */
 
 #include "ViewShadowNode.h"
-#include <react/renderer/components/view/HostPlatformViewTraitsInitializer.h>
+#include <react/renderer/components/view/HostViewTraits.h>
 #include <react/renderer/components/view/primitives.h>
 
 namespace facebook::react {
@@ -66,7 +66,7 @@ void ViewShadowNode::initialize() noexcept {
       viewProps.onSafeAreaInsetsChange || !viewProps.filter.empty() ||
       viewProps.mixBlendMode != BlendMode::Normal ||
       viewProps.isolation == Isolation::Isolate ||
-      HostPlatformViewTraitsInitializer::formsStackingContext(viewProps) ||
+      hostplatform::view::formsStackingContext(viewProps) ||
       !viewProps.accessibilityOrder.empty() ||
       !viewProps.accessibilityLabel.empty() ||
       (!viewProps.accessibilityRole.empty() &&
@@ -83,7 +83,7 @@ void ViewShadowNode::initialize() noexcept {
       isColorMeaningful(viewProps.backgroundColor) || hasBorder() ||
       !viewProps.testId.empty() || !viewProps.boxShadow.empty() ||
       !viewProps.backgroundImage.empty() ||
-      HostPlatformViewTraitsInitializer::formsView(viewProps) ||
+      hostplatform::view::formsView(viewProps) ||
       viewProps.outlineWidth > 0;
 
   if (formsView) {

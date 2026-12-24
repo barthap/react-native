@@ -322,6 +322,11 @@ type ImagePropsBaseCore = Readonly<{
   srcSet?: ?string,
 
   children?: empty,
+
+  /**
+   * Specifies the Tooltip for the view
+   */
+  tooltip?: ?string,
 }>;
 
 /** @build-types emit-as-interface Expo compatibility */

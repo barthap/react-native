@@ -6,11 +6,14 @@
  */
 
 #import <React/RCTEventEmitter.h>
-#import <UIKit/UIKit.h>
+#import <React/RCTUIKit.h>
+#if !TARGET_OS_OSX // [macOS]
 #import <UIKit/UIUserActivity.h>
+#endif // [macOS]
 
 @interface RCTLinkingManager : RCTEventEmitter
 
+#if !TARGET_OS_OSX // [macOS]
 /**
  * Deep linking integration supports two iOS lifecycle paths:
  * - **AppDelegate methods** (below): use when the app does not declare `UIApplicationSceneManifest` in Info.plist.
@@ -40,7 +43,12 @@
 + (BOOL)application:(nonnull UIApplication *)application
     continueUserActivity:(nonnull NSUserActivity *)userActivity
       restorationHandler:(nonnull void (^)(NSArray<id<UIUserActivityRestoring>> *_Nullable))restorationHandler;
+#else // [macOS
++ (void)getUrlEventHandler:(NSAppleEventDescriptor *)event withReplyEvent:(NSAppleEventDescriptor *)replyEvent;
++ (void)setAlwaysForegroundLastWindow:(BOOL)alwaysForeground;
+#endif // macOS]
 
+#if !TARGET_OS_OSX // [macOS]
 #pragma mark - SceneDelegate methods
 
 /// Handles user activity for scene-based apps. Invoke from your SceneDelegate.
@@ -48,5 +56,6 @@
 
 /// Handles URLs opened while the app is running for scene-based apps. Invoke from your SceneDelegate.
 + (void)scene:(nonnull UIScene *)scene openURLContexts:(nonnull NSSet<UIOpenURLContext *> *)URLContexts;
+#endif // [macOS]
 
 @end

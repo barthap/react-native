@@ -24,7 +24,7 @@
 
 @implementation RCTRootViewController
 
-#if !TARGET_OS_TV
+#if !TARGET_OS_TV && !TARGET_OS_OSX // [macOS]
 - (UIStatusBarStyle)preferredStatusBarStyle
 {
   return RCTStatusBarAppearance.style;
@@ -52,12 +52,13 @@
 
 @synthesize dependencyProvider;
 
-- (UIViewController *)createRootViewController
+- (RCTPlatformViewController *)createRootViewController
 {
   return [RCTRootViewController new];
 }
 
-- (void)setRootView:(UIView *)rootView toRootViewController:(UIViewController *)rootViewController
+- (void)setRootView:(RCTPlatformView *)rootView // [macOS
+    toRootViewController:(RCTPlatformViewController *)rootViewController // macOS]
 {
   rootViewController.view = rootView;
 }

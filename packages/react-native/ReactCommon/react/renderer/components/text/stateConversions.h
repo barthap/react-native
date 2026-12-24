@@ -10,7 +10,7 @@
 #include <react/cxxstableapi/PrivateGuard.h>
 
 #include <react/renderer/attributedstring/conversions.h>
-#include <react/renderer/components/text/ParagraphState.h>
+#include <react/renderer/components/text/HostParagraphState.h>
 #ifdef RN_SERIALIZABLE_STATE
 #include <React/MapBuffer.h>
 #endif

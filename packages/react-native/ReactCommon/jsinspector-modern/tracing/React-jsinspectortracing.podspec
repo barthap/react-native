@@ -45,10 +45,11 @@ Pod::Spec.new do |s|
 
   add_dependency(s, "React-jsinspectornetwork", :framework_name => 'jsinspector_modernnetwork')
   s.dependency "React-cxxstableapi"
+  s.dependency "React-hostplatform"
   s.dependency "React-jsi"
   s.dependency "React-oscompat"
   s.dependency "React-timing"
-  add_dependency(s, "React-utils", :additional_framework_paths => ["react/utils/platform/ios"])
+  add_dependency(s, "React-utils", :additional_framework_paths => ReactNativeHostPlatform.include_dirs("react/utils"))
 
   if use_hermes()
     s.dependency "hermes-engine"

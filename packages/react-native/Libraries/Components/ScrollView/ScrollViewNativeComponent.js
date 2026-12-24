@@ -102,6 +102,16 @@ export const __INTERNAL_VIEW_CONFIG: PartialViewConfig =
           topScrollToTop: {
             registrationName: 'onScrollToTop',
           },
+          // [macOS
+          ...(Platform.OS === 'macos' && {
+            topPreferredScrollerStyleDidChange: {
+              registrationName: 'onPreferredScrollerStyleDidChange',
+            },
+            topInvertedDidChange: {
+              registrationName: 'onInvertedDidChange',
+            },
+          }),
+          // macOS]
         },
         validAttributes: {
           alwaysBounceHorizontal: true,
@@ -158,6 +168,10 @@ export const __INTERNAL_VIEW_CONFIG: PartialViewConfig =
             onMomentumScrollBegin: true,
             onScrollToTop: true,
             onScroll: true,
+            // [macOS
+            onInvertedDidChange: true,
+            onPreferredScrollerStyleDidChange: true,
+            // macOS]
           }),
         },
       };

@@ -21,6 +21,8 @@
 NSString *const RCTAccessibilityManagerDidUpdateMultiplierNotification =
     @"RCTAccessibilityManagerDidUpdateMultiplierNotification";
 
+static void *AccessibilityVoiceOverChangeContext = &AccessibilityVoiceOverChangeContext; // [macOS]
+
 @interface RCTAccessibilityManager () <NativeAccessibilityManagerSpec>
 
 @property (nonatomic, copy) NSString *contentSizeCategory;
@@ -28,6 +30,7 @@ NSString *const RCTAccessibilityManagerDidUpdateMultiplierNotification =
 
 @end
 
+#if !TARGET_OS_OSX // [macOS]
 // Show Borders was called Button Shapes before iOS 26.1, where UIKit deprecated
 // its API in favor of the Accessibility framework. Early iOS 26.1 betas can lack
 // the new symbols even though they pass the version availability check.
@@ -60,6 +63,7 @@ static NSNotificationName RCTShowBordersStatusDidChangeNotification()
   return UIAccessibilityButtonShapesEnabledStatusDidChangeNotification;
 #pragma clang diagnostic pop
 }
+#endif // [macOS]
 
 @implementation RCTAccessibilityManager
 
@@ -84,6 +88,7 @@ RCT_EXPORT_MODULE()
   if (self = [super init]) {
     _multiplier = 1.0;
 
+#if !TARGET_OS_OSX // [macOS]
     // TODO: can this be moved out of the startup path?
     [[NSNotificationCenter defaultCenter] addObserver:self
                                              selector:@selector(didReceiveNewContentSizeCategory:)
@@ -134,7 +139,18 @@ RCT_EXPORT_MODULE()
                                              selector:@selector(voiceVoiceOverStatusDidChange:)
                                                  name:UIAccessibilityVoiceOverStatusDidChangeNotification
                                                object:nil];
+#else // [macOS
+        [[NSWorkspace sharedWorkspace] addObserver:self
+                                        forKeyPath:@"voiceOverEnabled"
+                                           options:(NSKeyValueObservingOptionNew | NSKeyValueObservingOptionOld)
+                                           context:AccessibilityVoiceOverChangeContext];
+        [[[NSWorkspace sharedWorkspace] notificationCenter] addObserver:self
+                                                 selector:@selector(accessibilityDisplayOptionsChange:)
+                                                     name:NSWorkspaceAccessibilityDisplayOptionsDidChangeNotification
+                                                   object:nil];
+#endif // macOS]
 
+#if !TARGET_OS_OSX // [macOS]
     self.contentSizeCategory = RCTSharedApplication().preferredContentSizeCategory;
     _isBoldTextEnabled = UIAccessibilityIsBoldTextEnabled();
     _isGrayscaleEnabled = UIAccessibilityIsGrayscaleEnabled();
@@ -144,10 +160,28 @@ RCT_EXPORT_MODULE()
     _isReduceTransparencyEnabled = UIAccessibilityIsReduceTransparencyEnabled();
     _isShowBordersEnabled = RCTIsShowBordersEnabled();
     _isVoiceOverEnabled = UIAccessibilityIsVoiceOverRunning();
+#else // [macOS
+    NSWorkspace *sharedWorkspace = [NSWorkspace sharedWorkspace];
+    _isInvertColorsEnabled = [sharedWorkspace accessibilityDisplayShouldInvertColors];
+    _isReduceMotionEnabled = [sharedWorkspace accessibilityDisplayShouldReduceMotion];
+    _isReduceTransparencyEnabled = [sharedWorkspace accessibilityDisplayShouldReduceTransparency];
+    _isVoiceOverEnabled = [sharedWorkspace isVoiceOverEnabled];
+    _isHighContrastEnabled = [sharedWorkspace accessibilityDisplayShouldIncreaseContrast];
+#endif // macOS]
   }
   return self;
 }
 
+#if TARGET_OS_OSX // [macOS
+- (void)dealloc
+{
+  [[NSWorkspace sharedWorkspace] removeObserver:self
+                                     forKeyPath:@"voiceOverEnabled"
+                                        context:AccessibilityVoiceOverChangeContext];
+}
+#endif // macOS]
+
+#if !TARGET_OS_OSX // [macOS]
 - (void)didReceiveNewContentSizeCategory:(NSNotification *)note
 {
   self.contentSizeCategory = note.userInfo[UIContentSizeCategoryNewValueKey];
@@ -229,6 +263,11 @@ RCT_EXPORT_MODULE()
 #pragma clang diagnostic ignored "-Wdeprecated-declarations"
     [[_moduleRegistry moduleForName:"EventDispatcher"] sendDeviceEventWithName:@"darkerSystemColorsChanged"
                                                                           body:@(_isDarkerSystemColorsEnabled)];
+    // [macOS Also fire the highContrastChanged event for iOS
+    _isHighContrastEnabled = newDarkerSystemColorsEnabled;
+    [[_moduleRegistry moduleForName:"EventDispatcher"] sendDeviceEventWithName:@"highContrastChanged"
+                                                                          body:@(_isDarkerSystemColorsEnabled)];
+    // macOS]
 
 #pragma clang diagnostic pop
   }
@@ -265,6 +304,71 @@ RCT_EXPORT_MODULE()
   BOOL isVoiceOverEnabled = UIAccessibilityIsVoiceOverRunning();
   [self _setIsVoiceOverEnabled:isVoiceOverEnabled];
 }
+#else // [macOS
+- (void)accessibilityDisplayOptionsChange:(NSNotification *)notification
+{
+  BOOL newInvertColorsEnabled = [[NSWorkspace sharedWorkspace] accessibilityDisplayShouldInvertColors];
+  BOOL newReduceMotionEnabled = [[NSWorkspace sharedWorkspace] accessibilityDisplayShouldReduceMotion];
+  BOOL newReduceTransparencyEnabled = [[NSWorkspace sharedWorkspace] accessibilityDisplayShouldReduceTransparency];
+  BOOL newHighContrastEnabled = [[NSWorkspace sharedWorkspace] accessibilityDisplayShouldIncreaseContrast];
+
+
+  if (_isHighContrastEnabled != newHighContrastEnabled) {
+    _isHighContrastEnabled = newHighContrastEnabled;
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
+    [[_moduleRegistry moduleForName:"EventDispatcher"] sendDeviceEventWithName:@"highContrastChanged"
+                                                                          body:@(_isHighContrastEnabled)];
+#pragma clang diagnostic pop
+  }
+  if (_isInvertColorsEnabled != newInvertColorsEnabled) {
+    _isInvertColorsEnabled = newInvertColorsEnabled;
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
+    [[_moduleRegistry moduleForName:"EventDispatcher"] sendDeviceEventWithName:@"invertColorsChanged"
+                                                                          body:@(_isInvertColorsEnabled)];
+#pragma clang diagnostic pop
+  }
+  if (_isReduceMotionEnabled != newReduceMotionEnabled) {
+    _isReduceMotionEnabled = newReduceMotionEnabled;
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
+    [[_moduleRegistry moduleForName:"EventDispatcher"] sendDeviceEventWithName:@"reduceMotionChanged"
+                                                                          body:@(_isReduceMotionEnabled)];
+#pragma clang diagnostic pop
+  }
+  if (_isReduceTransparencyEnabled != newReduceTransparencyEnabled) {
+    _isReduceTransparencyEnabled = newReduceTransparencyEnabled;
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
+    [[_moduleRegistry moduleForName:"EventDispatcher"] sendDeviceEventWithName:@"reduceTransparencyChanged"
+                                                                          body:@(_isReduceTransparencyEnabled)];
+#pragma clang diagnostic pop
+  }
+}
+
+- (void)observeValueForKeyPath:(NSString *)keyPath
+                      ofObject:(id)object
+                        change:(NSDictionary *)change
+                       context:(void *)context {
+  if (context == AccessibilityVoiceOverChangeContext) {
+    BOOL newIsVoiceOverEnabled = [[NSWorkspace sharedWorkspace] isVoiceOverEnabled];
+    if (_isVoiceOverEnabled != newIsVoiceOverEnabled) {
+      _isVoiceOverEnabled = newIsVoiceOverEnabled;
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
+      [[_moduleRegistry moduleForName:"EventDispatcher"] sendDeviceEventWithName:@"screenReaderChanged"
+                                                                            body:@(_isVoiceOverEnabled)];
+#pragma clang diagnostic pop
+    }
+  } else {
+    [super observeValueForKeyPath:keyPath
+                         ofObject:object
+                           change:change
+                          context:context];
+  }
+}
+#endif // macOS]
 
 - (void)_setIsVoiceOverEnabled:(BOOL)isVoiceOverEnabled
 {
@@ -313,6 +417,7 @@ RCT_EXPORT_MODULE()
 
 - (NSDictionary<NSString *, NSNumber *> *)multipliers
 {
+#if !TARGET_OS_OSX // [macOS]
   if (_multipliers == nil) {
     _multipliers = @{
       UIContentSizeCategoryExtraSmall : @0.823,
@@ -329,6 +434,7 @@ RCT_EXPORT_MODULE()
       UIContentSizeCategoryAccessibilityExtraExtraExtraLarge : @3.571
     };
   }
+#endif // [macOS]
   return _multipliers;
 }
 
@@ -336,6 +442,7 @@ RCT_EXPORT_MODULE()
     (JS::NativeAccessibilityManager::SpecSetAccessibilityContentSizeMultipliersJSMultipliers &)JSMultipliers
 {
   NSMutableDictionary<NSString *, NSNumber *> *multipliers = [NSMutableDictionary new];
+#if !TARGET_OS_OSX // [macOS]
   setMultipliers(multipliers, UIContentSizeCategoryExtraSmall, JSMultipliers.extraSmall());
   setMultipliers(multipliers, UIContentSizeCategorySmall, JSMultipliers.small());
   setMultipliers(multipliers, UIContentSizeCategoryMedium, JSMultipliers.medium());
@@ -352,6 +459,7 @@ RCT_EXPORT_MODULE()
       multipliers,
       UIContentSizeCategoryAccessibilityExtraExtraExtraLarge,
       JSMultipliers.accessibilityExtraExtraExtraLarge());
+#endif // [macOS]
   self.multipliers = multipliers;
 }
 
@@ -368,14 +476,31 @@ static void setMultipliers(
 - (void)setAccessibilityFocus:(double)reactTag
 {
   dispatch_async(dispatch_get_main_queue(), ^{
-    UIView *view = [self.viewRegistry_DEPRECATED viewForReactTag:@(reactTag)];
+    RCTPlatformView *view = [self.viewRegistry_DEPRECATED viewForReactTag:@(reactTag)]; // [macOS]
+#if !TARGET_OS_OSX // [macOS]
     UIAccessibilityPostNotification(UIAccessibilityLayoutChangedNotification, view);
+#else // [macOS
+    [[view window] makeFirstResponder:view];
+    NSAccessibilityPostNotification(view, NSAccessibilityLayoutChangedNotification);
+#endif // macOS]
   });
 }
 
 - (void)announceForAccessibility:(NSString *)announcement
 {
+#if !TARGET_OS_OSX // [macOS]
   UIAccessibilityPostNotification(UIAccessibilityAnnouncementNotification, announcement);
+#else // [macOS
+  dispatch_async(dispatch_get_main_queue(), ^{
+    NSAccessibilityPostNotificationWithUserInfo(
+                                                NSApp,
+                                                NSAccessibilityAnnouncementRequestedNotification,
+                                                @{NSAccessibilityAnnouncementKey : announcement,
+                                                  NSAccessibilityPriorityKey : @(NSAccessibilityPriorityHigh)
+                                                }
+                                                );
+  });
+#endif // macOS]
 }
 
 - (void)
@@ -384,6 +509,7 @@ static void setMultipliers(
                                     (JS::NativeAccessibilityManager::SpecAnnounceForAccessibilityWithOptionsOptions &)
                                         options
 {
+#if !TARGET_OS_OSX // [macOS]
   NSMutableDictionary<NSString *, id> *attrsDictionary = [NSMutableDictionary new];
   if (options.queue()) {
     attrsDictionary[UIAccessibilitySpeechAttributeQueueAnnouncement] = @(*(options.queue()) ? YES : NO);
@@ -413,6 +539,18 @@ static void setMultipliers(
   } else {
     UIAccessibilityPostNotification(UIAccessibilityAnnouncementNotification, announcement);
   }
+#else // [macOS
+  NSAccessibilityPriorityLevel announcementPriority = options.queue() ? NSAccessibilityPriorityLow : NSAccessibilityPriorityHigh;
+  dispatch_async(dispatch_get_main_queue(), ^{
+    NSAccessibilityPostNotificationWithUserInfo(
+                                                NSApp,
+                                                NSAccessibilityAnnouncementRequestedNotification,
+                                                @{NSAccessibilityAnnouncementKey : announcement,
+                                                  NSAccessibilityPriorityKey : @(announcementPriority)
+                                                }
+                                                );
+  });
+#endif // macOS]
 }
 
 - (void)getMultiplier:(RCTResponseSenderBlock)callback
@@ -451,11 +589,15 @@ static void setMultipliers(
 - (void)getCurrentPrefersCrossFadeTransitionsState:(RCTResponseSenderBlock)onSuccess
                                            onError:(__unused RCTResponseSenderBlock)onError
 {
+#if !TARGET_OS_OSX // [macOS]
   if (@available(iOS 14.0, *)) {
     onSuccess(@[ @(UIAccessibilityPrefersCrossFadeTransitions()) ]);
   } else {
     onSuccess(@[ @(false) ]);
   }
+#else // [macOS
+  onSuccess(@[ @(false) ]); // iOS only
+#endif // macOS]
 }
 
 - (void)getCurrentReduceTransparencyState:(RCTResponseSenderBlock)onSuccess
@@ -473,6 +615,16 @@ static void setMultipliers(
 {
   onSuccess(@[ @(_isVoiceOverEnabled) ]);
 }
+
+// [macOS Implement for both iOS and macOS
+RCT_EXPORT_METHOD(getCurrentHighContrastState
+                  : (RCTResponseSenderBlock)onSuccess onError
+                  : (__unused RCTResponseSenderBlock)onError)
+{
+  onSuccess(@[ @(_isHighContrastEnabled) ]);
+}
+// macOS]
+
 
 - (std::shared_ptr<facebook::react::TurboModule>)getTurboModule:
     (const facebook::react::ObjCTurboModule::InitParams &)params

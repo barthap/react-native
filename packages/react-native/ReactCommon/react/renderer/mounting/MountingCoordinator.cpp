@@ -11,7 +11,7 @@
 #include <react/debug/react_native_assert.h>
 #include <react/featureflags/ReactNativeFeatureFlags.h>
 #include <react/renderer/mounting/ShadowViewMutation.h>
-#include <react/utils/LowPriorityExecutor.h>
+#include <react/utils/HostLowPriorityExecutor.h>
 #include <condition_variable>
 #include "updateMountedFlag.h"
 

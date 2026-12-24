@@ -40,7 +40,7 @@ Pod::Spec.new do |s|
   add_dependency(s, "React-jsinspectorcdp", :framework_name => 'jsinspector_moderncdp')
   add_dependency(s, "React-jsinspectortracing", :framework_name => 'jsinspector_moderntracing')
   s.dependency "React-callinvoker", version
-  add_dependency(s, "React-runtimeexecutor", :additional_framework_paths => ["platform/ios"])
+  add_dependency(s, "React-runtimeexecutor", :additional_framework_paths => ReactNativeHostPlatform.local_include_dirs("runtimeexecutor"))
   s.dependency "React-perflogger", version
   s.dependency "React-jserrorhandler", version
   s.dependency "React-jsi", version
@@ -48,7 +48,8 @@ Pod::Spec.new do |s|
   s.dependency "React-debug", version
   s.dependency "React-timing", version
   s.dependency "React-cxxstableapi"
-  add_dependency(s, "React-utils", :additional_framework_paths => ["react/utils/platform/ios"])
+  s.dependency "React-hostplatform"
+  add_dependency(s, "React-utils", :additional_framework_paths => ReactNativeHostPlatform.include_dirs("react/utils"))
 
   s.resource_bundles = {'React-cxxreact_privacy' => 'PrivacyInfo.xcprivacy'}
 

@@ -1,0 +1,136 @@
+{
+  "name": "@rn-agnostic/android",
+  "version": "0.89.1",
+  "private": true,
+  "description": "Android host platform for React Native",
+  "license": "MIT",
+  "reactNative": {
+    "platform": {
+      "name": "android",
+      "hostPlatform": "./hostplatform",
+      "libraries": {
+        "hermes/executor": {
+          "links": [
+            "reactnative"
+          ]
+        },
+        "hermes/inspector-modern": {
+          "links": [
+            "reactnative"
+          ]
+        },
+        "react/nativemodule/core": {
+          "sources": [
+            "platform/android/ReactCommon/*.cpp"
+          ],
+          "includeDirs": [
+            "platform/android"
+          ],
+          "links": [
+            "fbjni",
+            "reactnativejni"
+          ]
+        },
+        "react/renderer/components/modal": {
+          "sources": [
+            "platform/android/*.cpp"
+          ]
+        },
+        "react/renderer/components/scrollview": {
+          "sources": [
+            "platform/android/react/renderer/components/scrollview/*.cpp"
+          ],
+          "includeDirs": [
+            "platform/android"
+          ],
+          "privateIncludeDirs": [
+            "platform/android/react/renderer/components/scrollview"
+          ]
+        },
+        "react/renderer/components/text": {
+          "sources": [
+            "platform/android/react/renderer/components/text/*.cpp"
+          ],
+          "includeDirs": [
+            "platform/android"
+          ],
+          "privateIncludeDirs": [
+            "platform/android/react/renderer/components/text"
+          ]
+        },
+        "react/renderer/components/view": {
+          "sources": [
+            "platform/android/react/renderer/components/view/*.cpp"
+          ],
+          "includeDirs": [
+            "platform/android"
+          ]
+        },
+        "react/renderer/graphics": {
+          "sources": [
+            "platform/android/react/renderer/graphics/*.cpp"
+          ],
+          "includeDirs": [
+            "platform/android"
+          ],
+          "links": [
+            "fbjni"
+          ]
+        },
+        "react/renderer/imagemanager": {
+          "sources": [
+            "platform/android/react/renderer/imagemanager/*.cpp"
+          ],
+          "includeDirs": [
+            "platform/android"
+          ],
+          "links": [
+            "mapbufferjni",
+            "reactnativejni"
+          ]
+        },
+        "react/renderer/textlayoutmanager": {
+          "sources": [
+            "platform/android/react/renderer/textlayoutmanager/*.cpp"
+          ],
+          "includeDirs": [
+            "platform/android"
+          ],
+          "links": [
+            "fbjni",
+            "mapbufferjni",
+            "reactnativejni"
+          ]
+        },
+        "react/runtime": {
+          "links": [
+            "fabricjni",
+            "react_featureflagsjni",
+            "turbomodulejsijni"
+          ]
+        },
+        "react/runtime/hermes": {
+          "links": [
+            "reactnative"
+          ]
+        },
+        "react/utils": {
+          "sources": [
+            "platform/android/react/utils/*.cpp"
+          ],
+          "includeDirs": [
+            "platform/android"
+          ]
+        },
+        "runtimeexecutor": {
+          "sources": [
+            "platform/cxx/ReactCommon/*.cpp"
+          ],
+          "includeDirs": [
+            "platform/cxx"
+          ]
+        }
+      }
+    }
+  }
+}

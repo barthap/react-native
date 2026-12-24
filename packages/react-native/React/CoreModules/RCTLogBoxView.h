@@ -7,16 +7,25 @@
 
 #import <React/RCTSurfacePresenterStub.h>
 #import <React/RCTSurfaceView.h>
-#import <UIKit/UIKit.h>
+#import <React/RCTUIKit.h> // [macOS]
 
+#if !TARGET_OS_OSX // [macOS]
 @interface RCTLogBoxView : UIWindow
+#else // [macOS
+@interface RCTLogBoxView : NSWindow
+#endif // macOS]
 
+#if !TARGET_OS_OSX // [macOS]
 - (instancetype)initWithFrame:(CGRect)frame;
+#endif // [macOS]
 
-- (void)createRootViewController:(UIView *)view;
+- (void)createRootViewController:(RCTPlatformView *)view; // [macOS]
 
-- (instancetype)initWithWindow:(UIWindow *)window surfacePresenter:(id<RCTSurfacePresenterStub>)surfacePresenter;
+- (instancetype)initWithWindow:(RCTPlatformWindow *)window surfacePresenter:(id<RCTSurfacePresenterStub>)surfacePresenter; // [macOS]
 
 - (void)show;
+#if TARGET_OS_OSX // [macOS
+- (void)setHidden:(BOOL)hidden;
+#endif // macOS]
 
 @end

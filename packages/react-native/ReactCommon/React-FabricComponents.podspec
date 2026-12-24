@@ -26,12 +26,11 @@ header_search_path = [
 
 if ENV['USE_FRAMEWORKS']
   header_search_path = header_search_path + [
-    "\"$(PODS_TARGET_SRCROOT)/react/renderer/textlayoutmanager/platform/ios\"",
-    "\"$(PODS_TARGET_SRCROOT)/react/renderer/components/scrollview/platform/cxx\"",
-    "\"$(PODS_TARGET_SRCROOT)/react/renderer/components/scrollview/platform/ios\"",
-    "\"$(PODS_TARGET_SRCROOT)/react/renderer/components/textinput/platform/ios\"",
-    "\"$(PODS_TARGET_SRCROOT)/react/renderer/components/text/platform/cxx\"",
-    "\"$(PODS_TARGET_SRCROOT)/react/renderer/components/view/platform/cxx\"",
+    *ReactNativeHostPlatform.search_paths("react/renderer/textlayoutmanager"),
+    *ReactNativeHostPlatform.search_paths("react/renderer/components/scrollview"),
+    *ReactNativeHostPlatform.search_paths("react/renderer/components/textinput"),
+    *ReactNativeHostPlatform.search_paths("react/renderer/components/text"),
+    *ReactNativeHostPlatform.search_paths("react/renderer/components/view"),
   ]
 
   if ReactNativeCoreUtils.build_rncore_from_source()
@@ -73,6 +72,7 @@ Pod::Spec.new do |s|
   s.dependency "React-Core"
   s.dependency "React-debug"
   s.dependency "React-cxxstableapi"
+  s.dependency "React-hostplatform"
   s.dependency "React-featureflags"
   s.dependency "React-utils"
   s.dependency "React-runtimescheduler"
@@ -81,12 +81,11 @@ Pod::Spec.new do |s|
 
   add_dependency(s, "React-RCTFBReactNativeSpec")
   add_dependency(s, "React-rendererdebug")
-  add_dependency(s, "React-graphics", :additional_framework_paths => ["react/renderer/graphics/platform/ios"])
-  add_dependency(s, "React-ImageManager", :additional_framework_paths => ["react/renderer/imagemanager/platform/ios"])
+  add_dependency(s, "React-graphics", :additional_framework_paths => ReactNativeHostPlatform.include_dirs("react/renderer/graphics"))
+  add_dependency(s, "React-ImageManager", :additional_framework_paths => ReactNativeHostPlatform.include_dirs("react/renderer/imagemanager"))
   add_dependency(s, "React-Fabric", :additional_framework_paths => [
-    "react/renderer/components/scrollview/platform/cxx",
-    "react/renderer/components/scrollview/platform/ios",
-    "react/renderer/components/view/platform/cxx"
+    *ReactNativeHostPlatform.include_dirs("react/renderer/components/scrollview"),
+    *ReactNativeHostPlatform.include_dirs("react/renderer/components/view")
   ])
 
   depend_on_js_engine(s)
@@ -116,17 +115,17 @@ Pod::Spec.new do |s|
 
     ss.subspec "text" do |sss|
       sss.source_files         = podspec_sources(["react/renderer/components/text/*.{m,mm,cpp,h}",
-                                  "react/renderer/components/text/platform/cxx/**/*.{m,mm,cpp,h}"],
+                                  *ReactNativeHostPlatform.sources("react/renderer/components/text")],
                                   ["react/renderer/components/text/*.h",
-                                  "react/renderer/components/text/platform/cxx/**/*.h"])
+                                  *ReactNativeHostPlatform.headers("react/renderer/components/text")])
       sss.header_dir           = "react/renderer/components/text"
     end
 
     ss.subspec "iostextinput" do |sss|
       sss.source_files         = podspec_sources(["react/renderer/components/textinput/*.{m,mm,cpp,h}",
-                                  "react/renderer/components/textinput/platform/ios/**/*.{m,mm,cpp,h}"],
+                                  *ReactNativeHostPlatform.sources("react/renderer/components/textinput")],
                                   ["react/renderer/components/textinput/*.h",
-                                  "react/renderer/components/textinput/platform/ios/**/*.h"])
+                                  *ReactNativeHostPlatform.headers("react/renderer/components/textinput")])
       sss.header_dir           = "react/renderer/components/iostextinput"
     end
 
@@ -164,9 +163,9 @@ Pod::Spec.new do |s|
 
   s.subspec "textlayoutmanager" do |ss|
     ss.dependency             "React-Fabric"
-    ss.source_files         = podspec_sources(["react/renderer/textlayoutmanager/platform/ios/**/*.{m,mm,cpp,h}",
+    ss.source_files         = podspec_sources([*ReactNativeHostPlatform.sources("react/renderer/textlayoutmanager"),
                                 "react/renderer/textlayoutmanager/*.{m,mm,cpp,h}"],
-                                ["react/renderer/textlayoutmanager/platform/ios/**/*.h",
+                                [*ReactNativeHostPlatform.headers("react/renderer/textlayoutmanager"),
                                 "react/renderer/textlayoutmanager/*.{h}"])
     ss.exclude_files        = "react/renderer/textlayoutmanager/tests",
                               "react/renderer/textlayoutmanager/platform/android",

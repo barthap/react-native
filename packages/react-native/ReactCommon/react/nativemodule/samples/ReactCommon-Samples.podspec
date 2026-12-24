@@ -37,7 +37,12 @@ Pod::Spec.new do |s|
                                "USE_HEADERMAP" => "YES",
                                "CLANG_CXX_LANGUAGE_STANDARD" => rct_cxx_language_standard(),
                                "GCC_WARN_PEDANTIC" => "YES" }
-  s.framework = "UIKit"
+  s.frameworks = "CoreGraphics"
+  # [macOS Restrict UIKit to iOS and visionOS
+  s.ios.framework = "UIKit" 
+  s.visionos.framework = "UIKit" 
+  s.osx.framework = "Appkit" 
+  # macOS]
 
   if ENV['USE_FRAMEWORKS']
     # Do not use resolve_use_frameworks here - since we're including source files.
@@ -48,7 +53,7 @@ Pod::Spec.new do |s|
 
 
   s.source_files = "ReactCommon/**/*.{cpp,h}",
-        "platform/ios/**/*.{mm,cpp,h}"
+        *ReactNativeHostPlatform.local_sources("react/nativemodule/samples")
 
   s.dependency "React-Core"
   s.dependency "React-cxxreact"

@@ -12,6 +12,8 @@
 #include <react/renderer/graphics/ColorComponents.h>
 #include <react/utils/hash_combine.h>
 #include <cmath>
+#include <string>
+#include <vector>
 
 namespace facebook::react {
 
@@ -22,9 +24,19 @@ struct DynamicColor {
   int32_t highContrastDarkColor = 0;
 };
 
+#if TARGET_OS_OSX // [macOS
+struct ColorWithSystemEffect {
+  int32_t color = 0;
+  std::string effect;
+};
+#endif // macOS]
+
 struct Color {
   Color(int32_t color);
   Color(const DynamicColor &dynamicColor);
+#if TARGET_OS_OSX // [macOS
+  Color(const ColorWithSystemEffect &colorWithSystemEffect);
+#endif // macOS]
   Color(const ColorComponents &components);
   constexpr Color() : uiColor_(nullptr), uiColorHashValue_(0) {};
   int32_t getColor() const;

@@ -594,10 +594,20 @@ type ScrollViewBaseProps = Readonly<{
    */
   horizontal?: ?boolean,
   /**
+   * When true, the scroll view's indicator is shown in an overlay. // [macOS
+   * This does does not take up any content view space.
+   * https://developer.apple.com/documentation/appkit/nsscrollerstyle/nsscrollerstyleoverlay // macOS]
+   */
+  hasOverlayStyleIndicator?: ?boolean, // [macOS]
+  /**
    * If sticky headers should stick at the bottom instead of the top of the
    * ScrollView. This is usually used with inverted ScrollViews.
    */
   invertStickyHeaders?: ?boolean,
+  /**
+   * Reverses the direction of scroll. Uses native inversion on macOS and scale transforms of -1 elsewhere // [macOS]
+   */
+  inverted?: ?boolean, // [macOS]
   /**
    * Determines whether the keyboard gets dismissed in response to a drag.
    *
@@ -838,6 +848,7 @@ export type ScrollViewProps = Readonly<{
 }>;
 
 type ScrollViewState = {
+  contentKey: number, // [macOS]
   layoutHeight: ?number,
 };
 
@@ -927,6 +938,7 @@ class ScrollView extends React.Component<ScrollViewProps, ScrollViewState> {
   _subscriptionKeyboardDidHide: ?EventSubscription = null;
 
   state: ScrollViewState = {
+    contentKey: 1, // [macOS]
     layoutHeight: null,
   };
 
@@ -1148,7 +1160,10 @@ class ScrollView extends React.Component<ScrollViewProps, ScrollViewState> {
       },
       animated?: boolean, // deprecated, put this inside the rect argument instead
     ) => {
-      invariant(Platform.OS === 'ios', 'zoomToRect is not implemented');
+      invariant(
+        Platform.OS === 'ios' || Platform.OS === 'macos', // [macOS]
+        'zoomToRect is not implemented',
+      );
       if ('animated' in rect) {
         this._animated = rect.animated;
         delete rect.animated;
@@ -1286,6 +1301,16 @@ class ScrollView extends React.Component<ScrollViewProps, ScrollViewState> {
         previousHeader.setNextHeaderY(layoutY);
     }
   }
+
+  // [macOS
+  _handlePreferredScrollerStyleDidChange = (event: ScrollEvent) => {
+    this.setState({contentKey: this.state.contentKey + 1});
+  }; // macOS]
+
+  // [macOS
+  _handleInvertedDidChange = () => {
+    this.setState({contentKey: this.state.contentKey + 1});
+  }; // macOS]
 
   _handleScroll = (e: ScrollEvent) => {
     this._observedScrollSinceBecomingResponder = true;
@@ -1881,6 +1906,8 @@ class ScrollView extends React.Component<ScrollViewProps, ScrollViewState> {
             : this.props.removeClippedSubviews
         }
         removeClippedSubviewsMargin={this.props.removeClippedSubviewsMargin}
+        key={this.state.contentKey} // [macOS]
+        inverted={this.props.inverted} // [macOS]
         collapsable={false}
         collapsableChildren={!preserveChildren}>
         {children}
@@ -1909,6 +1936,9 @@ class ScrollView extends React.Component<ScrollViewProps, ScrollViewState> {
       // Override the onContentSizeChange from props, since this event can
       // bubble up from TextInputs
       onContentSizeChange: null,
+      onInvertedDidChange: this._handleInvertedDidChange, // [macOS]
+      onPreferredScrollerStyleDidChange:
+        this._handlePreferredScrollerStyleDidChange, // [macOS]
       onLayout: this._handleLayout,
       onMomentumScrollBegin: this._handleMomentumScrollBegin,
       onMomentumScrollEnd: this._handleMomentumScrollEnd,
@@ -1947,6 +1977,11 @@ class ScrollView extends React.Component<ScrollViewProps, ScrollViewState> {
           this.props.pagingEnabled === true &&
           this.props.snapToInterval == null &&
           this.props.snapToOffsets == null,
+        // [macOS
+        macos:
+          this.props.pagingEnabled === true &&
+          this.props.snapToInterval == null &&
+          this.props.snapToOffsets == null, // macOS]
         // on Android, pagingEnabled must be set to true to have snapToInterval / snapToOffsets work
         android:
           this.props.pagingEnabled === true ||

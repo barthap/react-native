@@ -240,6 +240,25 @@ void TextInputEventEmitter::onInsertInputSuggestion(
       });
 }
 
+void TextInputEventEmitter::onAutoCorrectChange(
+    const Metrics& textInputMetrics) const {
+  dispatchTextInputEvent("autoCorrectChange", textInputMetrics);
+}
+
+void TextInputEventEmitter::onSpellCheckChange(
+    const Metrics& textInputMetrics) const {
+  dispatchTextInputEvent("spellCheckChange", textInputMetrics);
+}
+
+void TextInputEventEmitter::onGrammarCheckChange(
+    const Metrics& textInputMetrics) const {
+  dispatchTextInputEvent("grammarCheckChange", textInputMetrics);
+}
+
+void TextInputEventEmitter::onPaste(const ValueFactory& payload) const {
+  dispatchEvent("paste", payload);
+}
+
 void TextInputEventEmitter::dispatchTextInputEvent(
     const std::string& name,
     const Metrics& textInputMetrics,

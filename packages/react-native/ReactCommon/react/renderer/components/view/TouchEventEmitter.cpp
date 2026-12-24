@@ -27,6 +27,7 @@ static jsi::Value touchesPayload(
   for (const auto& touch : touches) {
     auto object = jsi::Object(runtime);
     setTouchPayload(object, runtime, touch);
+    hostplatform::view::setTouchPayload(runtime, object, touch);
     array.setValueAtIndex(runtime, i++, object);
   }
   return array;
@@ -46,6 +47,7 @@ static jsi::Value touchEventPayload(
   if (!event.changedTouches.empty()) {
     const auto& firstChangedTouch = *event.changedTouches.begin();
     setTouchPayload(object, runtime, firstChangedTouch);
+    hostplatform::view::setTouchPayload(runtime, object, firstChangedTouch);
   }
   return object;
 }
@@ -107,6 +109,10 @@ void TouchEventEmitter::onTouchEnd(TouchEvent event) const {
 void TouchEventEmitter::onTouchCancel(TouchEvent event) const {
   dispatchTouchEvent(
       "touchCancel", std::move(event), RawEvent::Category::ContinuousEnd);
+}
+
+void TouchEventEmitter::onAuxClick(PointerEvent event) const {
+  dispatchPointerEvent("auxClick", std::move(event), RawEvent::Category::Discrete);
 }
 
 void TouchEventEmitter::onClick(PointerEvent event) const {

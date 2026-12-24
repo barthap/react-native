@@ -10,6 +10,7 @@ import com.facebook.react.internal.PrivateReactExtension
 import com.facebook.react.tasks.internal.*
 import com.facebook.react.tasks.internal.utils.*
 import de.undercouch.gradle.tasks.download.Download
+import groovy.json.JsonSlurper
 import java.nio.file.Paths
 import kotlinx.validation.api.dump
 import kotlinx.validation.api.filterOutAnnotated
@@ -41,6 +42,30 @@ val downloadsDir =
     }
 val thirdPartyNdkDir = File("$buildDir/third-party-ndk")
 val reactNativeRootDir = projectDir.parent
+
+// The package.json of the host platform. It lists what the platform supplies for each
+// ReactCommon library. See ReactCommon/cmake-utils/react-native-host-platform.cmake.
+val hostPlatformManifest =
+    providers
+        .exec {
+          workingDir(File(reactNativeRootDir).canonicalFile)
+          commandLine("node", "-p", "require.resolve('@rn-agnostic/android/package.json')")
+        }
+        .standardOutput
+        .asText
+        .get()
+        .trim()
+
+@Suppress("UNCHECKED_CAST")
+fun hostPlatformHeaders(library: String): Array<Pair<String, String>> {
+  val manifest = JsonSlurper().parse(File(hostPlatformManifest)) as Map<String, Any>
+  val platform = (manifest["reactNative"] as Map<String, Any>)["platform"] as Map<String, Any>
+  val entry = (platform["libraries"] as Map<String, Map<String, List<String>>>).getValue(library)
+  return entry
+      .getValue("includeDirs")
+      .map { Pair("../ReactCommon/$library/$it/", "") }
+      .toTypedArray()
+}
 
 // We put the publishing version from gradle.properties inside ext. so other
 // subprojects can access it as well.
@@ -161,14 +186,14 @@ val preparePrefab by
                       // react_renderer_graphics
                       Pair("../ReactCommon/react/renderer/graphics/", "react/renderer/graphics/"),
                       Pair("../ReactCommon/react/renderer/graphics/React/", "React/"),
-                      Pair("../ReactCommon/react/renderer/graphics/platform/android/", ""),
+                      *hostPlatformHeaders("react/renderer/graphics"),
                       // react_renderer_imagemanager
                       Pair(
                           "../ReactCommon/react/renderer/imagemanager/",
                           "react/renderer/imagemanager/",
                       ),
                       Pair("../ReactCommon/react/renderer/imagemanager/React/", "React/"),
-                      Pair("../ReactCommon/react/renderer/imagemanager/platform/android/", ""),
+                      *hostPlatformHeaders("react/renderer/imagemanager"),
                       // react_renderer_mounting
                       Pair("../ReactCommon/react/renderer/mounting/", "react/renderer/mounting/"),
                       // react_renderer_scheduler
@@ -177,7 +202,7 @@ val preparePrefab by
                       Pair("../ReactCommon/react/renderer/uimanager/", "react/renderer/uimanager/"),
                       // react_utils
                       Pair("../ReactCommon/react/utils/", "react/utils/"),
-                      Pair("../ReactCommon/react/utils/platform/android/", ""),
+                      *hostPlatformHeaders("react/utils"),
                       Pair("../ReactCommon/react/utils/React/", "React/"),
                       // rrc_image
                       Pair(
@@ -194,7 +219,7 @@ val preparePrefab by
                           "../ReactCommon/react/renderer/components/view/React/",
                           "React/",
                       ),
-                      Pair("../ReactCommon/react/renderer/components/view/platform/android/", ""),
+                      *hostPlatformHeaders("react/renderer/components/view"),
                       // rrc_root
                       Pair(
                           "../ReactCommon/react/renderer/components/root/",
@@ -211,20 +236,22 @@ val preparePrefab by
                       ),
                       // runtimeexecutor
                       Pair("../ReactCommon/runtimeexecutor/", ""),
-                      Pair("../ReactCommon/runtimeexecutor/platform/cxx/", ""),
+                      *hostPlatformHeaders("runtimeexecutor"),
+                      // bindings of the host platform
+                      Pair(File(File(hostPlatformManifest).parentFile, "hostplatform/").absolutePath, ""),
                       Pair("../ReactCommon/runtimeexecutor/React/", "React/"),
                       // react_renderer_textlayoutmanager
                       Pair(
                           "../ReactCommon/react/renderer/textlayoutmanager/",
                           "react/renderer/textlayoutmanager/",
                       ),
-                      Pair("../ReactCommon/react/renderer/textlayoutmanager/platform/android/", ""),
+                      *hostPlatformHeaders("react/renderer/textlayoutmanager"),
                       // rrc_text
                       Pair(
                           "../ReactCommon/react/renderer/components/text/",
                           "react/renderer/components/text/",
                       ),
-                      Pair("../ReactCommon/react/renderer/components/text/platform/android/", ""),
+                      *hostPlatformHeaders("react/renderer/components/text"),
                       Pair(
                           "../ReactCommon/react/renderer/attributedstring",
                           "react/renderer/attributedstring",
@@ -275,7 +302,7 @@ val preparePrefab by
                       Pair("../ReactCommon/react/bridging/React/", "React/"),
                       Pair("../ReactCommon/react/nativemodule/core/", ""),
                       Pair("../ReactCommon/react/nativemodule/core/React/", "React/"),
-                      Pair("../ReactCommon/react/nativemodule/core/platform/android/", ""),
+                      *hostPlatformHeaders("react/nativemodule/core"),
                       Pair(
                           "../ReactCommon/react/renderer/componentregistry/",
                           "react/renderer/componentregistry/",
@@ -653,6 +680,7 @@ android {
             "-DREACT_COMMON_DIR=${reactNativeRootDir}/ReactCommon",
             "-DREACT_ANDROID_DIR=$projectDir",
             "-DREACT_BUILD_DIR=$buildDir",
+            "-DRN_HOST_PLATFORM_MANIFEST=$hostPlatformManifest",
             "-DANDROID_STL=c++_shared",
             "-DANDROID_TOOLCHAIN=clang",
             "-DCMAKE_POLICY_DEFAULT_CMP0069=NEW",

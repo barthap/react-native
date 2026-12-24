@@ -15,6 +15,7 @@
 #import <React/RCTInitializing.h>
 #import <React/RCTInvalidating.h>
 #import <React/RCTUtils.h>
+#import "UIView+React.h" // [macOS]
 #import <atomic>
 
 #import "CoreModulesPlugins.h"
@@ -27,14 +28,14 @@ using namespace facebook::react;
 @end
 
 @implementation RCTDeviceInfo {
-#if TARGET_OS_IOS && !TARGET_OS_MACCATALYST
+#if TARGET_OS_IOS && !TARGET_OS_MACCATALYST && !TARGET_OS_OSX // [macOS]
   UIInterfaceOrientation _currentInterfaceOrientation;
-#endif
+#endif // [macOS]
   NSDictionary *_currentInterfaceDimensions;
   BOOL _isFullscreen;
   std::atomic<BOOL> _invalidated;
 
-  __weak UIWindow *_applicationWindow;
+  __weak RCTPlatformWindow *_applicationWindow; // [macOS]
   NSDictionary * (^_dimensionsProvider)(void);
 }
 
@@ -84,17 +85,21 @@ RCT_EXPORT_MODULE()
 
 - (void)initialize
 {
+#if !TARGET_OS_OSX // [macOS]
   [[NSNotificationCenter defaultCenter] addObserver:self
                                            selector:@selector(didReceiveNewContentSizeMultiplier)
                                                name:RCTAccessibilityManagerDidUpdateMultiplierNotification
                                              object:[_moduleRegistry moduleForName:"AccessibilityManager"]];
+#endif // [macOS]
 
   _currentInterfaceDimensions = [self _exportedDimensions];
 
+#if TARGET_OS_IOS // [macOS] [visionOS]
   [[NSNotificationCenter defaultCenter] addObserver:self
                                            selector:@selector(interfaceOrientationDidChange)
                                                name:UIApplicationDidBecomeActiveNotification
                                              object:nil];
+#endif // [macOS]
 
   [[NSNotificationCenter defaultCenter] addObserver:self
                                            selector:@selector(interfaceFrameDidChange)
@@ -178,30 +183,56 @@ static BOOL RCTIsIPhoneNotched()
   return isIPhoneNotched;
 }
 
+
 static NSDictionary *RCTExportedDimensions(CGFloat fontScale)
 {
   RCTAssertMainQueue();
+#if !TARGET_OS_OSX // [macOS]
   UIWindow *mainWindow = RCTKeyWindow();
+#if !TARGET_OS_VISION // [visionOS]
   UIScreen *screen = mainWindow.screen;
   if (screen == nil) {
     screen = UIScreen.screens.firstObject;
   }
   CGSize screenSize = screen.bounds.size;
+#else // [visionOS
+  CGSize screenSize = CGSizeZero;
+#endif // visionOS]
+#else // [macOS
+  NSScreen *mainScreen = NSScreen.mainScreen;
+  CGSize screenSize = mainScreen.frame.size;
+  NSWindow *mainWindow = RCTKeyWindow();
+#endif // macOS]
 
   // We fallback to screen size if a key window is not found.
+#if !TARGET_OS_OSX // [macOS]
   CGSize windowSize = mainWindow != nil ? mainWindow.bounds.size : screenSize;
+#else // [macOS
+  CGSize windowSize = mainWindow != nil ? mainWindow.frame.size : screenSize;
+#endif // macOS]
+
+
+#if !TARGET_OS_OSX // [macOS]
+#if !TARGET_OS_VISION // [visionOS]
+  const CGFloat scale = screen.scale;
+#else // [visionOS
+  CGFloat scale = [UITraitCollection currentTraitCollection].displayScale;
+#endif // visionOS]
+#else //  [macOS
+  const CGFloat scale = mainScreen != nil ? mainScreen.backingScaleFactor : [NSScreen mainScreen].backingScaleFactor;
+#endif // macOS]
 
   NSDictionary<NSString *, NSNumber *> *dimsWindow = @{
     @"width" : @(windowSize.width),
     @"height" : @(windowSize.height),
-    @"scale" : @(screen.scale),
+    @"scale" : @(scale), // [macOS]
     @"fontScale" : @(fontScale)
   };
 
   NSDictionary<NSString *, NSNumber *> *dimsScreen = @{
     @"width" : @(screenSize.width),
     @"height" : @(screenSize.height),
-    @"scale" : @(screen.scale),
+    @"scale" : @(scale), // [macOS]
     @"fontScale" : @(fontScale)
   };
   return @{@"window" : dimsWindow, @"screen" : dimsScreen};
@@ -222,11 +253,16 @@ static NSDictionary *RCTExportedDimensions(CGFloat fontScale)
   RCTAssert(_moduleRegistry, @"Failed to get exported dimensions: RCTModuleRegistry is nil");
   RCTAccessibilityManager *accessibilityManager =
       (RCTAccessibilityManager *)[_moduleRegistry moduleForName:"AccessibilityManager"];
+#if !TARGET_OS_OSX // [macOS]
   // TODO(T225745315): For some reason, accessibilityManager is nil in some cases.
   // We default the fontScale to 1.0 in this case. This should be okay: if we assume
   // that accessibilityManager will eventually become available, js will eventually
   // be updated with the correct fontScale.
   CGFloat fontScale = accessibilityManager ? accessibilityManager.multiplier : 1.0;
+#else // [macOS
+  CGFloat fontScale = 1.0;
+#endif // macOS]
+
   return RCTExportedDimensions(fontScale);
 }
 
@@ -256,6 +292,7 @@ static NSDictionary *RCTExportedDimensions(CGFloat fontScale)
   });
 }
 
+#if TARGET_OS_IOS // [macOS] [visionOS]
 - (void)interfaceOrientationDidChange
 {
   [self invalidateCachedConstants];
@@ -292,6 +329,7 @@ static NSDictionary *RCTExportedDimensions(CGFloat fontScale)
   }
 #endif
 }
+#endif // [macOS] [visionOS]
 
 - (void)interfaceFrameDidChange
 {

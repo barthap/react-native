@@ -18,6 +18,7 @@ require_relative './cocoapods/new_architecture.rb'
 require_relative './cocoapods/local_podspec_patch.rb'
 require_relative './cocoapods/runtime.rb'
 require_relative './cocoapods/helpers.rb'
+require_relative './cocoapods/host_platform.rb'
 require_relative './cocoapods/privacy_manifest_utils.rb'
 require_relative './cocoapods/spm.rb'
 require_relative './cocoapods/rncore.rb'
@@ -37,17 +38,38 @@ def min_ios_version_supported
   return Helpers::Constants.min_ios_version_supported
 end
 
+# [macOS
+def min_macos_version_supported
+  return Helpers::Constants.min_macos_version_supported
+end
+# macOS]
+
+# [visionOS
+def min_visionos_version_supported
+  return Helpers::Constants.min_visionos_version_supported
+end
+# visionOS]
+
 # This function returns the min supported OS versions supported by React Native
 # By using this function, you won't have to manually change your Podfile
 # when we change the minimum version supported by the framework.
 def min_supported_versions
-  return  { :ios => min_ios_version_supported }
+  return  { :ios => min_ios_version_supported, :osx => min_macos_version_supported, :visionos => min_visionos_version_supported } # [macOS] [visionOS]
 end
 
 # This function prepares the project for React Native, before processing
 # all the target exposed by the framework.
-def prepare_react_native_project!
+#
+# Parameters:
+# - host_platform: the platform to build for: the name of a package `@rn-agnostic/<name>`, or the path of
+#   the platform's package.json. Without it, the platform is iOS, and other targets are an error.
+def prepare_react_native_project!(host_platform: nil)
   ReactNativePodsUtils.error_if_spm_injected
+  if host_platform.nil?
+    ReactNativeHostPlatform.use_default!
+  else
+    ReactNativeHostPlatform.use!(host_platform, app_path: Pod::Config.instance.installation_root)
+  end
 
   # Temporary solution to suppress duplicated GUID error & master specs repo warning.
   # Can be removed once we move to generate files outside pod install.
@@ -101,6 +123,8 @@ def use_react_native! (
   ReactNativePodsUtils.error_if_spm_injected
   error_if_try_to_use_jsc_from_core()
   warn_if_new_arch_disabled()
+  ReactNativeHostPlatform.use_default!
+  ReactNativeHostPlatform.check_target!(current_target_definition.platform&.name)
 
   react_native_path = Pod::Config.instance.installation_root.join(path)
   prefix = react_native_path.relative_path_from(Pod::Config.instance.installation_root)
@@ -188,6 +212,7 @@ def use_react_native! (
   if !ReactNativeCoreUtils.build_rncore_from_source()
     pod 'React-Core-prebuilt', :podspec => "#{prefix}/React-Core-prebuilt.podspec", :modular_headers => true
   end
+  pod 'React-RCTUIKit', :path => "#{prefix}/ReactApple/Libraries/RCTUIKit" # [macOS]
   rncore_pod 'React-Core', :path => "#{prefix}/"
   pod 'React-CoreModules', :path => "#{prefix}/React/CoreModules"
   rncore_pod 'React-RCTRuntime', :path => "#{prefix}/React/Runtime"
@@ -204,6 +229,8 @@ def use_react_native! (
   rncore_pod 'React-Core/RCTWebSocket', :path => "#{prefix}/"
   pod 'React-cxxreact', :path => "#{prefix}/ReactCommon/cxxreact"
   pod 'React-cxxstableapi', :path => "#{prefix}/ReactCommon/react/cxxstableapi"
+  host_platform_path = Pathname.new(ReactNativeHostPlatform.package_dir).relative_path_from(Pod::Config.instance.installation_root.realpath).to_s
+  ReactNativeHostPlatform.pods.each { |name| pod name, :path => host_platform_path }
   pod 'React-debug', :path => "#{prefix}/ReactCommon/react/debug"
   pod 'React-utils', :path => "#{prefix}/ReactCommon/react/utils"
   pod 'React-featureflags', :path => "#{prefix}/ReactCommon/react/featureflags"

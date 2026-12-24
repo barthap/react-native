@@ -5,7 +5,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-#import <UIKit/UIKit.h>
+#import <React/RCTUIKit.h> // [macOS]
 
 #import <React/RCTBorderStyle.h>
 #import <React/RCTDefines.h>
@@ -29,10 +29,10 @@ typedef struct {
 } RCTCornerInsets;
 
 typedef struct {
-  UIColor *top;
-  UIColor *left;
-  UIColor *bottom;
-  UIColor *right;
+  RCTPlatformColor *top; // [macOS]
+  RCTPlatformColor *left; // [macOS]
+  RCTPlatformColor *bottom; // [macOS]
+  RCTPlatformColor *right; // [macOS]
 } RCTBorderColors;
 
 /**
@@ -68,12 +68,13 @@ RCT_EXTERN CGPathRef RCTPathCreateWithRoundedRect(
  * by inspecting the image's `capInsets`.
  *
  * `borderInsets` defines the border widths for each edge.
+ * `scaleFactor` defines the backing scale factor of the device for supporting high-resolution drawing. // [macOS]
  */
-RCT_EXTERN UIImage *RCTGetBorderImage(
+RCT_EXTERN RCTUIImage *RCTGetBorderImage( // [macOS]
     RCTBorderStyle borderStyle,
     CGSize viewSize,
     RCTCornerRadii cornerRadii,
     UIEdgeInsets borderInsets,
     RCTBorderColors borderColors,
-    UIColor *backgroundColor,
+    RCTPlatformColor *backgroundColor, // [macOS]
     BOOL drawToEdge);

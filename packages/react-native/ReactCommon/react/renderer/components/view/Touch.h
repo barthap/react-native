@@ -9,9 +9,9 @@
 
 #include <react/cxxstableapi/UmbrellaGuard.h>
 
-#include <react/renderer/components/view/HostPlatformTouch.h>
+#include <react/renderer/components/view/HostTouch.h>
 
 namespace facebook::react {
-using Touch = HostPlatformTouch;
+using Touch = hostplatform::view::Touch;
 using Touches = std::unordered_set<Touch, Touch::Hasher, Touch::Comparator>;
 } // namespace facebook::react

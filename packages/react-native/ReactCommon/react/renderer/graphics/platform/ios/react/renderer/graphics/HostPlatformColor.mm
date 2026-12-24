@@ -5,12 +5,13 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-#import "HostPlatformColor.h"
+#import <react/renderer/graphics/HostPlatformColor.h>
 
 #import <Foundation/Foundation.h>
-#import <UIKit/UIKit.h>
+#import <React/RCTUIKit.h> // [macOS]
 #import <objc/runtime.h>
 #import <react/renderer/graphics/AppleColorPrimitives.h>
+#import <react/renderer/graphics/Color.h> // [macOS]
 #import <react/renderer/graphics/RCTPlatformColorUtils.h>
 #import <react/utils/ManagedObjectWrapper.h>
 #import <cmath>
@@ -22,38 +23,66 @@ NS_ASSUME_NONNULL_BEGIN
 
 namespace facebook::react {
 
+#if TARGET_OS_OSX // [macOS
+RCTPlatformColor *_Nullable UIColorFromColorWithSystemEffect(
+    RCTUIColor *baseColor,
+    const std::string &systemEffectString)
+{
+  if (baseColor == nil) {
+    return nil;
+  }
+
+  NSColor *colorWithEffect = baseColor;
+  if (!systemEffectString.empty()) {
+    if (systemEffectString == "none") {
+      colorWithEffect = [baseColor colorWithSystemEffect:NSColorSystemEffectNone];
+    } else if (systemEffectString == "pressed") {
+      colorWithEffect = [baseColor colorWithSystemEffect:NSColorSystemEffectPressed];
+    } else if (systemEffectString == "deepPressed") {
+      colorWithEffect = [baseColor colorWithSystemEffect:NSColorSystemEffectDeepPressed];
+    } else if (systemEffectString == "disabled") {
+      colorWithEffect = [baseColor colorWithSystemEffect:NSColorSystemEffectDisabled];
+    } else if (systemEffectString == "rollover") {
+      colorWithEffect = [baseColor colorWithSystemEffect:NSColorSystemEffectRollover];
+    }
+  }
+  return colorWithEffect;
+}
+#endif // macOS]
+
 namespace {
 
 bool UIColorIsP3ColorSpace(const std::shared_ptr<void> &uiColor)
 {
-  UIColor *color = unwrapManagedObject(uiColor);
+  RCTPlatformColor *color = unwrapManagedObject(uiColor); // [macOS]
   return apple::isDisplayP3ColorSpace(color.CGColor);
 }
 
-UIColor *_Nullable UIColorFromInt32(int32_t intColor)
+RCTPlatformColor *_Nullable UIColorFromInt32(int32_t intColor) // [macOS]
 {
   CGFloat a = CGFloat((intColor >> 24) & 0xFF) / 255.0;
   CGFloat r = CGFloat((intColor >> 16) & 0xFF) / 255.0;
   CGFloat g = CGFloat((intColor >> 8) & 0xFF) / 255.0;
   CGFloat b = CGFloat(intColor & 0xFF) / 255.0;
 
-  UIColor *color = [UIColor colorWithRed:r green:g blue:b alpha:a];
+  RCTPlatformColor *color = [RCTPlatformColor colorWithRed:r green:g blue:b alpha:a]; // [macOS]
   return color;
 }
 
-UIColor *_Nullable UIColorFromDynamicColor(const facebook::react::DynamicColor &dynamicColor)
+RCTPlatformColor *_Nullable UIColorFromDynamicColor(const facebook::react::DynamicColor &dynamicColor) // [macOS]
 {
   int32_t light = dynamicColor.lightColor;
   int32_t dark = dynamicColor.darkColor;
   int32_t highContrastLight = dynamicColor.highContrastLightColor;
   int32_t highContrastDark = dynamicColor.highContrastDarkColor;
 
-  UIColor *lightColor = UIColorFromInt32(light);
-  UIColor *darkColor = UIColorFromInt32(dark);
-  UIColor *highContrastLightColor = UIColorFromInt32(highContrastLight);
-  UIColor *highContrastDarkColor = UIColorFromInt32(highContrastDark);
+  RCTPlatformColor *lightColor = UIColorFromInt32(light); // [macOS]
+  RCTPlatformColor *darkColor = UIColorFromInt32(dark); // [macOS]
+  RCTPlatformColor *highContrastLightColor = UIColorFromInt32(highContrastLight); // [macOS]
+  RCTPlatformColor *highContrastDarkColor = UIColorFromInt32(highContrastDark); // [macOS]
 
   if (lightColor != nil && darkColor != nil) {
+#if !TARGET_OS_OSX // [macOS]
     UIColor *color = [UIColor colorWithDynamicProvider:^UIColor *_Nonnull(UITraitCollection *_Nonnull collection) {
       if (collection.userInterfaceStyle == UIUserInterfaceStyleDark) {
         if (collection.accessibilityContrast == UIAccessibilityContrastHigh && highContrastDark != 0) {
@@ -70,26 +99,54 @@ UIColor *_Nullable UIColorFromDynamicColor(const facebook::react::DynamicColor &
       }
     }];
     return color;
+#else // [macOS
+    NSColor *color = [NSColor colorWithName:nil dynamicProvider:^NSColor * _Nonnull(NSAppearance * _Nonnull appearance) {
+      NSMutableArray<NSAppearanceName> *appearances = [NSMutableArray arrayWithArray:@[NSAppearanceNameAqua,NSAppearanceNameDarkAqua]];
+      if (highContrastLightColor != nil) {
+        [appearances addObject:NSAppearanceNameAccessibilityHighContrastAqua];
+      }
+      if (highContrastDarkColor != nil) {
+        [appearances addObject:NSAppearanceNameAccessibilityHighContrastDarkAqua];
+      }
+      NSAppearanceName bestMatchingAppearance = [appearance bestMatchFromAppearancesWithNames:appearances];
+      if (bestMatchingAppearance == NSAppearanceNameAqua) {
+        return lightColor;
+      } else if (bestMatchingAppearance == NSAppearanceNameDarkAqua) {
+        return darkColor;
+      } else if (bestMatchingAppearance == NSAppearanceNameAccessibilityHighContrastAqua) {
+        return highContrastLightColor;
+      } else if (bestMatchingAppearance == NSAppearanceNameAccessibilityHighContrastDarkAqua) {
+        return highContrastDarkColor;
+      } else {
+        return lightColor;
+      }
+    }];
+    return color;
+#endif // macOS]
   } else {
     return nil;
   }
-
   return nil;
 }
 
-int32_t ColorFromUIColor(UIColor *color)
+int32_t ColorFromUIColor(RCTPlatformColor *color) // [macOS]
 {
   CGFloat rgba[4];
+#if !TARGET_OS_OSX // [macOS]
   [color getRed:&rgba[0] green:&rgba[1] blue:&rgba[2] alpha:&rgba[3]];
+#else // [macOS
+  [[color colorUsingColorSpace:[NSColorSpace genericRGBColorSpace]] getRed:&rgba[0] green:&rgba[1] blue:&rgba[2] alpha: &rgba[3]];
+#endif // macOS]
   return apple::int32FromColorComponents(
       {.red = (float)rgba[0], .green = (float)rgba[1], .blue = (float)rgba[2], .alpha = (float)rgba[3]});
 }
 
+#if !TARGET_OS_OSX // [macOS]
 int32_t ColorFromUIColorForSpecificTraitCollection(
     const std::shared_ptr<void> &uiColor,
     UITraitCollection *traitCollection)
 {
-  UIColor *color = (UIColor *)unwrapManagedObject(uiColor);
+  RCTPlatformColor *color = (RCTPlatformColor *)unwrapManagedObject(uiColor); // [macOS]
   if (color != nullptr) {
     color = [color resolvedColorWithTraitCollection:traitCollection];
     return ColorFromUIColor(color);
@@ -97,22 +154,42 @@ int32_t ColorFromUIColorForSpecificTraitCollection(
 
   return 0;
 }
+#else // [macOS
+int32_t ColorFromUIColorForSpecificAppearance(
+    const std::shared_ptr<void> &uiColor,
+    NSAppearance *appearance)
+{
+  RCTPlatformColor *color = (RCTPlatformColor *)unwrapManagedObject(uiColor);
+  if (color) {
+    __block int32_t resolvedColorInt = 0;
+    [appearance performAsCurrentDrawingAppearance:^{
+      resolvedColorInt = ColorFromUIColor(color);
+    }];
+    return resolvedColorInt;
+  }
+  return 0;
+}
+#endif // [macOS]
 
 int32_t ColorFromUIColor(const std::shared_ptr<void> &uiColor)
 {
+#if !TARGET_OS_OSX // [macOS]
   return ColorFromUIColorForSpecificTraitCollection(uiColor, [UITraitCollection currentTraitCollection]);
+#else // [macOS
+  return ColorFromUIColorForSpecificAppearance(uiColor, [NSApp effectiveAppearance]);
+#endif // macOS]
 }
 
-UIColor *_Nullable UIColorFromComponentsColor(const facebook::react::ColorComponents &components)
+RCTPlatformColor *_Nullable UIColorFromComponentsColor(const facebook::react::ColorComponents &components) // [macOS]
 {
-  UIColor *uiColor = nil;
+  RCTPlatformColor *uiColor = nil; // [macOS]
   if (components.colorSpace == ColorSpace::DisplayP3) {
-    uiColor = [UIColor colorWithDisplayP3Red:components.red
+    uiColor = [RCTPlatformColor colorWithDisplayP3Red:components.red // [macOS]
                                        green:components.green
                                         blue:components.blue
                                        alpha:components.alpha];
   } else {
-    uiColor = [UIColor colorWithRed:components.red green:components.green blue:components.blue alpha:components.alpha];
+    uiColor = [RCTPlatformColor colorWithRed:components.red green:components.green blue:components.blue alpha:components.alpha]; // [macOS]
   }
 
   return uiColor;
@@ -124,6 +201,7 @@ std::size_t hashFromUIColor(const std::shared_ptr<void> &uiColor)
     return 0;
   }
 
+#if !TARGET_OS_OSX // [macOS]
   static UITraitCollection *darkModeTraitCollection =
       [UITraitCollection traitCollectionWithUserInterfaceStyle:UIUserInterfaceStyleDark];
   auto darkColor = ColorFromUIColorForSpecificTraitCollection(uiColor, darkModeTraitCollection);
@@ -153,6 +231,16 @@ std::size_t hashFromUIColor(const std::shared_ptr<void> &uiColor)
       darkAccessibilityContrastColor,
       lightAccessibilityContrastColor,
       UIColorIsP3ColorSpace(uiColor));
+#else // [macOS
+  // Hash both light and dark appearance colors to properly distinguish
+  // dynamic colors that change with appearance.
+  auto darkColor = ColorFromUIColorForSpecificAppearance(
+      uiColor, [NSAppearance appearanceNamed:NSAppearanceNameDarkAqua]);
+  auto lightColor = ColorFromUIColorForSpecificAppearance(
+      uiColor, [NSAppearance appearanceNamed:NSAppearanceNameAqua]);
+
+  return facebook::react::hash_combine(darkColor, lightColor);
+#endif // macOS]
 }
 
 } // anonymous namespace
@@ -174,6 +262,21 @@ Color::Color(const DynamicColor &dynamicColor)
       0);
 }
 
+#if TARGET_OS_OSX // [macOS
+Color::Color(const ColorWithSystemEffect &colorWithSystemEffect)
+{
+  RCTUIColor *baseColor = UIColorFromInt32(colorWithSystemEffect.color);
+  RCTUIColor *colorWithEffect =
+      UIColorFromColorWithSystemEffect(baseColor, colorWithSystemEffect.effect);
+  if (colorWithEffect != nil) {
+    uiColor_ = wrapManagedObject(colorWithEffect);
+  }
+  uiColorHashValue_ = facebook::react::hash_combine(
+      colorWithSystemEffect.color,
+      std::hash<std::string>{}(colorWithSystemEffect.effect));
+}
+#endif // macOS]
+
 Color::Color(const ColorComponents &components)
 {
   uiColor_ = wrapManagedObject(UIColorFromComponentsColor(components));
@@ -183,7 +286,7 @@ Color::Color(const ColorComponents &components)
 
 Color::Color(std::shared_ptr<void> uiColor)
 {
-  UIColor *color = ((UIColor *)unwrapManagedObject(uiColor));
+  RCTPlatformColor *color = ((RCTPlatformColor *)unwrapManagedObject(uiColor)); // [macOS]
   if (color != nullptr) {
     auto colorHash = hashFromUIColor(uiColor);
     uiColorHashValue_ = colorHash;
@@ -210,7 +313,7 @@ int32_t Color::getColor() const
 float Color::getChannel(int channelId) const
 {
   CGFloat rgba[4];
-  UIColor *color = (__bridge UIColor *)getUIColor().get();
+  RCTPlatformColor *color = (__bridge RCTPlatformColor *)getUIColor().get(); // [macOS]
   [color getRed:&rgba[0] green:&rgba[1] blue:&rgba[2] alpha:&rgba[3]];
   return static_cast<float>(rgba[channelId]);
 }
@@ -222,7 +325,7 @@ std::size_t Color::getUIColorHash() const
 
 Color Color::createSemanticColor(std::vector<std::string> &semanticItems)
 {
-  UIColor *semanticColor = RCTPlatformColorFromSemanticItemsOrNil(semanticItems);
+  RCTPlatformColor *semanticColor = RCTPlatformColorFromSemanticItemsOrNil(semanticItems);
   if (semanticColor == nil) {
     // Undefined-color sentinel on a miss, distinct from a name that resolves to
     // transparent (getColor() is still 0, preserving the old render).

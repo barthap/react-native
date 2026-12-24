@@ -23,12 +23,12 @@
   return self;
 }
 
-- (UIView *_Nullable)contentView
+- (RCTPlatformView *_Nullable)contentView // [macOS]
 {
   return [self.swiftContainerView contentView];
 }
 
-- (UIView *_Nullable)hostingView
+- (RCTPlatformView *_Nullable)hostingView // [macOS]
 {
   return [self.swiftContainerView hostingView];
 }
@@ -48,7 +48,7 @@
   [self.swiftContainerView commitFilterUpdates];
 }
 
-- (void)updateContentView:(UIView *)view
+- (void)updateContentView:(RCTPlatformView *)view // [macOS]
 {
   return [self.swiftContainerView updateContentView:view];
 }
@@ -78,7 +78,7 @@
   [self.swiftContainerView addHueRotate:degrees];
 }
 
-- (void)addDropShadow:(NSNumber *)standardDeviation x:(NSNumber *)x y:(NSNumber *)y color:(UIColor *)color
+- (void)addDropShadow:(NSNumber *)standardDeviation x:(NSNumber *)x y:(NSNumber *)y color:(RCTPlatformColor *)color // [macOS]
 {
   [self.swiftContainerView addDropShadowWithStandardDeviation:standardDeviation x:x y:y color:color];
 }

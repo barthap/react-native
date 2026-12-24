@@ -8,22 +8,26 @@
 #import <React/RCTFPSGraph.h>
 
 #import <React/RCTAssert.h>
+#import <React/RCTUIKit.h> // [macOS]
+#if TARGET_OS_OSX // [macOS
+#import <QuartzCore/QuartzCore.h>
+#endif // macOS]
 
 #if RCT_DEV
 
 @interface RCTFPSGraph ()
 
 @property (nonatomic, strong, readonly) CAShapeLayer *graph;
-@property (nonatomic, strong, readonly) UILabel *label;
+@property (nonatomic, strong, readonly) RCTUILabel *label; // [macOS]
 
 @end
 
 @implementation RCTFPSGraph {
   CAShapeLayer *_graph;
-  UILabel *_label;
+  RCTUILabel *_label; // [macOS]
 
   CGFloat *_frames;
-  UIColor *_color;
+  RCTPlatformColor *_color; // [macOS]
 
   NSTimeInterval _prevTime;
   NSUInteger _frameCount;
@@ -35,9 +39,12 @@
   CGFloat _scale;
 }
 
-- (instancetype)initWithFrame:(CGRect)frame color:(UIColor *)color
+- (instancetype)initWithFrame:(CGRect)frame color:(RCTPlatformColor *)color // [macOS]
 {
   if ((self = [super initWithFrame:frame]) != nullptr) {
+#if TARGET_OS_OSX // [macOS
+    self.wantsLayer = YES;
+#endif // macOS]
     _frameCount = -1;
     _prevTime = -1;
     _maxFPS = 0;
@@ -74,10 +81,10 @@ RCT_NOT_IMPLEMENTED(-(instancetype)initWithCoder : (NSCoder *)aDecoder)
   return _graph;
 }
 
-- (UILabel *)label
+- (RCTUILabel *)label // [macOS]
 {
   if (_label == nullptr) {
-    _label = [[UILabel alloc] initWithFrame:self.bounds];
+    _label = [[RCTUILabel alloc] initWithFrame:self.bounds];
     _label.font = [UIFont boldSystemFontOfSize:13];
     _label.textAlignment = NSTextAlignmentCenter;
   }

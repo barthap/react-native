@@ -12,7 +12,7 @@
 #include <react/renderer/components/view/CSSConversions.h>
 #include <react/renderer/css/CSSShadow.h>
 #include <react/renderer/css/CSSValueParser.h>
-#include <react/renderer/graphics/PlatformColorParser.h>
+#include <react/renderer/graphics/HostPlatformColorParser.h>
 #include <optional>
 #include <string>
 #include <unordered_map>

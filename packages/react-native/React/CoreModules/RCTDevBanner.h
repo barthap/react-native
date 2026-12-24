@@ -5,7 +5,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-#import <UIKit/UIKit.h>
+#import <React/RCTUIKit.h> // [macOS]
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -26,8 +26,8 @@ NS_ASSUME_NONNULL_BEGIN
  * queue.
  */
 - (void)showMessage:(NSString *)message
-              color:(UIColor *)color
-    backgroundColor:(UIColor *)backgroundColor
+              color:(RCTPlatformColor *)color // [macOS]
+    backgroundColor:(RCTPlatformColor *)backgroundColor // [macOS]
       dismissButton:(BOOL)dismissButton;
 
 /** Replaces the text of the capsule on screen, for updates that arrive quickly such as progress. Main queue only. */
@@ -45,6 +45,7 @@ NS_ASSUME_NONNULL_BEGIN
 
 @end
 
+#if !TARGET_OS_OSX // [macOS]
 /**
  * Hooks for subclasses, each with the loading banner's behavior by default. All run on the main queue.
  */
@@ -79,5 +80,6 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)didTapCapsule;
 
 @end
+#endif // [macOS]
 
 NS_ASSUME_NONNULL_END

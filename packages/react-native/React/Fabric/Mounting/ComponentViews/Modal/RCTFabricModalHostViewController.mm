@@ -15,6 +15,8 @@
   CGRect _lastViewBounds;
 #if !TARGET_OS_TV
   RCTSurfaceTouchHandler *_touchHandler;
+#endif
+#if !TARGET_OS_TV && !TARGET_OS_OSX // [macOS]
   BOOL _hasCapturedStatusBar;
   UIStatusBarStyle _capturedStatusBarStyle;
   BOOL _capturedStatusBarHidden;
@@ -23,6 +25,7 @@
 #endif
 }
 
+#if !TARGET_OS_OSX // [macOS]
 - (instancetype)init
 {
   if ((self = [super init]) == nullptr) {
@@ -52,7 +55,7 @@
 #endif
 }
 
-#if !TARGET_OS_TV
+#if TARGET_OS_IOS // [visionOS]
 - (void)captureStatusBarAppearance
 {
   UIStatusBarManager *statusBarManager = RCTUIStatusBarManager();
@@ -71,6 +74,7 @@
   }
   return RCTStatusBarAppearance.style;
 }
+#endif // [visionOS]
 
 - (BOOL)prefersStatusBarHidden
 {
@@ -84,7 +88,6 @@
 {
   return RCTStatusBarAppearance.updateAnimation;
 }
-#endif
 
 - (void)viewDidDisappear:(BOOL)animated
 {
@@ -110,5 +113,6 @@
   return _supportedInterfaceOrientations;
 }
 #endif // RCT_DEV
+#endif // [macOS]
 
 @end

@@ -12,7 +12,7 @@
 #import <React/RCTSurfacePresenterBridgeAdapter.h>
 #import <React/RCTUtils.h>
 #import <ReactCommon/RCTHost.h>
-#include <UIKit/UIKit.h>
+#include <React/RCTUIKit.h>
 #import <objc/runtime.h>
 #import "RCTAppSetupUtils.h"
 #import "RCTDependencyProvider.h"
@@ -28,6 +28,10 @@
 
 using namespace facebook::react;
 
+#if TARGET_OS_OSX // [macOS
+static NSString *sRCTAppDelegateMainWindowFrameAutoSaveName = @"RCTAppDelegateMainWindow";
+#endif // macOS]
+
 @implementation RCTAppDelegate
 
 - (instancetype)init
@@ -38,28 +42,60 @@ using namespace facebook::react;
   return self;
 }
 
+#if !TARGET_OS_OSX // [macOS]
 - (BOOL)application:(UIApplication *)application didFinishLaunchingWithOptions:(NSDictionary *)launchOptions
 {
+#else // [macOS
+- (void)applicationDidFinishLaunching:(NSNotification *)notification
+{
+    NSApplication *application = [notification object];
+    NSDictionary *launchOptions = [notification userInfo];
+#endif // macOS]
   self.reactNativeFactory = [[RCTReactNativeFactory alloc] initWithDelegate:self];
 
   if (self.automaticallyLoadReactNativeWindow) {
     [self loadReactNativeWindow:launchOptions];
   }
 
+#if !TARGET_OS_OSX // [macOS]
   return YES;
+#endif // macOS]
 }
 
 - (void)loadReactNativeWindow:(NSDictionary *)launchOptions
 {
-  UIView *rootView = [self.rootViewFactory viewWithModuleName:self.moduleName
-                                            initialProperties:self.initialProps
-                                                launchOptions:launchOptions];
+  RCTPlatformView *rootView = [self.rootViewFactory viewWithModuleName:self.moduleName // [macOS]
+                                                     initialProperties:self.initialProps
+                                                         launchOptions:launchOptions];
 
+#if !TARGET_OS_OSX // [macOS]
+#if !TARGET_OS_VISION // [visionOS]
   self.window = [[UIWindow alloc] initWithFrame:[UIScreen mainScreen].bounds];
+#else
+  self.window = [[UIWindow alloc] initWithFrame:CGRectMake(0, 0, 1280, 720)];
+#endif // [visionOS]
   UIViewController *rootViewController = [self createRootViewController];
   [self setRootView:rootView toRootViewController:rootViewController];
   _window.rootViewController = rootViewController;
   [_window makeKeyAndVisible];
+#else // [macOS
+  NSRect frame = NSMakeRect(0,0,1280,720);
+  self.window = [[NSWindow alloc] initWithContentRect:NSZeroRect
+											styleMask:NSWindowStyleMaskTitled | NSWindowStyleMaskResizable | NSWindowStyleMaskClosable | NSWindowStyleMaskMiniaturizable
+											  backing:NSBackingStoreBuffered
+												defer:NO];
+  self.window.title = self.moduleName;
+  self.window.autorecalculatesKeyViewLoop = YES;
+  NSViewController *rootViewController = [NSViewController new];
+  rootViewController.view = rootView;
+  rootView.frame = frame;
+  self.window.contentViewController = rootViewController;
+  [self.window makeKeyAndOrderFront:self];
+  if (![self.window setFrameUsingName:sRCTAppDelegateMainWindowFrameAutoSaveName]) {
+    [self.window center];
+  }
+  [self.window setFrameAutosaveName:sRCTAppDelegateMainWindowFrameAutoSaveName];
+#endif // macOS]
 }
 
 - (RCTRootViewFactory *)rootViewFactory

@@ -66,8 +66,7 @@ static UIEdgeInsets RCTRoundInsetsToPixel(UIEdgeInsets edgeInsets)
   edgeInsets.bottom = RCTRoundPixelValue(edgeInsets.bottom);
   edgeInsets.left = RCTRoundPixelValue(edgeInsets.left);
   edgeInsets.right = RCTRoundPixelValue(edgeInsets.right);
-
-  return edgeInsets;
+    return edgeInsets;
 }
 
 static void RCTPathAddEllipticArc(
@@ -202,15 +201,21 @@ static CGPathRef RCTPathCreateOuterOutline(BOOL drawToEdge, CGRect rect, RCTCorn
   return RCTPathCreateWithRoundedRect(rect, RCTGetCornerInsets(cornerRadii, UIEdgeInsetsZero), NULL, NO);
 }
 
-static UIGraphicsImageRenderer *
-RCTMakeUIGraphicsImageRenderer(CGSize size, UIColor *backgroundColor, BOOL hasCornerRadii, BOOL drawToEdge)
+static RCTUIGraphicsImageRenderer * // [macOS]
+RCTMakeUIGraphicsImageRenderer(CGSize size, RCTPlatformColor *backgroundColor, BOOL hasCornerRadii, BOOL drawToEdge) // [macOS]
 {
   const CGFloat alpha = CGColorGetAlpha(backgroundColor.CGColor);
   const BOOL opaque = (drawToEdge || !hasCornerRadii) && alpha == 1.0;
-  UIGraphicsImageRendererFormat *const rendererFormat = [UIGraphicsImageRendererFormat defaultFormat];
+  RCTUIGraphicsImageRendererFormat *const rendererFormat = [RCTUIGraphicsImageRendererFormat defaultFormat]; // [macOS]
   rendererFormat.opaque = opaque;
-  UIGraphicsImageRenderer *const renderer = [[UIGraphicsImageRenderer alloc] initWithSize:size format:rendererFormat];
+  RCTUIGraphicsImageRenderer *const renderer = [[RCTUIGraphicsImageRenderer alloc] initWithSize:size format:rendererFormat]; // [macOS]
   return renderer;
+}
+
+#if !TARGET_OS_OSX // [macOS]
+static UIColor *RCTResolvedBorderColor(UIColor *color, UITraitCollection *traitCollection)
+{
+  return color != nil ? [color resolvedColorWithTraitCollection:traitCollection] : nil;
 }
 
 // Colors are resolved before they get here, so the key is the colors that are drawn.
@@ -219,10 +224,6 @@ static id RCTSolidBorderImageCacheColor(UIColor *color)
   return color ?: [NSNull null];
 }
 
-static UIColor *RCTResolvedBorderColor(UIColor *color, UITraitCollection *traitCollection)
-{
-  return color != nil ? [color resolvedColorWithTraitCollection:traitCollection] : nil;
-}
 
 // Key of the solid border image cache. It hashes the radii and widths itself: NSArray hashes by count
 // and NSValue gives every struct of a custom type the same hash.
@@ -328,19 +329,29 @@ static NSCache<RCTSolidBorderImageCacheKey *, UIImage *> *RCTSolidBorderImageCac
   });
   return cache;
 }
+#else // [macOS
+static NSColor *RCTResolvedBorderColor(NSColor *color, NSAppearance *appearance)
+{
+  return color != nil ? [color resolvedColorWithAppearance:appearance] : nil;
+}
+#endif // macOS]
 
-static UIImage *RCTGetSolidBorderImage(
+static RCTUIImage *RCTGetSolidBorderImage( // [macOS]
     RCTCornerRadii cornerRadii,
     CGSize viewSize,
     UIEdgeInsets borderInsets,
     RCTBorderColors borderColors,
-    UIColor *backgroundColor,
+    RCTPlatformColor *backgroundColor, // [macOS]
     BOOL drawToEdge)
 {
   // Resolve dynamic colors (PlatformColor, DynamicColorIOS) once, with the current traits, so the image is
   // drawn with the same colors it is cached under. Views with the same dynamic border share an image per
   // appearance instead of each drawing its own.
+#if !TARGET_OS_OSX // [macOS]
   UITraitCollection *const traitCollection = [UITraitCollection currentTraitCollection];
+#else // [macOS
+  NSAppearance *const traitCollection = [NSAppearance currentDrawingAppearance];
+#endif // macOS]
   borderColors = (RCTBorderColors){
       .top = RCTResolvedBorderColor(borderColors.top, traitCollection),
       .left = RCTResolvedBorderColor(borderColors.left, traitCollection),
@@ -351,8 +362,10 @@ static UIImage *RCTGetSolidBorderImage(
 
   const BOOL hasCornerRadii = RCTCornerRadiiAreAboveThreshold(cornerRadii);
   const RCTCornerInsets cornerInsets = RCTGetCornerInsets(cornerRadii, borderInsets);
+#if !TARGET_OS_OSX // [macOS]
   // Keyed by the widths as passed in, since the corner insets above are computed from them before rounding.
   const UIEdgeInsets unroundedBorderInsets = borderInsets;
+#endif // [macOS]
 
   // Incorrect render for borders that are not proportional to device pixel: borders get stretched and become
   // significantly bigger than expected.
@@ -369,6 +382,7 @@ static UIImage *RCTGetSolidBorderImage(
       (borderInsets.top + cornerInsets.topRight.height + borderInsets.bottom + cornerInsets.bottomLeft.height <=
        viewSize.height);
 
+#if !TARGET_OS_OSX // [macOS]
   RCTSolidBorderImageCacheKey *const cacheKey = makeStretchable
       ? RCTSolidBorderImageCacheKeyFor(cornerRadii, unroundedBorderInsets, borderColors, backgroundColor, drawToEdge)
       : nil;
@@ -378,6 +392,7 @@ static UIImage *RCTGetSolidBorderImage(
       return cachedImage;
     }
   }
+#endif // [macOS]
 
   UIEdgeInsets edgeInsets =
       (UIEdgeInsets){borderInsets.top + MAX(cornerInsets.topLeft.height, cornerInsets.topRight.height),
@@ -395,10 +410,9 @@ static UIImage *RCTGetSolidBorderImage(
     ceil(edgeInsets.top) + 1 + ceil(edgeInsets.bottom),
   } : viewSize;
 
-  UIGraphicsImageRenderer *const imageRenderer =
+  RCTUIGraphicsImageRenderer *const imageRenderer =
       RCTMakeUIGraphicsImageRenderer(size, backgroundColor, hasCornerRadii, drawToEdge);
-
-  UIImage *image = [imageRenderer imageWithActions:^(UIGraphicsImageRendererContext *_Nonnull rendererContext) {
+  RCTUIImage *image = [imageRenderer imageWithActions:^(RCTUIGraphicsImageRendererContext *_Nonnull rendererContext) { // [macOS]
     const CGContextRef context = rendererContext.CGContext;
     const CGRect rect = {.size = size};
     CGPathRef path = RCTPathCreateOuterOutline(drawToEdge, rect, cornerRadii);
@@ -482,7 +496,7 @@ static UIImage *RCTGetSolidBorderImage(
         }
       }
 
-      UIColor *currentColor = nil;
+      RCTPlatformColor *currentColor = nil; // [macOS]
 
       // RIGHT
       if (borderInsets.right > 0) {
@@ -556,6 +570,7 @@ static UIImage *RCTGetSolidBorderImage(
   }];
 
   if (makeStretchable) {
+#if !TARGET_OS_OSX // [macOS]
     image = [image resizableImageWithCapInsets:edgeInsets];
     if (cacheKey != nil) {
       CGImageRef cgImage = image.CGImage;
@@ -564,6 +579,9 @@ static UIImage *RCTGetSolidBorderImage(
         [RCTSolidBorderImageCache() setObject:image forKey:cacheKey cost:cost];
       }
     }
+#else // [macOS
+    image.capInsets = edgeInsets;
+#endif // macOS]
   }
 
   return image;
@@ -629,13 +647,13 @@ static UIImage *RCTGetSolidBorderImage(
 // of gradients _along_ a path (NB: clipping a path and drawing a linear gradient
 // is _not_ equivalent).
 
-static UIImage *RCTGetDashedOrDottedBorderImage(
+static RCTUIImage *RCTGetDashedOrDottedBorderImage( // [macOS]
     RCTBorderStyle borderStyle,
     RCTCornerRadii cornerRadii,
     CGSize viewSize,
     UIEdgeInsets borderInsets,
     RCTBorderColors borderColors,
-    UIColor *backgroundColor,
+    RCTPlatformColor *backgroundColor, // [macOS]
     BOOL drawToEdge)
 {
   NSCParameterAssert(borderStyle == RCTBorderStyleDashed || borderStyle == RCTBorderStyleDotted);
@@ -650,10 +668,15 @@ static UIImage *RCTGetDashedOrDottedBorderImage(
     return nil;
   }
 
+  // [macOS viewSize must nonzero
+  if (viewSize.width <= 0 || viewSize.height <= 0) {
+    return nil;
+  } // macOS]
+
   const BOOL hasCornerRadii = RCTCornerRadiiAreAboveThreshold(cornerRadii);
-  UIGraphicsImageRenderer *const imageRenderer =
+  RCTUIGraphicsImageRenderer *const imageRenderer = // [macOS]
       RCTMakeUIGraphicsImageRenderer(viewSize, backgroundColor, hasCornerRadii, drawToEdge);
-  return [imageRenderer imageWithActions:^(UIGraphicsImageRendererContext *_Nonnull rendererContext) {
+  return [imageRenderer imageWithActions:^(RCTUIGraphicsImageRendererContext *_Nonnull rendererContext) { // [macOS]
     const CGContextRef context = rendererContext.CGContext;
     const CGRect rect = {.size = viewSize};
 
@@ -707,7 +730,7 @@ static UIImage *RCTGetDashedOrDottedBorderImage(
     CGContextSetLineWidth(context, lineWidth);
     CGContextSetLineDash(context, 0, dashLengths, sizeof(dashLengths) / sizeof(*dashLengths));
 
-    CGContextSetStrokeColorWithColor(context, [UIColor yellowColor].CGColor);
+    CGContextSetStrokeColorWithColor(context, [RCTPlatformColor yellowColor].CGColor); // [macOS]
 
     CGContextAddPath(context, path);
     CGContextSetStrokeColorWithColor(context, borderColors.top.CGColor);
@@ -717,13 +740,13 @@ static UIImage *RCTGetDashedOrDottedBorderImage(
   }];
 }
 
-UIImage *RCTGetBorderImage(
+RCTUIImage *RCTGetBorderImage( // [macOS]
     RCTBorderStyle borderStyle,
     CGSize viewSize,
     RCTCornerRadii cornerRadii,
     UIEdgeInsets borderInsets,
     RCTBorderColors borderColors,
-    UIColor *backgroundColor,
+    RCTPlatformColor *backgroundColor, // [macOS]
     BOOL drawToEdge)
 {
   switch (borderStyle) {

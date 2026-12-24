@@ -7,7 +7,7 @@
 
 #include <react/cxxstableapi/PrivateGuard.h>
 
-#import <UIKit/UIKit.h>
+#import <React/RCTUIKit.h> // [macOS]
 
 #import "RCTImageManagerProtocol.h"
 

@@ -12,7 +12,7 @@
 #import <React/RCTDefines.h>
 #import <React/RCTUtils.h>
 
-#if RCT_DEV_MENU
+#if RCT_DEV_MENU && !TARGET_OS_OSX // [macOS]
 
 static const CGFloat RCTDevBannerTopMargin = 16;
 static const CGFloat RCTDevBannerHorizontalMargin = 16;
@@ -639,6 +639,116 @@ static NSHashTable<RCTDevBanner *> *RCTDevBannerVisibleBanners(void)
 
 @end
 
+#elif RCT_DEV_MENU // [macOS
+
+@implementation RCTDevBanner {
+  NSWindow *_window;
+  RCTUIView *_container;
+  RCTUILabel *_label;
+}
+
+- (void)dealloc
+{
+  NSWindow *window = _window;
+  _window = nil;
+  if (window) {
+    RCTExecuteOnMainQueue(^{
+      [window.parentWindow removeChildWindow:window];
+      [window orderOut:nil];
+    });
+  }
+}
+
+- (BOOL)isVisible
+{
+  return _window != nil;
+}
+
+- (void)showMessage:(NSString *)message
+              color:(RCTPlatformColor *)color
+    backgroundColor:(RCTPlatformColor *)backgroundColor
+      dismissButton:(__unused BOOL)dismissButton
+{
+  RCTExecuteOnMainQueue(^{
+    if (self->_window == nil) {
+      [self _createWindow];
+    }
+    self->_label.textColor = color;
+    self->_label.text = message;
+    self->_container.backgroundColor = backgroundColor;
+
+    NSWindow *parentWindow = RCTKeyWindow();
+    if (![[parentWindow childWindows] containsObject:self->_window]) {
+      NSRect parentFrame = parentWindow.frame;
+      NSRect bannerFrame = self->_window.frame;
+      [self->_window setFrameOrigin:NSMakePoint(
+                                        NSMidX(parentFrame) - NSWidth(bannerFrame) / 2,
+                                        NSMidY(parentFrame) - NSHeight(bannerFrame) / 2)];
+      [parentWindow addChildWindow:self->_window ordered:NSWindowAbove];
+    }
+  });
+}
+
+- (void)updateMessage:(NSString *)message
+{
+  _label.text = message;
+}
+
+- (void)hide
+{
+  RCTExecuteOnMainQueue(^{
+    [self dismissImmediately];
+  });
+}
+
+- (void)dismissImmediately
+{
+  [_window.parentWindow removeChildWindow:_window];
+  [_window orderOut:nil];
+  _window = nil;
+  _container = nil;
+  _label = nil;
+}
+
+- (void)_createWindow
+{
+  _label = [[RCTUILabel alloc] init];
+  _label.translatesAutoresizingMaskIntoConstraints = NO;
+  _label.font = [UIFont monospacedDigitSystemFontOfSize:12.0 weight:UIFontWeightRegular];
+  _label.textAlignment = NSTextAlignmentCenter;
+
+  _container = [[RCTUIView alloc] init];
+  _container.translatesAutoresizingMaskIntoConstraints = NO;
+  _container.wantsLayer = YES;
+  _container.layer.masksToBounds = YES;
+  [_container addSubview:_label];
+
+  _window = [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, 375, 20)
+                                        styleMask:NSWindowStyleMaskBorderless
+                                          backing:NSBackingStoreBuffered
+                                            defer:YES];
+  _window.releasedWhenClosed = NO;
+  _window.backgroundColor = [NSColor clearColor];
+  _window.opaque = NO;
+  [_window.contentView addSubview:_container];
+  _container.layer.cornerRadius = NSHeight(_window.contentView.bounds) / 2;
+  _container.layer.cornerCurve = kCACornerCurveContinuous;
+
+  [NSLayoutConstraint activateConstraints:@[
+    [_container.topAnchor constraintEqualToAnchor:_window.contentView.topAnchor],
+    [_container.leadingAnchor constraintEqualToAnchor:_window.contentView.leadingAnchor],
+    [_container.trailingAnchor constraintEqualToAnchor:_window.contentView.trailingAnchor],
+    [_container.bottomAnchor constraintEqualToAnchor:_window.contentView.bottomAnchor],
+    [_label.centerXAnchor constraintEqualToAnchor:_container.centerXAnchor],
+    [_label.centerYAnchor constraintEqualToAnchor:_container.centerYAnchor],
+    [_label.leadingAnchor constraintGreaterThanOrEqualToAnchor:_container.leadingAnchor constant:10],
+    [_label.trailingAnchor constraintLessThanOrEqualToAnchor:_container.trailingAnchor constant:-10],
+  ]];
+}
+
+@end
+// macOS]
+
 #else
 
 @implementation RCTDevBanner
@@ -648,8 +758,8 @@ static NSHashTable<RCTDevBanner *> *RCTDevBannerVisibleBanners(void)
   return NO;
 }
 - (void)showMessage:(NSString *)message
-              color:(UIColor *)color
-    backgroundColor:(UIColor *)backgroundColor
+              color:(RCTPlatformColor *)color // [macOS]
+    backgroundColor:(RCTPlatformColor *)backgroundColor // [macOS]
       dismissButton:(BOOL)dismissButton
 {
 }
@@ -662,6 +772,7 @@ static NSHashTable<RCTDevBanner *> *RCTDevBannerVisibleBanners(void)
 - (void)dismissImmediately
 {
 }
+#if !TARGET_OS_OSX // [macOS]
 - (UIWindowLevel)windowLevel
 {
   return UIWindowLevelNormal;
@@ -697,6 +808,7 @@ static NSHashTable<RCTDevBanner *> *RCTDevBannerVisibleBanners(void)
 - (void)didTapCapsule
 {
 }
+#endif // [macOS]
 
 @end
 

@@ -6,36 +6,84 @@
  */
 
 import SwiftUI
-import UIKit
+import RCTUIKit
+
+// [macOS
+// These SwiftUI platform types would ideally live with the other RCTPlatform* aliases in
+// React-RCTUIKit, but that module is Objective-C and SwiftPM can't mix Obj-C and Swift in one
+// target, so they live here in the consuming module for now.
+#if os(macOS)
+typealias RCTPlatformHostingController = NSHostingController
+#else
+typealias RCTPlatformHostingController = UIHostingController
+#endif
+
+#if os(macOS)
+protocol RCTPlatformViewRepresentable: NSViewRepresentable where NSViewType == RCTPlatformView {
+  func makeRCTPlatformView(context: Context) -> RCTPlatformView
+  func updateRCTPlatformView(_ view: RCTPlatformView, context: Context)
+}
+
+extension RCTPlatformViewRepresentable {
+  func makeNSView(context: Context) -> RCTPlatformView {
+    makeRCTPlatformView(context: context)
+  }
+
+  func updateNSView(_ nsView: RCTPlatformView, context: Context) {
+    updateRCTPlatformView(nsView, context: context)
+  }
+}
+#else
+protocol RCTPlatformViewRepresentable: UIViewRepresentable where UIViewType == RCTPlatformView {
+  func makeRCTPlatformView(context: Context) -> RCTPlatformView
+  func updateRCTPlatformView(_ view: RCTPlatformView, context: Context)
+}
+
+extension RCTPlatformViewRepresentable {
+  func makeUIView(context: Context) -> RCTPlatformView {
+    makeRCTPlatformView(context: context)
+  }
+
+  func updateUIView(_ uiView: RCTPlatformView, context: Context) {
+    updateRCTPlatformView(uiView, context: context)
+  }
+}
+#endif
+// macOS]
 
 @MainActor @objc public class RCTSwiftUIContainerView: NSObject {
   private var containerViewModel = ContainerViewModel()
-  private var hostingController: UIHostingController<SwiftUIContainerView>?
+  private var hostingController: RCTPlatformHostingController<SwiftUIContainerView>? // [macOS]
   private var isBatchingFilterUpdates = false
   private var pendingFilters: [SwiftUIFilter] = []
 
   @objc public override init() {
     super.init()
-    hostingController = UIHostingController(rootView: SwiftUIContainerView(viewModel: containerViewModel))
-    if #available(iOS 16.4, tvOS 16.4, *) {
+    hostingController = RCTPlatformHostingController(rootView: SwiftUIContainerView(viewModel: containerViewModel)) // [macOS]
+    if #available(iOS 16.4, macOS 13.3, tvOS 16.4, *) { // [macOS]
       // Disable implicit safe area insets or else the view is shifted by the safe area insets
       hostingController?.safeAreaRegions = []
     }
     guard let view = hostingController?.view else {
       return
     }
+#if os(macOS) // [macOS
+    view.wantsLayer = true
+    view.layer?.backgroundColor = NSColor.clear.cgColor
+#else // macOS]
     view.backgroundColor = .clear
+#endif // [macOS]
   }
 
-  @objc public func updateContentView(_ view: UIView) {
+  @objc public func updateContentView(_ view: RCTPlatformView) { // [macOS]
     containerViewModel.contentView = view
   }
 
-  @objc public func hostingView() -> UIView? {
+  @objc public func hostingView() -> RCTPlatformView? { // [macOS]
     return hostingController?.view
   }
 
-  @objc public func contentView() -> UIView? {
+  @objc public func contentView() -> RCTPlatformView? { // [macOS]
     return containerViewModel.contentView
   }
 
@@ -75,7 +123,7 @@ import UIKit
     appendFilter(.grayscale(amount: CGFloat(grayscale.floatValue)))
   }
 
-  @objc public func addDropShadow(standardDeviation: NSNumber, x: NSNumber, y: NSNumber, color: UIColor) {
+  @objc public func addDropShadow(standardDeviation: NSNumber, x: NSNumber, y: NSNumber, color: RCTPlatformColor) { // [macOS]
     appendFilter(
       .dropShadow(
         radius: CGFloat(standardDeviation.floatValue),
@@ -117,7 +165,7 @@ enum SwiftUIFilter: Equatable {
   case grayscale(amount: CGFloat)
   // `UIColor` compares by value, so an unchanged shadow color does not make
   // `commitFilterUpdates` publish a new filter list.
-  case dropShadow(radius: CGFloat, x: CGFloat, y: CGFloat, color: UIColor)
+  case dropShadow(radius: CGFloat, x: CGFloat, y: CGFloat, color: RCTPlatformColor) // [macOS]
   case saturation(amount: CGFloat)
   case contrast(amount: CGFloat)
   case hueRotation(degrees: CGFloat)
@@ -125,7 +173,7 @@ enum SwiftUIFilter: Equatable {
 
 class ContainerViewModel: ObservableObject {
   @Published var filters: [SwiftUIFilter] = []
-  @Published var contentView: UIView?
+  @Published var contentView: RCTPlatformView? // [macOS]
 }
 
 struct SwiftUIContainerView: View {
@@ -140,7 +188,7 @@ struct SwiftUIContainerView: View {
       // TextInput loses focus). So the first filters go into a fixed number of
       // slots, and only the filters after the last slot can change the view's
       // identity.
-      UIViewWrapper(view: contentView)
+      RCTPlatformViewWrapper(view: contentView) // [macOS]
         .modifier(FilterSlot(filter: filters.element(at: 0)))
         .modifier(FilterSlot(filter: filters.element(at: 1)))
         .modifier(FilterSlot(filter: filters.element(at: 2)))
@@ -222,13 +270,13 @@ extension Array {
   }
 }
 
-struct UIViewWrapper: UIViewRepresentable {
-  let view: UIView
+struct RCTPlatformViewWrapper: RCTPlatformViewRepresentable { // [macOS]
+  let view: RCTPlatformView
 
-  func makeUIView(context: Context) -> UIView {
+  func makeRCTPlatformView(context: Context) -> RCTPlatformView { // [macOS]
     return view
   }
 
-  func updateUIView(_ uiView: UIView, context: Context) {
+  func updateRCTPlatformView(_ view: RCTPlatformView, context: Context) { // [macOS]
   }
 }

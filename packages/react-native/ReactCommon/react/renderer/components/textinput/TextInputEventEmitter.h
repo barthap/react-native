@@ -11,6 +11,7 @@
 
 #include <React/View.h>
 #include <react/renderer/attributedstring/AttributedString.h>
+#include <react/renderer/core/ValueFactory.h>
 
 #include <string>
 #include <vector>
@@ -34,6 +35,9 @@ class TextInputEventEmitter : public ViewEventEmitter {
     Float zoomScale;
     bool responderIgnoreScroll{false};
     Tag target;
+    bool autoCorrectEnabled{false};
+    bool spellCheckEnabled{false};
+    bool grammarCheckEnabled{false};
   };
 
   struct KeyPressMetrics {
@@ -64,6 +68,10 @@ class TextInputEventEmitter : public ViewEventEmitter {
   void onKeyPress(const KeyPressMetrics &keyPressMetrics) const;
   void onScroll(const Metrics &textInputMetrics) const;
   void onInsertInputSuggestion(const InputSuggestionMetrics &inputSuggestionMetrics) const;
+  void onAutoCorrectChange(const Metrics &textInputMetrics) const;
+  void onSpellCheckChange(const Metrics &textInputMetrics) const;
+  void onGrammarCheckChange(const Metrics &textInputMetrics) const;
+  void onPaste(const ValueFactory &payload) const;
 
  protected:
   /*

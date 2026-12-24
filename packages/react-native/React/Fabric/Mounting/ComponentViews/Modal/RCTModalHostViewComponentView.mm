@@ -26,7 +26,7 @@
 
 using namespace facebook::react;
 
-#if !TARGET_OS_TV
+#if !TARGET_OS_OSX // [macOS]
 static UIInterfaceOrientationMask supportedOrientationsMask(ModalHostViewSupportedOrientationsMask mask)
 {
   UIInterfaceOrientationMask supportedOrientations = 0;
@@ -61,7 +61,6 @@ static UIInterfaceOrientationMask supportedOrientationsMask(ModalHostViewSupport
 
   return supportedOrientations;
 }
-#endif
 
 static std::tuple<BOOL, UIModalTransitionStyle> animationConfiguration(const ModalHostViewAnimationType animation)
 {
@@ -112,10 +111,11 @@ static ModalHostViewEventEmitter::OnOrientationChange onOrientationChangeStruct(
       : ModalHostViewEventEmitter::OnOrientationChangeOrientation::Landscape;
   return {orientation};
 }
+#endif // [macOS]
 
 @interface RCTModalHostViewComponentView () <RCTFabricModalHostViewControllerDelegate>
 
-@property (nonatomic, weak) UIView *accessibilityFocusedView;
+@property (nonatomic, weak) RCTPlatformView *accessibilityFocusedView; // [macOS]
 
 - (void)ensurePresentedOnlyIfNeeded;
 
@@ -202,6 +202,7 @@ static void RCTDrainNextPendingModal(UIViewController *controller)
   BOOL _modalInPresentation;
 }
 
+#if !TARGET_OS_OSX // [macOS]
 - (instancetype)initWithFrame:(CGRect)frame
 {
   if (self = [super initWithFrame:frame]) {
@@ -334,7 +335,7 @@ static void RCTDrainNextPendingModal(UIViewController *controller)
     _presentingViewController = nil;
     // To animate dismissal of view controller, snapshot of
     // view hierarchy needs to be added to the UIViewController.
-    UIView *snapshot = [modalVC.view snapshotViewAfterScreenUpdates:NO];
+    RCTPlatformView *snapshot = [modalVC.view snapshotViewAfterScreenUpdates:NO]; // [macOS]
     if (_shouldPresent) {
       [modalVC.view addSubview:snapshot];
     }
@@ -474,12 +475,12 @@ static void RCTDrainNextPendingModal(UIViewController *controller)
   _state = std::static_pointer_cast<const ModalHostViewShadowNode::ConcreteState>(state);
 }
 
-- (void)mountChildComponentView:(UIView<RCTComponentViewProtocol> *)childComponentView index:(NSInteger)index
+- (void)mountChildComponentView:(RCTUIView<RCTComponentViewProtocol> *)childComponentView index:(NSInteger)index // [macOS]
 {
   [self.viewController.view insertSubview:childComponentView atIndex:index];
 }
 
-- (void)unmountChildComponentView:(UIView<RCTComponentViewProtocol> *)childComponentView index:(NSInteger)index
+- (void)unmountChildComponentView:(RCTUIView<RCTComponentViewProtocol> *)childComponentView index:(NSInteger)index // [macOS]
 {
   [childComponentView removeFromSuperview];
 }
@@ -521,6 +522,7 @@ static void RCTDrainNextPendingModal(UIViewController *controller)
     });
   }
 }
+#endif // [macOS]
 
 @end
 

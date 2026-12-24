@@ -20,9 +20,11 @@ using namespace std::literals;
 Class RCTCoreModulesClassProvider(const char *name)
 {
 
+#if !TARGET_OS_OSX // [macOS] Do we need these?
   if (name == "AccessibilityManager"sv) {
     return RCTAccessibilityManagerCls();
   }
+#endif // [macOS]
 
   if (name == "ActionSheetManager"sv) {
     return RCTActionSheetManagerCls();
@@ -80,9 +82,11 @@ Class RCTCoreModulesClassProvider(const char *name)
     return RCTLogBoxCls();
   }
 
+#if !TARGET_OS_OSX // [macOS] Do we need these?
   if (name == "PerfMonitor"sv) {
     return RCTPerfMonitorCls();
   }
+#endif // [macOS]
 
   if (name == "PlatformConstants"sv) {
     return RCTPlatformCls();

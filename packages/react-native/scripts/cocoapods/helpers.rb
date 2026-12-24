@@ -88,6 +88,16 @@ module Helpers
         def self.min_ios_version_supported
             return '15.1'
         end
+        # [macOS
+        def self.min_macos_version_supported
+            return '14.0'
+        end
+        # macOS]
+        # [visionOS
+        def self.min_visionos_version_supported
+            return '1.0'
+        end
+        # visionOS]
 
         def self.min_xcode_version_supported
             return '16.1'

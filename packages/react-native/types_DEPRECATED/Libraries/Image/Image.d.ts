@@ -95,6 +95,10 @@ interface ImagePropsAndroid {
   fadeDuration?: number | undefined;
 }
 
+interface ImagePropsMacOS {
+  tooltip?: string | undefined;
+}
+
 /**
  * @see https://reactnative.dev/docs/image#source
  */
@@ -143,7 +147,11 @@ export interface ImageResolvedAssetSource {
  * @see https://reactnative.dev/docs/image
  */
 export interface ImagePropsBase
-  extends ImagePropsIOS, ImagePropsAndroid, AccessibilityProps {
+  extends
+    ImagePropsIOS,
+    ImagePropsAndroid,
+    ImagePropsMacOS,
+    AccessibilityProps {
   /**
    * Used to reference react managed images from native code.
    */

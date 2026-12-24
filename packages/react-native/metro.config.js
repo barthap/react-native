@@ -33,6 +33,7 @@ const config = {
     extraNodeModules: {
       'react-native': __dirname,
     },
+    platforms: ['ios', 'macos', 'android'],
   },
 };
 

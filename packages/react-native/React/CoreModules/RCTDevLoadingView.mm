@@ -6,7 +6,6 @@
  */
 
 #import <React/RCTDevLoadingView.h>
-#include <UIKit/UIKit.h>
 
 #import <FBReactNativeSpec/FBReactNativeSpec.h>
 #import <React/RCTAppearance.h>
@@ -14,8 +13,10 @@
 #import <React/RCTConvert.h>
 #import <React/RCTDefines.h>
 #import <React/RCTDevBanner.h>
+#import <React/RCTDevSettings.h> // [macOS]
 #import <React/RCTDevLoadingViewSetEnabled.h>
 #import <React/RCTUtils.h>
+#import <React/RCTUIKit.h> // [macOS]
 
 #import "CoreModulesPlugins.h"
 
@@ -101,9 +102,15 @@ RCT_EXPORT_MODULE()
       dispatch_time(DISPATCH_TIME_NOW, 0.2 * NSEC_PER_SEC), dispatch_get_main_queue(), self->_initialMessageBlock);
 }
 
-- (void)showMessage:(NSString *)message
-              color:(UIColor *)color
-    backgroundColor:(UIColor *)backgroundColor
+- (void)hideBannerAfter:(CGFloat)delay
+{
+  // Cancel previous hide call after the delay.
+  [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(hide) object:nil];
+  // Set new hide call after a delay.
+  [self performSelector:@selector(hide) withObject:nil afterDelay:delay];
+}
+
+- (void)showMessage:(NSString *)message color:(RCTPlatformColor *)color backgroundColor:(RCTPlatformColor *)backgroundColor // [macOS]
       dismissButton:(BOOL)dismissButton
 {
   if (!RCTDevLoadingViewGetEnabled()) {
@@ -166,12 +173,12 @@ RCT_EXPORT_MODULE()
     return;
   }
 
-  UIColor *color = [UIColor whiteColor];
-  UIColor *backgroundColor = [UIColor colorWithHue:105 saturation:0 brightness:.25 alpha:1];
+  RCTPlatformColor *color = [RCTPlatformColor whiteColor]; // [macOS]
+  RCTPlatformColor *backgroundColor = [RCTPlatformColor colorWithHue:105 saturation:0 brightness:.25 alpha:1]; // [macOS]
 
   if ([self isDarkModeEnabled]) {
-    color = [UIColor colorWithHue:208 saturation:0.03 brightness:.14 alpha:1];
-    backgroundColor = [UIColor colorWithHue:0 saturation:0 brightness:0.98 alpha:1];
+    color = [RCTPlatformColor colorWithHue:208 saturation:0.03 brightness:.14 alpha:1]; // [macOS]
+    backgroundColor = [RCTPlatformColor colorWithHue:0 saturation:0 brightness:0.98 alpha:1]; // [macOS]
   }
 
   [self showMessage:message color:color backgroundColor:backgroundColor dismissButton:false];
@@ -179,16 +186,21 @@ RCT_EXPORT_MODULE()
 
 - (void)showOfflineMessage
 {
-  UIColor *color = [UIColor whiteColor];
-  UIColor *backgroundColor = [UIColor blackColor];
+  // [macOS isDarkModeEnabled should only be run on the main thread
+  __weak __typeof(self) weakSelf = self;
+  RCTExecuteOnMainQueue(^{
+    RCTPlatformColor *color = [RCTPlatformColor whiteColor]; // [macOS]
+    RCTPlatformColor *backgroundColor = [RCTPlatformColor blackColor]; // [macOS]
 
-  if ([self isDarkModeEnabled]) {
-    color = [UIColor blackColor];
-    backgroundColor = [UIColor whiteColor];
-  }
+    if ([weakSelf isDarkModeEnabled]) {
+      color = [RCTPlatformColor blackColor]; // [macOS]
+      backgroundColor = [RCTPlatformColor whiteColor]; // [macOS]
+    }
 
-  NSString *message = [NSString stringWithFormat:@"Connect to %@ to develop JavaScript.", RCT_PACKAGER_NAME];
-  [self showMessage:message color:color backgroundColor:backgroundColor dismissButton:false];
+    NSString *message = [NSString stringWithFormat:@"Connect to %@ to develop JavaScript.", RCT_PACKAGER_NAME];
+    [weakSelf showMessage:message color:color backgroundColor:backgroundColor dismissButton:false];
+  });
+  // macOS]
 }
 
 - (BOOL)isRunningInTestEnvironment
@@ -253,8 +265,8 @@ RCT_EXPORT_MODULE()
 {
 }
 - (void)showMessage:(NSString *)message
-              color:(UIColor *)color
-    backgroundColor:(UIColor *)backgroundColor
+              color:(RCTPlatformColor *)color // [macOS]
+    backgroundColor:(RCTPlatformColor *)backgroundColor // [macOS]
       dismissButton:(BOOL)dismissButton
 {
 }

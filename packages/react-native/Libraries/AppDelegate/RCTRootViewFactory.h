@@ -22,11 +22,11 @@
 NS_ASSUME_NONNULL_BEGIN
 
 #pragma mark - Blocks' definitions
-typedef UIView *_Nonnull (
+typedef RCTPlatformView *_Nonnull ( // [macOS]
     ^RCTCreateRootViewWithBridgeBlock)(RCTBridge *bridge, NSString *moduleName, NSDictionary *initProps);
 typedef RCTBridge *_Nonnull (
     ^RCTCreateBridgeWithDelegateBlock)(id<RCTBridgeDelegate> delegate, NSDictionary *launchOptions);
-typedef void (^RCTCustomizeRootViewBlock)(UIView *rootView);
+typedef void (^RCTCustomizeRootViewBlock)(RCTPlatformView *rootView); // [macOS]
 typedef NSURL *_Nullable (^RCTSourceURLForBridgeBlock)(RCTBridge *bridge);
 typedef NSURL *_Nullable (^RCTBundleURLBlock)(void);
 typedef NSArray<id<RCTBridgeModule>> *_Nonnull (^RCTExtraModulesForBridgeBlock)(RCTBridge *bridge);
@@ -190,20 +190,20 @@ typedef void (^RCTLoadSourceForBridgeWithProgressBlock)(
  * @parameter: bundleConfiguration  - a configuration for custom bundle source URL.
  * @parameter: devMenuConfiguration - a configuration for enabling/disabling dev menu.
  */
-- (UIView *_Nonnull)viewWithModuleName:(NSString *)moduleName
+- (RCTPlatformView *_Nonnull)viewWithModuleName:(NSString *)moduleName  // [macOS]
                      initialProperties:(NSDictionary *__nullable)initialProperties
                          launchOptions:(NSDictionary *__nullable)launchOptions
                    bundleConfiguration:(RCTBundleConfiguration *)bundleConfiguration
                   devMenuConfiguration:(RCTDevMenuConfiguration *)devMenuConfiguration;
 
-- (UIView *_Nonnull)viewWithModuleName:(NSString *)moduleName
+- (RCTPlatformView *_Nonnull)viewWithModuleName:(NSString *)moduleName  // [macOS]
                      initialProperties:(NSDictionary *__nullable)initialProperties
                          launchOptions:(NSDictionary *__nullable)launchOptions;
 
-- (UIView *_Nonnull)viewWithModuleName:(NSString *)moduleName
-                     initialProperties:(NSDictionary *__nullable)initialProperties;
+- (RCTPlatformView *_Nonnull)viewWithModuleName:(NSString *)moduleName // [macOS]
+                              initialProperties:(NSDictionary *__nullable)initialProperties;
 
-- (UIView *_Nonnull)viewWithModuleName:(NSString *)moduleName;
+- (RCTPlatformView *_Nonnull)viewWithModuleName:(NSString *)moduleName; // [macOS]
 
 #pragma mark - RCTRootViewFactory Helpers
 

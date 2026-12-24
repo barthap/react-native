@@ -5,7 +5,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-#import <UIKit/UIKit.h>
+#import <React/RCTUIKit.h> // [macOS]
 
 #import <React/RCTBridge.h>
 #import <React/RCTBridgeModule.h>
@@ -49,7 +49,8 @@ extern
  */
 #pragma clang diagnostic push
 #pragma clang diagnostic warning "-Wdeprecated"
-__deprecated_msg("This API will be removed along with the legacy architecture.") @interface RCTRootView : UIView
+__deprecated_msg("This API will be removed along with the legacy architecture.") @interface RCTRootView : RCTUIView // [macOS]
+#pragma clang diagnostic pop
 
 /**
  * - Designated initializer -
@@ -123,21 +124,21 @@ __deprecated_msg("This API will be removed along with the legacy architecture.")
 @property (nonatomic, weak, nullable) UIViewController *reactViewController;
 
 /**
- * The root view casted as UIView. Used by splash screen libraries.
+ * The root view casted as RCTUIView. Used by splash screen libraries. // [macOS]
  */
-@property (nonatomic, strong, readonly) UIView *view;
+@property (nonatomic, strong, readonly) RCTUIView *view; // [macOS]
 
 /**
  * The React-managed contents view of the root view.
  */
-@property (nonatomic, strong, readonly) UIView *contentView;
+@property (nonatomic, strong, readonly) RCTUIView *contentView; // [macOS]
 
 /**
  * A view to display while the JavaScript is loading, so users aren't presented
  * with a blank screen. By default this is nil, but you can override it with
  * (for example) a UIActivityIndicatorView or a placeholder image.
  */
-@property (nonatomic, strong, nullable) UIView *loadingView;
+@property (nonatomic, strong, nullable) RCTPlatformView *loadingView; // [macOS]
 
 /**
  * When set, any touches on the RCTRootView that are not matched up to any of the child

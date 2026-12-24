@@ -7,7 +7,7 @@
 
 #include <react/cxxstableapi/FrameworksGuard.h>
 
-#import <UIKit/UIKit.h>
+#import <React/RCTUIKit.h> // [macOS]
 
 #import <React/RCTTiming.h>
 #import <react/runtime/PlatformTimerRegistry.h>

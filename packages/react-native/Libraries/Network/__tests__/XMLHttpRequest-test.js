@@ -16,7 +16,8 @@ const XMLHttpRequest = require('../XMLHttpRequest').default;
 jest.unmock('../../Utilities/Platform');
 let requestId = 1;
 function setRequestId(id: number) {
-  if (Platform.OS === 'ios') {
+  if (Platform.OS === 'ios' || Platform.OS === 'macos') {
+    // [macOS]
     return;
   }
   requestId = id;

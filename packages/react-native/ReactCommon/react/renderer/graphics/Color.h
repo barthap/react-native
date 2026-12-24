@@ -10,7 +10,7 @@
 #include <react/cxxstableapi/UmbrellaGuard.h>
 
 #include <react/renderer/graphics/ColorComponents.h>
-#include <react/renderer/graphics/HostPlatformColor.h>
+#include <react/renderer/graphics/HostColor.h>
 
 #include <functional>
 #include <string>

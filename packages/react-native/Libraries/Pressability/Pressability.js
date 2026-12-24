@@ -15,6 +15,7 @@ import type {
   GestureResponderEvent,
   MouseEvent,
 } from '../Types/CoreEventTypes';
+import type {KeyDownEvent, KeyUpEvent} from '../Types/CoreEventTypes'; // [macOS]
 
 import * as ReactNativeFeatureFlags from '../../src/private/featureflags/ReactNativeFeatureFlags';
 import SoundManager from '../Components/Sound/SoundManager';
@@ -95,6 +96,22 @@ export type PressabilityConfig = Readonly<{
    */
   onFocus?: ?(event: FocusEvent) => unknown,
 
+  // [macOS
+  /*
+   * Called after a key down event is detected.
+   *
+   * @platform macos
+   */
+  onKeyDown?: ?(event: KeyDownEvent) => unknown,
+
+  /*
+   * Called after a key up event is detected.
+   *
+   * @platform macos
+   */
+  onKeyUp?: ?(event: KeyUpEvent) => unknown,
+  // macOS]
+
   /**
    * Called when the hover is activated to provide visual feedback.
    */
@@ -141,6 +158,8 @@ export type EventHandlers = Readonly<{
   onBlur: (event: BlurEvent) => void,
   onClick: (event: GestureResponderEvent) => void,
   onFocus: (event: FocusEvent) => void,
+  onKeyDown?: (event: KeyDownEvent) => void,
+  onKeyUp?: (event: KeyUpEvent) => void,
   onMouseEnter?: (event: MouseEvent) => void,
   onMouseLeave?: (event: MouseEvent) => void,
   onPointerEnter?: (event: PointerEvent) => void,
@@ -392,6 +411,17 @@ export default class Pressability {
   _touchActivateTime: ?number;
   _touchState: TouchState = 'NOT_RESPONDER';
 
+  // [macOS
+  /**
+   * Returns true if the button from a press event is the default (primary/left)
+   * button. A button value of 0 or undefined is considered the default button.
+   * Only macOS reports the mouse button of a press.
+   */
+  _isDefaultPressButton(button: ?number): boolean {
+    return Platform.OS !== 'macos' || !button;
+  }
+  // macOS]
+
   constructor(config: PressabilityConfig) {
     this.configure(config);
   }
@@ -536,6 +566,13 @@ export default class Pressability {
           return;
         }
 
+        // [macOS Only fire onPress for primary (left) mouse button clicks.
+        // Non-primary buttons (right, middle) should not trigger onPress.
+        if (!this._isDefaultPressButton(event?.nativeEvent?.button)) {
+          return;
+        }
+        // macOS]
+
         // for non-pointer click events (e.g. accessibility clicks), we should only dispatch when we're the "real" target
         // in particular, we shouldn't respond to clicks from nested pressables
         if (event?.currentTarget !== event?.target) {
@@ -556,6 +593,49 @@ export default class Pressability {
       responderEventHandlers.onStartShouldSetResponder.testOnly_pressabilityConfig =
         () => this._config;
     }
+
+    // [macOS
+    const keyboardEventHandlers =
+      Platform.OS !== 'macos'
+        ? null
+        : {
+            onKeyDown: (event: KeyDownEvent): void => {
+              const {onKeyDown} = this._config;
+              if (onKeyDown != null) {
+                onKeyDown(event);
+              }
+              // Pressables on macOS should respond to the enter/return and spacebar keys.
+              // The keyDown event triggers a press event as well as the pressIn effect mimicking a native control behavior.
+              if (
+                (event.nativeEvent.key === 'Enter' ||
+                  event.nativeEvent.key === ' ') &&
+                event.defaultPrevented !== true
+              ) {
+                const {onPress, onPressIn} = this._config;
+                // $FlowFixMe[incompatible-type] PressEvents don't mesh with keyboarding APIs. Keep legacy keyboard behavior.
+                onPressIn && onPressIn(event);
+                // $FlowFixMe[incompatible-type] PressEvents don't mesh with keyboarding APIs. Keep legacy keyboard behavior.
+                onPress && onPress(event);
+              }
+            },
+            onKeyUp: (event: KeyUpEvent): void => {
+              const {onKeyUp} = this._config;
+              if (onKeyUp != null) {
+                onKeyUp(event);
+              }
+              // The keyUp event triggers the pressOut effect.
+              if (
+                (event.nativeEvent.key === 'Enter' ||
+                  event.nativeEvent.key === ' ') &&
+                event.defaultPrevented !== true
+              ) {
+                const {onPressOut} = this._config;
+                // $FlowFixMe[incompatible-type] PressEvents don't mesh with keyboarding APIs. Keep legacy keyboard behavior.
+                onPressOut && onPressOut(event);
+              }
+            },
+          };
+    // macOS]
 
     if (
       ReactNativeFeatureFlags.shouldPressibilityUseW3CPointerEventsForHover()
@@ -612,6 +692,7 @@ export default class Pressability {
         ...focusEventHandlers,
         ...responderEventHandlers,
         ...hoverPointerEvents,
+        ...keyboardEventHandlers, // [macOS]
       };
     } else {
       const mouseEventHandlers =
@@ -663,6 +744,8 @@ export default class Pressability {
       return {
         ...focusEventHandlers,
         ...responderEventHandlers,
+        // $FlowFixMe[exponential-spread] // [macOS]
+        ...keyboardEventHandlers, // [macOS]
         ...mouseEventHandlers,
       };
     }
@@ -734,7 +817,12 @@ export default class Pressability {
 
     if (isPressInSignal(prevState) && signal === 'LONG_PRESS_DETECTED') {
       const {onLongPress} = this._config;
-      if (onLongPress != null) {
+      if (
+        onLongPress != null &&
+        this._isDefaultPressButton(
+          getTouchFromPressEvent(event).button,
+        ) /* [macOS] */
+      ) {
         onLongPress(event);
       }
     }
@@ -742,7 +830,14 @@ export default class Pressability {
     const isPrevActive = isActiveSignal(prevState);
     const isNextActive = isActiveSignal(nextState);
 
-    if (!isPrevActive && isNextActive) {
+    // [macOS Don't activate press visual feedback for non-primary mouse buttons
+    // (e.g. right-click, middle-click). They should fire onAuxClick, not onPress.
+    const isPrimaryButton = this._isDefaultPressButton(
+      getTouchFromPressEvent(event).button,
+    );
+    // macOS]
+
+    if (!isPrevActive && isNextActive && isPrimaryButton /* [macOS] */) {
       this._activate(event);
     } else if (isPrevActive && !isNextActive) {
       this._deactivate(event);
@@ -750,12 +845,17 @@ export default class Pressability {
 
     if (isPressInSignal(prevState) && signal === 'RESPONDER_RELEASE') {
       // If we never activated (due to delays), activate and deactivate now.
-      if (!isNextActive && !isPrevActive) {
+      if (!isNextActive && !isPrevActive && isPrimaryButton /* [macOS] */) {
         this._activate(event);
         this._deactivate(event);
       }
       const {onLongPress, onPress, android_disableSound} = this._config;
-      if (onPress != null) {
+      if (
+        onPress != null &&
+        this._isDefaultPressButton(
+          getTouchFromPressEvent(event).button,
+        ) /* [macOS] */
+      ) {
         const isPressCanceledByLongPress =
           onLongPress != null && prevState === 'RESPONDER_ACTIVE_LONG_PRESS_IN';
         if (!isPressCanceledByLongPress) {

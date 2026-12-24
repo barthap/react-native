@@ -8,6 +8,10 @@
 #import "RCTPausedInDebuggerOverlayController.h"
 
 #import <React/RCTDevBanner.h>
+#import <React/RCTUIKit.h> // [macOS]
+#import <React/RCTUtils.h> // [macOS]
+
+#if !TARGET_OS_OSX // [macOS]
 
 // The debugger frontend sends a generic message with each pause; the banner shows React Native's own wording, which
 // also tells someone who is not debugging what happened to the app.
@@ -153,3 +157,123 @@ static UIColor *RCTPausedInDebuggerBackgroundColor(void)
 }
 
 @end
+
+#else // [macOS
+
+@interface RCTPausedInDebuggerViewController : UIViewController
+@property (nonatomic, copy) void (^onResume)(void);
+@property (nonatomic, strong) NSString *message;
+@end
+
+@interface RCTPausedInDebuggerOverlayController ()
+
+@property (nonatomic, strong) RCTPlatformWindow *alertWindow;
+
+@end
+
+@implementation RCTPausedInDebuggerViewController
+- (void)viewDidLoad
+{
+  [super viewDidLoad];
+
+  RCTUILabel *messageLabel = [[RCTUILabel alloc] init];
+  messageLabel.text = self.message;
+  messageLabel.textAlignment = NSTextAlignmentCenter;
+  messageLabel.font = [UIFont boldSystemFontOfSize:16];
+  messageLabel.textColor = [RCTPlatformColor blackColor];
+  messageLabel.translatesAutoresizingMaskIntoConstraints = NO;
+  RCTUIView *messageContainer = [[RCTUIView alloc] init];
+  [messageContainer addSubview:messageLabel];
+  [NSLayoutConstraint activateConstraints:@[
+    [messageLabel.topAnchor constraintEqualToAnchor:messageContainer.topAnchor constant:-1],
+    [messageLabel.bottomAnchor constraintEqualToAnchor:messageContainer.bottomAnchor],
+    [messageLabel.leadingAnchor constraintEqualToAnchor:messageContainer.leadingAnchor constant:16],
+    [messageLabel.trailingAnchor constraintEqualToAnchor:messageContainer.trailingAnchor],
+  ]];
+
+  NSButton *resumeButton = [[NSButton alloc] init];
+  [resumeButton setImage:[NSImage imageWithSystemSymbolName:@"forward.frame.fill" accessibilityDescription:@"Resume"]];
+  resumeButton.bordered = NO;
+  resumeButton.target = self;
+  resumeButton.action = @selector(handleResume:);
+  resumeButton.contentTintColor = [NSColor colorWithRed:0.37 green:0.37 blue:0.37 alpha:1];
+
+  [NSLayoutConstraint activateConstraints:@[
+    [resumeButton.widthAnchor constraintEqualToConstant:48],
+    [resumeButton.heightAnchor constraintEqualToConstant:46],
+  ]];
+
+  NSStackView *stackView = [NSStackView stackViewWithViews:@[ messageContainer, resumeButton ]];
+  stackView.wantsLayer = YES;
+  stackView.layer.backgroundColor = [NSColor colorWithRed:1 green:1 blue:0.757 alpha:1].CGColor;
+  stackView.translatesAutoresizingMaskIntoConstraints = NO;
+  stackView.orientation = NSUserInterfaceLayoutOrientationHorizontal;
+  stackView.distribution = NSStackViewDistributionFill;
+  stackView.alignment = NSLayoutAttributeCenterY;
+
+  NSClickGestureRecognizer *gestureRecognizer = [[NSClickGestureRecognizer alloc] initWithTarget:self
+                                                                                         action:@selector(handleResume:)];
+  [stackView addGestureRecognizer:gestureRecognizer];
+
+  [self setView:stackView];
+
+  stackView.userInterfaceLayoutDirection = NSUserInterfaceLayoutDirectionLeftToRight;
+}
+
+- (void)handleResume:(id)sender
+{
+  self.onResume();
+}
+@end
+
+@implementation RCTPausedInDebuggerOverlayController
+
+- (RCTPlatformWindow *)alertWindow
+{
+  if (_alertWindow == nil) {
+    _alertWindow = [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, 100, 100)
+                                               styleMask:NSWindowStyleMaskBorderless | NSWindowStyleMaskFullSizeContentView
+                                                 backing:NSBackingStoreBuffered
+                                                   defer:YES];
+    _alertWindow.backgroundColor = [NSColor clearColor];
+    _alertWindow.opaque = NO;
+  }
+
+  return _alertWindow;
+}
+
+- (void)showWithMessage:(NSString *)message onResume:(void (^)(void))onResume
+{
+  [self hide];
+
+  RCTPausedInDebuggerViewController *view = [[RCTPausedInDebuggerViewController alloc] init];
+  view.message = message;
+  view.onResume = onResume;
+
+  self.alertWindow.contentViewController = view;
+  NSWindow *parentWindow = RCTKeyWindow();
+  if (![[parentWindow sheets] doesContain:self->_alertWindow]) {
+    [parentWindow beginSheet:self.alertWindow completionHandler:^(NSModalResponse returnCode) {
+      [self->_alertWindow orderOut:self];
+    }];
+  }
+}
+
+- (void)hide
+{
+  NSWindow *parentWindow = RCTKeyWindow();
+  if (parentWindow) {
+    for (NSWindow *sheet in [parentWindow sheets]) {
+      if (sheet == _alertWindow) {
+        [parentWindow endSheet:sheet];
+        break;
+      }
+    }
+  }
+
+  _alertWindow = nil;
+}
+
+@end
+
+#endif // macOS]

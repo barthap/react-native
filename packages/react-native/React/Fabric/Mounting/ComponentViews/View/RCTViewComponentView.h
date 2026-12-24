@@ -5,7 +5,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-#import <UIKit/UIKit.h>
+#import <React/RCTUIKit.h> // [macOS]
 
 #import <React/RCTComponentViewProtocol.h>
 #import <React/RCTConstants.h>
@@ -19,18 +19,21 @@
 namespace facebook::react {
 class ImageManager;
 } // namespace facebook::react
+#if TARGET_OS_OSX // [macOS
+#include <react/renderer/components/view/MouseEvent.h>
+#endif // macOS]
 
 NS_ASSUME_NONNULL_BEGIN
 
 /**
  * UIView class for <View> component.
  */
-@interface RCTViewComponentView : UIView <RCTComponentViewProtocol, RCTTouchableComponentViewProtocol> {
+@interface RCTViewComponentView : RCTUIView <RCTComponentViewProtocol, RCTTouchableComponentViewProtocol> {
  @protected
   facebook::react::LayoutMetrics _layoutMetrics;
   facebook::react::SharedViewProps _props;
   facebook::react::SharedViewEventEmitter _eventEmitter;
-}
+} // [macOS]
 
 /**
  * Represents the `UIView` instance that is being automatically attached to
@@ -40,7 +43,7 @@ NS_ASSUME_NONNULL_BEGIN
  * to embed/bridge pure native views as component views.
  * Defaults to `nil`. Assign `nil` to remove view as subview.
  */
-@property (nonatomic, strong, nullable) UIView *contentView;
+@property (nonatomic, strong, nullable) RCTPlatformView *contentView; // [macOS]
 
 /**
  * Provides access to `nativeId` prop of the component.
@@ -59,7 +62,11 @@ NS_ASSUME_NONNULL_BEGIN
  * transparent in favour of some subview.
  * Defaults to `self`.
  */
+#if !TARGET_OS_OSX // [macOS]
 @property (nonatomic, strong, nullable, readonly) NSObject *accessibilityElement;
+#else // [macOS
+@property (nonatomic, strong, nullable, readonly) NSView *accessibilityElement;
+#endif // macOS]
 
 /**
  * Insets used when hit testing inside this view.
@@ -83,9 +90,9 @@ NS_ASSUME_NONNULL_BEGIN
            oldLayoutMetrics:(const facebook::react::LayoutMetrics &)oldLayoutMetrics NS_REQUIRES_SUPER;
 - (void)finalizeUpdates:(RNComponentViewUpdateMask)updateMask NS_REQUIRES_SUPER;
 - (void)prepareForRecycle NS_REQUIRES_SUPER;
-- (UIView *)betterHitTest:(CGPoint)point withEvent:(UIEvent *)event;
+- (RCTPlatformView *)betterHitTest:(CGPoint)point withEvent:(UIEvent *)event;
 #if TARGET_OS_TV
-- (UIView *)viewToFocus;
+- (RCTPlatformView *)viewToFocus;
 - (void)focus;
 - (void)blur;
 #endif
@@ -99,6 +106,11 @@ NS_ASSUME_NONNULL_BEGIN
  * This View has no label and will look to coopt something below it
  */
 - (BOOL)wantsToCooptLabel;
+
+#if TARGET_OS_OSX // [macOS
+- (BOOL)handleKeyboardEvent:(NSEvent *)event;
+- (facebook::react::DataTransfer)dataTransferForPasteboard:(NSPasteboard *)pasteboard;
+#endif // macOS]
 
 /*
  * This is a fragment of temporary workaround that we need only temporary and will get rid of soon.

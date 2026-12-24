@@ -7,7 +7,7 @@
 
 #ifndef RCT_REMOVE_LEGACY_COMPONENT_INTEROP
 
-#import <UIKit/UIKit.h>
+#import <React/RCTUIKit.h> // [macOS]
 
 #import <React/RCTViewComponentView.h>
 
@@ -27,7 +27,7 @@ NS_ASSUME_NONNULL_BEGIN
  * This method is required for addUIBlock and to let the infra bypass the interop layer
  * when providing views from the RCTUIManager. The interop layer should be transparent to the users.
  */
-- (UIView *)paperView;
+- (RCTPlatformView *)paperView; // [macOS]
 
 @end
 

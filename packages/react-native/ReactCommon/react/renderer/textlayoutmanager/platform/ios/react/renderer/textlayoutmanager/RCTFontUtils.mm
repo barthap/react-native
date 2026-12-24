@@ -385,6 +385,22 @@ static UIFontDescriptorSystemDesign RCTGetFontDescriptorSystemDesign(NSString *f
   return systemDesigns[family];
 }
 
+#if TARGET_OS_OSX // [macOS
+NSArray<NSString *> *RCTFontNamesForFamilyName(NSString *familyName) {
+  NSArray<NSArray *> *fontMembers = [[NSFontManager sharedFontManager] availableMembersOfFontFamily:familyName];
+  NSMutableArray<NSString *> *fontNames = [NSMutableArray array];
+
+  for (NSArray *fontMember in fontMembers) {
+      // The first object is the Post-script name of the font.
+      NSString *fontName = fontMember.firstObject;
+      [fontNames addObject:fontName];
+  }
+
+  // Return an immutable array
+  return [NSArray arrayWithArray:fontNames];
+}
+#endif // macOS]
+
 // Picking a face instantiates every face in the family, so resolved fonts are cached.
 static NSCache<NSString *, UIFont *> *RCTCustomFontCache(void)
 {
@@ -437,7 +453,11 @@ UIFont *RCTFontWithFontProperties(RCTFontProperties fontProperties)
       (font = [RCTCustomFontCache() objectForKey:RCTCustomFontCacheKey(fontProperties, effectiveFontSize)]) != nil) {
     // Resolved before; variants and variation settings are applied below.
   } else {
+#if !TARGET_OS_OSX // [macOS]
     NSArray<NSString *> *fontNames = [UIFont fontNamesForFamilyName:fontProperties.family];
+#else // [macOS
+    NSArray<NSString *> *fontNames = RCTFontNamesForFamilyName(fontProperties.family);
+#endif // macOS]
     UIFontWeight fontWeight = fontProperties.weight;
 
     if (fontNames.count == 0) {
@@ -445,7 +465,11 @@ UIFont *RCTFontWithFontProperties(RCTFontProperties fontProperties)
       // example: "Helvetica Light Oblique" rather than just "Helvetica".
       font = [UIFont fontWithName:fontProperties.family size:effectiveFontSize];
       if (font != nullptr) {
+#if !TARGET_OS_OSX // [macOS]
         fontNames = [UIFont fontNamesForFamilyName:font.familyName];
+#else // [macOS
+        fontNames = RCTFontNamesForFamilyName(font.familyName);
+#endif // macOS]
         fontWeight = (fontWeight != 0.0) ? fontWeight : RCTGetFontWeight(font);
       } else {
         // Failback to system font.

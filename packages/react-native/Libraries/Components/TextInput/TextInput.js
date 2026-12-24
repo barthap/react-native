@@ -16,6 +16,13 @@ import type {
   GestureResponderEvent,
   ScrollEvent,
 } from '../../Types/CoreEventTypes';
+// [macOS
+import type {
+  HandledKeyEvent,
+  KeyDownEvent,
+  KeyUpEvent,
+} from '../../Types/CoreEventTypes';
+// macOS]
 import type {
   AutoCapitalize,
   EnterKeyHintType,
@@ -41,6 +48,7 @@ import type {
   TextInputConversationContext,
   TextInputEditingEvent,
   TextInputEndEditingEvent,
+  // [macOS]
   TextInputEvent,
   TextInputFocusEvent,
   TextInputInsertInputSuggestionEvent,
@@ -58,7 +66,13 @@ import flattenStyle from '../../StyleSheet/flattenStyle';
 import StyleSheet, {type TextStyleProp} from '../../StyleSheet/StyleSheet';
 import Text from '../../Text/Text';
 import TextAncestorContext from '../../Text/TextAncestorContext';
+// [macOS
+import processLegacyKeyProps, {
+  hasLegacyKeyProps,
+  stripLegacyKeyProps,
+} from '../../Utilities/normalizeLegacyHandledKeyEvents';
 import Platform from '../../Utilities/Platform';
+// macOS]
 import useMergeRefs from '../../Utilities/useMergeRefs';
 import TextInputState from './TextInputState';
 import invariant from 'invariant';
@@ -77,7 +91,7 @@ if (Platform.OS === 'android') {
   AndroidTextInput = require('./AndroidTextInputNativeComponent').default;
   AndroidTextInputCommands =
     require('./AndroidTextInputNativeComponent').Commands;
-} else if (Platform.OS === 'ios') {
+} else if (Platform.OS === 'ios' || Platform.OS === 'macos' /* [macOS] */) {
   RCTSinglelineTextInputView =
     require('./RCTSingelineTextInputNativeComponent').default;
   RCTSinglelineTextInputNativeCommands =
@@ -152,6 +166,20 @@ type TextInputStateType = Readonly<{
    * noop if it wasn't focused
    */
   blurTextInput: (textField: ?HostInstance) => void,
+
+  // [macOS
+  /**
+   * @param textField ref of the text field to focus
+   * Called when the text field is focused
+   */
+  onTextInputFocus: (textField: ?HostInstance) => void, // [macOS]
+
+  /**
+   * @param textField ref of the text field to focus
+   * Called when the text field is blurred
+   */
+  onTextInputBlur: (textField: ?HostInstance) => void, // [macOS]
+  // macOS]
 }>;
 
 type ViewCommands = NonNullable<
@@ -249,6 +277,11 @@ function useTextInputStateSynchronization({
 }
 
 function InternalTextInput(props: TextInputProps): React.Node {
+  // [macOS
+  const legacyKeyOverrides = hasLegacyKeyProps(props)
+    ? processLegacyKeyProps(props)
+    : null;
+  // macOS]
   const {
     'aria-busy': ariaBusy,
     'aria-checked': ariaChecked,
@@ -263,7 +296,9 @@ function InternalTextInput(props: TextInputProps): React.Node {
     selectionHandleColor,
     cursorColor,
     ...otherProps
-  } = props;
+    // $FlowFixMe[unclear-type]
+  } = {...props, ...legacyKeyOverrides} as any; // [macOS]
+  stripLegacyKeyProps(otherProps); // [macOS]
 
   const inputRef = useRef<null | TextInputInstance>(null);
 
@@ -385,6 +420,13 @@ function InternalTextInput(props: TextInputProps): React.Node {
               );
             }
           },
+          // [macOS
+          setGhostText(ghostText: ?string): void {
+            if (inputRef.current != null) {
+              viewCommands.setGhostText(inputRef.current, ghostText);
+            }
+          },
+          // macOS]
         });
       }
     },
@@ -446,6 +488,54 @@ function InternalTextInput(props: TextInputProps): React.Node {
     props.onScroll && props.onScroll(event);
   };
 
+  // [macOS
+  const _keyDownEvents =
+    legacyKeyOverrides?.keyDownEvents ?? props.keyDownEvents;
+  const _keyUpEvents = legacyKeyOverrides?.keyUpEvents ?? props.keyUpEvents;
+  const _origOnKeyDown = legacyKeyOverrides?.onKeyDown ?? props.onKeyDown;
+  const _origOnKeyUp = legacyKeyOverrides?.onKeyUp ?? props.onKeyUp;
+
+  const _onKeyDown = (event: KeyDownEvent) => {
+    if (_keyDownEvents != null && !event.isPropagationStopped()) {
+      const isHandled = _keyDownEvents.some(
+        ({key, metaKey, ctrlKey, altKey, shiftKey}: HandledKeyEvent) => {
+          return (
+            event.nativeEvent.key === key &&
+            Boolean(metaKey) === event.nativeEvent.metaKey &&
+            Boolean(ctrlKey) === event.nativeEvent.ctrlKey &&
+            Boolean(altKey) === event.nativeEvent.altKey &&
+            Boolean(shiftKey) === event.nativeEvent.shiftKey
+          );
+        },
+      );
+      if (isHandled === true) {
+        event.stopPropagation();
+      }
+    }
+    _origOnKeyDown?.(event);
+  };
+
+  const _onKeyUp = (event: KeyUpEvent) => {
+    if (_keyUpEvents != null && !event.isPropagationStopped()) {
+      const isHandled = _keyUpEvents.some(
+        ({key, metaKey, ctrlKey, altKey, shiftKey}: HandledKeyEvent) => {
+          return (
+            event.nativeEvent.key === key &&
+            Boolean(metaKey) === event.nativeEvent.metaKey &&
+            Boolean(ctrlKey) === event.nativeEvent.ctrlKey &&
+            Boolean(altKey) === event.nativeEvent.altKey &&
+            Boolean(shiftKey) === event.nativeEvent.shiftKey
+          );
+        },
+      );
+      if (isHandled === true) {
+        event.stopPropagation();
+      }
+    }
+    _origOnKeyUp?.(event);
+  };
+  // macOS]
+
   let textInput = null;
 
   const multiline = props.multiline ?? false;
@@ -480,7 +570,10 @@ function InternalTextInput(props: TextInputProps): React.Node {
 
   const config = useMemo(
     () => ({
-      cancelable: Platform.OS === 'ios' ? !rejectResponderTermination : null,
+      cancelable:
+        Platform.OS === 'ios' || Platform.OS === 'macos' // [macOS]
+          ? !rejectResponderTermination
+          : null,
       hitSlop,
       onPress: (event: GestureResponderEvent) => {
         onPress?.(event);
@@ -559,7 +652,7 @@ function InternalTextInput(props: TextInputProps): React.Node {
     }
   }
 
-  if (Platform.OS === 'ios') {
+  if (Platform.OS === 'ios' || Platform.OS === 'macos' /* [macOS] */) {
     const RCTTextInputView =
       props.multiline === true
         ? RCTMultilineTextInputView
@@ -597,6 +690,9 @@ function InternalTextInput(props: TextInputProps): React.Node {
         onChange={_onChange}
         onContentSizeChange={props.onContentSizeChange}
         onFocus={_onFocus}
+        // $FlowFixMe[exponential-spread]
+        {...(otherProps.onKeyDown && {onKeyDown: _onKeyDown})} // [macOS]
+        {...(otherProps.onKeyUp && {onKeyUp: _onKeyUp})} // [macOS]
         onScroll={_onScroll}
         onSelectionChange={_onSelectionChange}
         onSelectionChangeShouldSetResponder={emptyFunctionThatReturnsTrue}
@@ -960,6 +1056,8 @@ TextInput.State = {
   currentlyFocusedField: TextInputState.currentlyFocusedField,
   currentlyFocusedInput: TextInputState.currentlyFocusedInput,
   focusTextInput: TextInputState.focusTextInput,
+  onTextInputFocus: TextInputState.focusInput, // [macOS]
+  onTextInputBlur: TextInputState.blurInput, // [macOS]
 };
 
 export type TextInputComponentStatics = Readonly<{

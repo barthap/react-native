@@ -17,7 +17,7 @@ else
 end
 
 Pod::Spec.new do |s|
-  source_files = ["*.{m,mm,cpp,h}", "platform/ios/**/*.{m,mm,cpp,h}", "platform/apple/**/*.h"]
+  source_files = ["*.{m,mm,cpp,h}", *ReactNativeHostPlatform.local_sources("react/renderer/graphics"), "platform/apple/**/*.h"]
   header_search_paths = [
     "\"$(PODS_TARGET_SRCROOT)/../../../\"",
     "\"$(PODS_TARGET_SRCROOT)/platform/apple\"",
@@ -31,13 +31,18 @@ Pod::Spec.new do |s|
   s.author                 = "Meta Platforms, Inc. and its affiliates"
   s.platforms              = min_supported_versions
   s.source                 = source
-  s.source_files           = podspec_sources(source_files, ["*.h", "platform/ios/**/*.h"])
+  s.source_files           = podspec_sources(source_files, ["*.h", *ReactNativeHostPlatform.local_headers("react/renderer/graphics")])
   s.private_header_files   = "platform/apple/**/*.h"
   s.header_dir             = "react/renderer/graphics"
-  s.framework = "UIKit"
+  s.frameworks             = "CoreGraphics"
+  # [macOS Restrict UIKit to iOS and visionOS
+  s.ios.framework = "UIKit" 
+  s.visionos.framework = "UIKit" 
+  s.osx.framework = "Appkit" 
+  # macOS]
 
   if ENV['USE_FRAMEWORKS']
-    header_search_paths = header_search_paths + ["\"$(PODS_TARGET_SRCROOT)/platform/ios\""]
+    header_search_paths = header_search_paths + ReactNativeHostPlatform.local_search_paths("react/renderer/graphics")
   end
 
   s.subspec "graphicsUmbrella" do |ss|
@@ -57,8 +62,10 @@ Pod::Spec.new do |s|
   s.dependency "React-jsiexecutor"
   s.dependency "React-featureflags"
   s.dependency "React-utils"
+  s.dependency "React-Core" # [macOS] Needed for RCTUIKit
   s.dependency "React-rendererdebug"
   s.dependency "React-cxxstableapi"
+  s.dependency "React-hostplatform"
   s.dependency "React-renderercss"
 
   depend_on_js_engine(s)

@@ -33,6 +33,9 @@
 #import "RCTView.h"
 #import "RCTViewManager.h"
 #import "UIView+React.h"
+#import "RCTUIKit.h" // [macOS]
+
+#import <React/RCTUIKit.h> // [macOS]
 
 NSMutableDictionary<NSString *, id> *RCTModuleConstantsForDestructuredComponent(
     NSMutableDictionary<NSString *, NSDictionary *> *directEvents,
@@ -132,11 +135,11 @@ NSMutableDictionary<NSString *, id> *RCTModuleConstantsForDestructuredComponent(
 {
 }
 
-- (void)registerRootView:(UIView *)rootView
+- (void)registerRootView:(RCTPlatformView *)rootView // [macOS]
 {
 }
 
-- (UIView *)viewForReactTag:(NSNumber *)reactTag
+- (RCTPlatformView *)viewForReactTag:(NSNumber *)reactTag // [macOS]
 {
   return nil;
 }
@@ -155,19 +158,19 @@ NSMutableDictionary<NSString *, id> *RCTModuleConstantsForDestructuredComponent(
   return nil;
 }
 
-- (void)setAvailableSize:(CGSize)availableSize forRootView:(UIView *)rootView
+- (void)setAvailableSize:(CGSize)availableSize forRootView:(RCTPlatformView *)rootView // [macOS]
 {
 }
 
-- (void)setLocalData:(NSObject *)localData forView:(UIView *)view
+- (void)setLocalData:(NSObject *)localData forView:(RCTPlatformView *)view // [macOS]
 {
 }
 
-- (void)setSize:(CGSize)size forView:(UIView *)view
+- (void)setSize:(CGSize)size forView:(RCTPlatformView *)view // [macOS]
 {
 }
 
-- (void)setIntrinsicContentSize:(CGSize)intrinsicContentSize forView:(UIView *)view
+- (void)setIntrinsicContentSize:(CGSize)intrinsicContentSize forView:(RCTPlatformView *)view // [macOS]
 {
 }
 
@@ -187,16 +190,17 @@ NSMutableDictionary<NSString *, id> *RCTModuleConstantsForDestructuredComponent(
 {
 }
 
-- (void)rootViewForReactTag:(NSNumber *)reactTag withCompletion:(void (^__strong)(UIView *__strong))completion
+- (void)rootViewForReactTag:(NSNumber *)reactTag
+             withCompletion:(void (^__strong)(RCTPlatformView *__strong))completion // [macOS]
 {
 }
 
-- (UIView *)viewForNativeID:(NSString *)nativeID withRootTag:(NSNumber *)rootTag
+- (RCTPlatformView *)viewForNativeID:(NSString *)nativeID withRootTag:(NSNumber *)rootTag // [macOS]
 {
   return nil;
 }
 
-- (void)setNativeID:(NSString *)nativeID forView:(UIView *)view
+- (void)setNativeID:(NSString *)nativeID forView:(RCTPlatformView *)view // [macOS]
 {
 }
 
@@ -204,7 +208,7 @@ NSMutableDictionary<NSString *, id> *RCTModuleConstantsForDestructuredComponent(
 {
 }
 
-+ (UIView *)JSResponder
++ (RCTPlatformView *)JSResponder // [macOS]
 {
   return nil;
 }
@@ -220,7 +224,7 @@ NSMutableDictionary<NSString *, id> *RCTModuleConstantsForDestructuredComponent(
 
 @end
 
-UIView *RCTPaperViewOrCurrentView(UIView *view)
+RCTPlatformView *RCTPaperViewOrCurrentView(RCTPlatformView *view)
 {
   if ([view respondsToSelector:@selector(paperView)]) {
     return [view performSelector:@selector(paperView)];
@@ -230,10 +234,10 @@ UIView *RCTPaperViewOrCurrentView(UIView *view)
 
 @implementation RCTComposedViewRegistry {
   __weak RCTUIManager *_uiManager;
-  NSDictionary<NSNumber *, UIView *> *_registry;
+  NSDictionary<NSNumber *, RCTPlatformView *> *_registry; // [macOS]
 }
 
-- (instancetype)initWithUIManager:(RCTUIManager *)uiManager andRegistry:(NSDictionary<NSNumber *, UIView *> *)registry
+- (instancetype)initWithUIManager:(RCTUIManager *)uiManager andRegistry:(NSDictionary<NSNumber *, RCTPlatformView *> *)registry // [macOS]
 {
   if (self = [super init]) {
     _uiManager = uiManager;
@@ -259,7 +263,7 @@ UIView *RCTPaperViewOrCurrentView(UIView *view)
   }
 
   NSNumber *index = (NSNumber *)key;
-  UIView *view = _registry[index];
+  RCTPlatformView *view = _registry[index]; // [macOS]
   if (view) {
     return RCTPaperViewOrCurrentView(view);
   }

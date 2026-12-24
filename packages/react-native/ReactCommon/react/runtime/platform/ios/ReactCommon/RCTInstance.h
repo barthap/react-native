@@ -7,7 +7,7 @@
 
 #include <react/cxxstableapi/FrameworksGuard.h>
 
-#import <UIKit/UIKit.h>
+#import <React/RCTUIKit.h> // [macOS]
 
 #import <React/CallInvoker.h>
 #import <React/RCTDefines.h>

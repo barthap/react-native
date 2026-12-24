@@ -16,7 +16,7 @@ import {sendAccessibilityEvent} from '../../ReactNative/RendererProxy';
 import Platform from '../../Utilities/Platform';
 import legacySendAccessibilityEvent from './legacySendAccessibilityEvent';
 import NativeAccessibilityInfoAndroid from './NativeAccessibilityInfo';
-import NativeAccessibilityManagerIOS from './NativeAccessibilityManager';
+import NativeAccessibilityManagerApple from './NativeAccessibilityManager'; // [macOS]
 
 // Events that are only supported on Android.
 type AccessibilityEventDefinitionsAndroid = {
@@ -33,9 +33,17 @@ type AccessibilityEventDefinitionsIOS = {
   showBordersChanged: [boolean],
 };
 
+// [macOS
+// Events that are only supported on macOS.
+type AccessibilityEventDefinitionsMacOS = {
+  highContrastChanged: [boolean], // [macOS] highContrastChanged is used on macOS
+};
+// macOS]
+
 type AccessibilityEventDefinitions = {
   ...AccessibilityEventDefinitionsAndroid,
   ...AccessibilityEventDefinitionsIOS,
+  ...AccessibilityEventDefinitionsMacOS, // [macOS]
   change: [boolean], // screenReaderChanged
   grayscaleChanged: [boolean],
   invertColorsChanged: [boolean],
@@ -69,6 +77,7 @@ const EventNames: Map<keyof AccessibilityEventDefinitions, string> =
         ['screenReaderChanged', 'screenReaderChanged'],
         ['darkerSystemColorsChanged', 'darkerSystemColorsChanged'],
         ['showBordersChanged', 'showBordersChanged'],
+        ['highContrastChanged', 'highContrastChanged'], // [macOS]
       ]);
 
 /**
@@ -90,8 +99,8 @@ const AccessibilityInfo = {
       return Promise.resolve(false);
     } else {
       return new Promise((resolve, reject) => {
-        if (NativeAccessibilityManagerIOS != null) {
-          NativeAccessibilityManagerIOS.getCurrentBoldTextState(
+        if (NativeAccessibilityManagerApple != null) {
+          NativeAccessibilityManagerApple.getCurrentBoldTextState(
             resolve,
             reject,
           );
@@ -125,8 +134,8 @@ const AccessibilityInfo = {
       });
     } else {
       return new Promise((resolve, reject) => {
-        if (NativeAccessibilityManagerIOS != null) {
-          NativeAccessibilityManagerIOS.getCurrentGrayscaleState(
+        if (NativeAccessibilityManagerApple != null) {
+          NativeAccessibilityManagerApple.getCurrentGrayscaleState(
             resolve,
             reject,
           );
@@ -136,6 +145,28 @@ const AccessibilityInfo = {
       });
     }
   },
+
+  // [macOS
+  /**
+   * macOS only
+   */
+  isHighContrastEnabled(): Promise<boolean> {
+    if (Platform.OS === 'macos' || Platform.OS === 'ios') {
+      return new Promise((resolve, reject) => {
+        if (NativeAccessibilityManagerApple) {
+          NativeAccessibilityManagerApple.getCurrentHighContrastState(
+            resolve,
+            reject,
+          );
+        } else {
+          reject(reject);
+        }
+      });
+    } else {
+      return Promise.resolve(false);
+    }
+  },
+  // macOS]
 
   /**
    * Query whether inverted colors are currently enabled.
@@ -160,8 +191,8 @@ const AccessibilityInfo = {
       });
     } else {
       return new Promise((resolve, reject) => {
-        if (NativeAccessibilityManagerIOS != null) {
-          NativeAccessibilityManagerIOS.getCurrentInvertColorsState(
+        if (NativeAccessibilityManagerApple != null) {
+          NativeAccessibilityManagerApple.getCurrentInvertColorsState(
             resolve,
             reject,
           );
@@ -187,8 +218,8 @@ const AccessibilityInfo = {
           reject(new Error('NativeAccessibilityInfoAndroid is not available'));
         }
       } else {
-        if (NativeAccessibilityManagerIOS != null) {
-          NativeAccessibilityManagerIOS.getCurrentReduceMotionState(
+        if (NativeAccessibilityManagerApple != null) {
+          NativeAccessibilityManagerApple.getCurrentReduceMotionState(
             resolve,
             reject,
           );
@@ -239,10 +270,10 @@ const AccessibilityInfo = {
     } else {
       return new Promise((resolve, reject) => {
         if (
-          NativeAccessibilityManagerIOS?.getCurrentDarkerSystemColorsState !=
+          NativeAccessibilityManagerApple?.getCurrentDarkerSystemColorsState !=
           null
         ) {
-          NativeAccessibilityManagerIOS.getCurrentDarkerSystemColorsState(
+          NativeAccessibilityManagerApple.getCurrentDarkerSystemColorsState(
             resolve,
             reject,
           );
@@ -271,10 +302,11 @@ const AccessibilityInfo = {
     } else {
       return new Promise((resolve, reject) => {
         if (
-          NativeAccessibilityManagerIOS?.getCurrentPrefersCrossFadeTransitionsState !=
+          NativeAccessibilityManagerApple?.getCurrentPrefersCrossFadeTransitionsState != // [macOS]
           null
         ) {
-          NativeAccessibilityManagerIOS.getCurrentPrefersCrossFadeTransitionsState(
+          // [macOS]
+          NativeAccessibilityManagerApple.getCurrentPrefersCrossFadeTransitionsState(
             resolve,
             reject,
           );
@@ -303,8 +335,10 @@ const AccessibilityInfo = {
       return Promise.resolve(false);
     } else {
       return new Promise((resolve, reject) => {
-        if (NativeAccessibilityManagerIOS?.getCurrentShowBordersState != null) {
-          NativeAccessibilityManagerIOS.getCurrentShowBordersState(
+        if (
+          NativeAccessibilityManagerApple?.getCurrentShowBordersState != null
+        ) {
+          NativeAccessibilityManagerApple.getCurrentShowBordersState(
             resolve,
             reject,
           );
@@ -332,8 +366,8 @@ const AccessibilityInfo = {
       return Promise.resolve(false);
     } else {
       return new Promise((resolve, reject) => {
-        if (NativeAccessibilityManagerIOS != null) {
-          NativeAccessibilityManagerIOS.getCurrentReduceTransparencyState(
+        if (NativeAccessibilityManagerApple != null) {
+          NativeAccessibilityManagerApple.getCurrentReduceTransparencyState(
             resolve,
             reject,
           );
@@ -359,8 +393,8 @@ const AccessibilityInfo = {
           reject(new Error('NativeAccessibilityInfoAndroid is not available'));
         }
       } else {
-        if (NativeAccessibilityManagerIOS != null) {
-          NativeAccessibilityManagerIOS.getCurrentVoiceOverState(
+        if (NativeAccessibilityManagerApple != null) {
+          NativeAccessibilityManagerApple.getCurrentVoiceOverState(
             resolve,
             reject,
           );
@@ -492,7 +526,7 @@ const AccessibilityInfo = {
     if (Platform.OS === 'android') {
       NativeAccessibilityInfoAndroid?.announceForAccessibility(announcement);
     } else {
-      NativeAccessibilityManagerIOS?.announceForAccessibility(announcement);
+      NativeAccessibilityManagerApple?.announceForAccessibility(announcement); // [macOS]
     }
   },
 
@@ -515,14 +549,18 @@ const AccessibilityInfo = {
     if (Platform.OS === 'android') {
       NativeAccessibilityInfoAndroid?.announceForAccessibility(announcement);
     } else {
-      if (NativeAccessibilityManagerIOS?.announceForAccessibilityWithOptions) {
-        NativeAccessibilityManagerIOS?.announceForAccessibilityWithOptions(
+      // [macOS NativeAccessibilityManagerApple -> NativeAccessibilityManagerApple
+      if (
+        NativeAccessibilityManagerApple?.announceForAccessibilityWithOptions
+      ) {
+        NativeAccessibilityManagerApple?.announceForAccessibilityWithOptions(
           announcement,
           options,
         );
       } else {
-        NativeAccessibilityManagerIOS?.announceForAccessibility(announcement);
+        NativeAccessibilityManagerApple?.announceForAccessibility(announcement);
       }
+      // macOS]
     }
   },
 

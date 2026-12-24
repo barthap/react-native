@@ -56,6 +56,18 @@ const RCTTextInputViewConfig: PartialViewConfigWithoutName = {
         captured: 'onSubmitEditingCapture',
       },
     },
+    topKeyDown: {
+      phasedRegistrationNames: {
+        bubbled: 'onKeyDown',
+        captured: 'onKeyDownCapture',
+      },
+    },
+    topKeyUp: {
+      phasedRegistrationNames: {
+        bubbled: 'onKeyUp',
+        captured: 'onKeyUpCapture',
+      },
+    },
     topTouchCancel: {
       phasedRegistrationNames: {
         bubbled: 'onTouchCancel',
@@ -95,6 +107,20 @@ const RCTTextInputViewConfig: PartialViewConfigWithoutName = {
     topKeyPressSync: {
       registrationName: 'onKeyPressSync',
     },
+    // [macOS
+    topPaste: {
+      registrationName: 'onPaste',
+    },
+    topAutoCorrectChange: {
+      registrationName: 'onAutoCorrectChange',
+    },
+    topSpellCheckChange: {
+      registrationName: 'onSpellCheckChange',
+    },
+    topGrammarCheckChange: {
+      registrationName: 'onGrammarCheckChange',
+    },
+    // macOS]
   },
   validAttributes: {
     acceptDragAndDropTypes: true,
@@ -158,6 +184,17 @@ const RCTTextInputViewConfig: PartialViewConfigWithoutName = {
     smartInsertDelete: true,
     conversationContext: true,
     onInsertInputSuggestion: true,
+    // [macOS
+    clearTextOnSubmit: true,
+    grammarCheck: true,
+    hideVerticalScrollIndicator: true,
+    keyDownEvents: true,
+    keyUpEvents: true,
+    pastedTypes: true,
+    submitKeyEvents: true,
+    tooltip: true,
+    cursorColor: {process: require('../../StyleSheet/processColor').default},
+    // macOS]
     ...ConditionallyIgnoredEventHandlers({
       onChange: true,
       onSelectionChange: true,
@@ -165,6 +202,15 @@ const RCTTextInputViewConfig: PartialViewConfigWithoutName = {
       onScroll: true,
       onChangeSync: true,
       onKeyPressSync: true,
+      // [macOS
+      onSubmitEditing: true,
+      onPaste: true,
+      onAutoCorrectChange: true,
+      onSpellCheckChange: true,
+      onGrammarCheckChange: true,
+      onKeyDown: true,
+      onKeyUp: true,
+      // macOS]
     }),
     disableKeyboardShortcuts: true,
   },

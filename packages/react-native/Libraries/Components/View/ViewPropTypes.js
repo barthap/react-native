@@ -25,6 +25,14 @@ import type {
   PointerEvent,
   SafeAreaInsetsChangeEvent,
 } from '../../Types/CoreEventTypes';
+// [macOS
+import type {
+  DragEvent,
+  HandledKeyEvent,
+  ScrollEvent,
+} from '../../Types/CoreEventTypes';
+// macOS]
+import type {DraggedTypesType} from '../View/DraggedType'; // [macOS]
 import type {
   AccessibilityActionEvent,
   AccessibilityProps,
@@ -50,6 +58,20 @@ type DirectEventProps = Readonly<{
    * See https://reactnative.dev/docs/view#onaccessibilitytap
    */
   onAccessibilityTap?: ?() => unknown,
+
+  // [macOS
+  /**
+   * This event is fired when the scrollView's inverted property changes.
+   * @platform macos
+   */
+  onInvertedDidChange?: ?() => unknown,
+
+  /**
+   * This event is fired when the system's preferred scroller style changes.
+   * The `preferredScrollerStyle` key will be `legacy` or `overlay`.
+   */
+  onPreferredScrollerStyleDidChange?: ?(event: ScrollEvent) => unknown,
+  // macOS]
 
   /**
    * Invoked on mount and layout changes with:
@@ -102,13 +124,47 @@ type DirectEventProps = Readonly<{
   onAccessibilityEscape?: ?() => unknown,
 }>;
 
+// [macOS
+export type KeyboardEventProps = Readonly<{
+  /**
+   * Called after a key down event is detected.
+   */
+  onKeyDown?: ?(event: KeyDownEvent) => void,
+
+  /**
+   * Called after a key up event is detected.
+   */
+  onKeyUp?: ?(event: KeyUpEvent) => void,
+
+  /**
+   * Array of keys to receive key down events for. These events have their default native behavior prevented.
+   *
+   * @platform macos
+   */
+  keyDownEvents?: ?ReadonlyArray<HandledKeyEvent>,
+
+  /**
+   * Array of keys to receive key up events for. These events have their default native behavior prevented.
+   *
+   * @platform macos
+   */
+  keyUpEvents?: ?ReadonlyArray<HandledKeyEvent>,
+  validKeysDown?: ?ReadonlyArray<string | HandledKeyEvent>,
+  validKeysUp?: ?ReadonlyArray<string | HandledKeyEvent>,
+  passthroughAllKeyEvents?: ?boolean,
+}>;
+// macOS]
+
 type MouseEventProps = Readonly<{
   onMouseEnter?: ?(event: MouseEvent) => void,
   onMouseLeave?: ?(event: MouseEvent) => void,
+  onDoubleClick?: ?(event: MouseEvent) => void, // [macOS]
 }>;
 
 // Experimental/Work in Progress Pointer Event Callbacks (not yet ready for use)
 type PointerEventProps = Readonly<{
+  onAuxClick?: ?(event: PointerEvent) => void, // [macOS]
+  onAuxClickCapture?: ?(event: PointerEvent) => void, // [macOS]
   onClick?: ?(event: PointerEvent) => void,
   onClickCapture?: ?(event: PointerEvent) => void,
   onPointerEnter?: ?(event: PointerEvent) => void,
@@ -382,7 +438,7 @@ export type ViewPropsAndroid = Readonly<{
   /**
    * Whether this `View` should be focusable with a non-touch input device, eg. receive focus with a hardware keyboard.
    *
-   * @platform android
+   * @platform android macos
    */
   focusable?: ?boolean,
 
@@ -464,6 +520,89 @@ export type ViewPropsIOS = Readonly<{
    */
   shouldRasterizeIOS?: ?boolean,
 }>;
+
+// [macOS
+type MacOSViewProps = Readonly<{
+  /**
+   * Fired when a file is dragged into the view via the mouse.
+   *
+   * @platform macos
+   */
+  onDragEnter?: (event: DragEvent) => void,
+
+  /**
+   * Fired when a file is dragged out of the view via the mouse.
+   *
+   * @platform macos
+   */
+  onDragLeave?: (event: DragEvent) => void,
+
+  /**
+   * Fired when an element is dropped on a valid drop target
+   *
+   * @platform macos
+   */
+  onDrop?: (event: DragEvent) => void,
+
+  /**
+   * Specifies the Tooltip for the view
+   * @platform macos
+   */
+  tooltip?: ?string,
+
+  /**
+   * Specifies whether the view should receive the mouse down event when the
+   * containing window is in the background.
+   *
+   * @platform macos
+   */
+  acceptsFirstMouse?: ?boolean,
+
+  /**
+   * Specifies whether clicking and dragging the view can move the window. This is useful
+   * to disable in Button like components like Pressable where mouse the user should still
+   * be able to click and drag off the view to cancel the click without accidentally moving the window.
+   *
+   * @platform macos
+   */
+  mouseDownCanMoveWindow?: ?boolean,
+
+  /**
+   * Specifies whether the view ensures it is vibrant on top of other content.
+   * For more information, see the following apple documentation:
+   * https://developer.apple.com/documentation/appkit/nsview/1483793-allowsvibrancy
+   * https://developer.apple.com/documentation/appkit/nsvisualeffectview#1674177
+   *
+   * @platform macos
+   */
+  allowsVibrancy?: ?boolean,
+
+  /**
+   * Specifies whether system focus ring should be drawn when the view has keyboard focus.
+   *
+   * @platform macos
+   */
+  enableFocusRing?: ?boolean,
+
+  /**
+   * The types of dragged files that the view will accept.
+   *
+   * Possible values for `draggedTypes` are:
+   *
+   * - `'fileUrl'`
+   *
+   * @platform macos
+   */
+  draggedTypes?: ?DraggedTypesType,
+
+  /**
+   * Reverses the direction of scroll. Uses native inversion on macOS and scale transforms of -1 elsewhere
+   *
+   * @platform macos
+   */
+  inverted?: ?boolean,
+}>;
+// macOS]
 
 type ViewBaseProps = Readonly<{
   children?: React.Node,
@@ -595,8 +734,10 @@ export type ViewProps = Readonly<{
   ...FocusEventProps,
   ...KeyEventProps,
   ...TouchEventProps,
+  ...KeyboardEventProps, // [macOS]
   ...ViewPropsAndroid,
   ...ViewPropsIOS,
+  ...MacOSViewProps, // [macOS]
   ...AccessibilityProps,
   ...ViewBaseProps,
 }>;

@@ -28,12 +28,14 @@ using namespace facebook::react;
   return self;
 }
 
+#if !TARGET_OS_OSX // [macOS]
 - (void)safeAreaInsetsDidChange
 {
   [super safeAreaInsetsDidChange];
 
   [self _updateStateIfNecessary];
 }
+#endif // [macOS]
 
 - (void)_updateStateIfNecessary
 {

@@ -22,6 +22,7 @@ type AccessibilityChangeEventName =
   | 'grayscaleChanged'
   /** Android only */
   | 'highTextContrastChanged'
+  | 'highContrastChanged' // [macOS]
   | 'invertColorsChanged'
   | 'reduceMotionChanged'
   /** iOS only */

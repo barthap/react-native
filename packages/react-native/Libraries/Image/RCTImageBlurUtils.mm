@@ -7,11 +7,16 @@
 
 #import <React/RCTImageBlurUtils.h>
 
-UIImage *RCTBlurredImageWithRadius(UIImage *inputImage, CGFloat radius)
+#import <React/RCTUIKit.h> // [macOS]
+#import <React/RCTUtils.h> // [macOS]
+
+RCTPlatformImage *RCTBlurredImageWithRadius(RCTPlatformImage *inputImage, CGFloat radius) // [macOS]
 {
-  CGImageRef imageRef = inputImage.CGImage;
-  CGFloat imageScale = inputImage.scale;
+  CGImageRef imageRef = UIImageGetCGImageRef(inputImage); // [macOS]
+  CGFloat imageScale = UIImageGetScale(inputImage); // [macOS]
+#if !TARGET_OS_OSX // [macOS]
   UIImageOrientation imageOrientation = inputImage.imageOrientation;
+#endif // [macOS]
 
   // Image must be nonzero size
   if (CGImageGetWidth(imageRef) * CGImageGetHeight(imageRef) == 0) {
@@ -20,13 +25,17 @@ UIImage *RCTBlurredImageWithRadius(UIImage *inputImage, CGFloat radius)
 
   // convert to ARGB if it isn't
   if (CGImageGetBitsPerPixel(imageRef) != 32 || (((CGImageGetBitmapInfo(imageRef) & kCGBitmapAlphaInfoMask)) == 0u)) {
-    UIGraphicsImageRendererFormat *const rendererFormat = [UIGraphicsImageRendererFormat defaultFormat];
-    rendererFormat.scale = inputImage.scale;
-    UIGraphicsImageRenderer *const renderer = [[UIGraphicsImageRenderer alloc] initWithSize:inputImage.size
+    RCTUIGraphicsImageRendererFormat *const rendererFormat = [RCTUIGraphicsImageRendererFormat defaultFormat]; // [macOS]
+    rendererFormat.scale = UIImageGetScale(inputImage); // [macOS]
+    RCTUIGraphicsImageRenderer *const renderer = [[RCTUIGraphicsImageRenderer alloc] initWithSize:inputImage.size // [macOS]
                                                                                      format:rendererFormat];
 
-    imageRef = [renderer imageWithActions:^(UIGraphicsImageRendererContext *_Nonnull context) {
+    imageRef = [renderer imageWithActions:^(RCTUIGraphicsImageRendererContext *_Nonnull context) { // [macOS]
+#if !TARGET_OS_OSX // [macOS]
                  [inputImage drawAtPoint:CGPointZero];
+#else // [macOS
+                 [inputImage drawAtPoint:CGPointZero fromRect:NSZeroRect operation:NSCompositingOperationSourceOver fraction:1.0];
+#endif // macOS]
                }].CGImage;
   }
 
@@ -93,7 +102,11 @@ UIImage *RCTBlurredImageWithRadius(UIImage *inputImage, CGFloat radius)
 
   // create image from context
   imageRef = CGBitmapContextCreateImage(ctx);
+#if !TARGET_OS_OSX // [macOS]
   UIImage *outputImage = [UIImage imageWithCGImage:imageRef scale:imageScale orientation:imageOrientation];
+#else // [macOS
+  NSImage *outputImage = [[NSImage alloc] initWithCGImage:imageRef size:inputImage.size];
+#endif // macOS]
   CGImageRelease(imageRef);
   CGContextRelease(ctx);
   free(buffer1.data);

@@ -354,6 +354,7 @@ fun registerFantomTesterTasks(
             // Tests rely on props in getRenderedOutput() in every mode.
             "-DRN_ENABLE_DEBUG_STRING_CONVERTIBLE=ON",
             "-DHERMES_V1_ENABLED=1",
+            "-DRN_HOST_PLATFORM_MANIFEST=$projectDir/hostplatform/package.json",
         )
         standardOutputFile.set(
             project.file("$buildDir/reports/configure-fantom_tester$logSuffix.log")

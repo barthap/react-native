@@ -30,13 +30,13 @@ Pod::Spec.new do |s|
   s.author                 = "Meta Platforms, Inc. and its affiliates"
   s.platforms              = min_supported_versions
   s.source                 = source
-  s.source_files           = podspec_sources(["ReactCommon/*.{m,mm,cpp,h}", "platform/ios/**/*.{m,mm,cpp,h}"], ["ReactCommon/*.h", "platform/ios/**/*.h"])
+  s.source_files           = podspec_sources(["ReactCommon/*.{m,mm,cpp,h}", *ReactNativeHostPlatform.local_sources("runtimeexecutor")], ["ReactCommon/*.h", *ReactNativeHostPlatform.local_headers("runtimeexecutor")])
   s.exclude_files          = ["React"]
   s.header_dir             = "ReactCommon"
 
   if ENV['USE_FRAMEWORKS']
     header_search_paths = header_search_paths + [
-      "\"$(PODS_TARGET_SRCROOT)/platform/ios\"",
+      *ReactNativeHostPlatform.local_search_paths("runtimeexecutor"),
       "\"$(PODS_TARGET_SRCROOT)/..\"", # ReactCommon, for <react/cxxstableapi/...>
     ]
   end
@@ -53,9 +53,10 @@ Pod::Spec.new do |s|
 
   s.dependency "React-jsi", version
   s.dependency "React-cxxstableapi"
+  s.dependency "React-hostplatform"
   add_dependency(s, "React-featureflags")
   add_dependency(s, "React-debug")
-  add_dependency(s, "React-utils", :additional_framework_paths => ["react/utils/platform/ios"])
+  add_dependency(s, "React-utils", :additional_framework_paths => ReactNativeHostPlatform.include_dirs("react/utils"))
 
 
   s.subspec "runtimeexecutorUmbrella" do |ss|

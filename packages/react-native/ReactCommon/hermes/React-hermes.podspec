@@ -45,10 +45,11 @@ Pod::Spec.new do |s|
   s.dependency "React-perflogger", version
   s.dependency "hermes-engine"
   s.dependency "React-jsi"
-  add_dependency(s, "React-runtimeexecutor", :additional_framework_paths => ["platform/ios"])
+  add_dependency(s, "React-runtimeexecutor", :additional_framework_paths => ReactNativeHostPlatform.local_include_dirs("runtimeexecutor"))
   add_dependency(s, "React-oscompat")
   add_dependency(s, "React-jsitooling", :framework_name => "JSITooling")
   s.dependency "React-cxxstableapi"
+  s.dependency "React-hostplatform"
 
   add_rn_third_party_dependencies(s)
   add_rncore_dependency(s)

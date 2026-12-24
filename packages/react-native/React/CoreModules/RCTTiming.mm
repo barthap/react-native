@@ -128,13 +128,18 @@ static NSTimeInterval RCTMonotonicTime()
   _timers = [NSMutableDictionary new];
   _inBackground = NO;
   RCTExecuteOnMainQueue(^{
-    if (!self->_inBackground &&
+#if !TARGET_OS_OSX // [macOS]
+     if (!self->_inBackground &&
         ([RCTSharedApplication() applicationState] == UIApplicationStateBackground ||
          [UIDevice currentDevice].proximityState)) {
+#else // [macOS
+    if (!self->_inBackground && ![RCTSharedApplication() isHidden]) {
+#endif
       [self appDidMoveToBackground];
     }
   });
 
+#if !TARGET_OS_OSX // [macOS]
   for (NSString *name in @[
          UIApplicationWillResignActiveNotification,
          UIApplicationDidEnterBackgroundNotification,
@@ -157,6 +162,7 @@ static NSTimeInterval RCTMonotonicTime()
                                            selector:@selector(proximityChanged)
                                                name:UIDeviceProximityStateDidChangeNotification
                                              object:nil];
+#endif // [macOS]
 }
 
 - (void)dealloc
@@ -187,6 +193,7 @@ static NSTimeInterval RCTMonotonicTime()
   [self startTimers];
 }
 
+#if !TARGET_OS_OSX // [macOS]
 - (void)proximityChanged
 {
   BOOL isClose = [UIDevice currentDevice].proximityState;
@@ -196,6 +203,7 @@ static NSTimeInterval RCTMonotonicTime()
     [self appDidMoveToForeground];
   }
 }
+#endif // [macOS]
 
 - (void)stopTimers
 {

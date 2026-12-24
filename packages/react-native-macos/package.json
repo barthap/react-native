@@ -1,0 +1,97 @@
+{
+  "name": "react-native-macos",
+  "version": "0.89.1",
+  "private": true,
+  "description": "macOS host platform for React Native",
+  "license": "MIT",
+  "peerDependencies": {
+    "react-native": "0.89.1"
+  },
+  "reactNative": {
+    "platform": {
+      "name": "macos",
+      "hostPlatform": "./hostplatform",
+      "libraries": {
+        "react/nativemodule/samples": {
+          "sources": [
+            "platform/ios/**/*.{m,mm,cpp,h}"
+          ],
+          "includeDirs": [
+            "platform/ios"
+          ]
+        },
+        "react/renderer/components/legacyviewmanagerinterop": {
+          "sources": [
+            "platform/ios/**/*.{m,mm,cpp,h}"
+          ],
+          "includeDirs": [
+            "platform/ios"
+          ]
+        },
+        "react/renderer/components/scrollview": {
+          "sources": [
+            "platform/cxx/**/*.{m,mm,cpp,h}",
+            "platform/ios/**/*.{m,mm,cpp,h}"
+          ],
+          "includeDirs": [
+            "platform/cxx",
+            "platform/ios"
+          ]
+        },
+        "react/renderer/components/text": {
+          "sources": [
+            "platform/cxx/**/*.{m,mm,cpp,h}"
+          ],
+          "includeDirs": [
+            "platform/cxx"
+          ]
+        },
+        "react/renderer/components/textinput": {
+          "sources": [
+            "platform/ios/**/*.{m,mm,cpp,h}"
+          ],
+          "includeDirs": [
+            "platform/ios"
+          ]
+        },
+        "react/renderer/graphics": {
+          "sources": [
+            "platform/ios/**/*.{m,mm,cpp,h}"
+          ],
+          "includeDirs": [
+            "platform/ios"
+          ]
+        },
+        "react/renderer/imagemanager": {
+          "includeDirs": [
+            "platform/ios"
+          ]
+        },
+        "react/renderer/textlayoutmanager": {
+          "sources": [
+            "platform/ios/**/*.{m,mm,cpp,h}"
+          ],
+          "includeDirs": [
+            "platform/ios"
+          ]
+        },
+        "react/utils": {
+          "sources": [
+            "platform/ios/**/*.{m,mm,cpp,h}"
+          ],
+          "includeDirs": [
+            "platform/ios"
+          ]
+        },
+        "runtimeexecutor": {
+          "sources": [
+            "platform/ios/**/*.{m,mm,cpp,h}"
+          ],
+          "includeDirs": [
+            "platform/ios"
+          ]
+        }
+      }
+    }
+  }
+}

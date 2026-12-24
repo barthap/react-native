@@ -9,7 +9,7 @@
 
 #include <react/cxxstableapi/PrivateGuard.h>
 
-#include <react/renderer/graphics/Float.h>
+#include <react/renderer/graphics/HostFloat.h>
 #include <optional>
 
 namespace {

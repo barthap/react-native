@@ -25,13 +25,18 @@ import Position from './Position';
 import * as React from 'react';
 
 const extractSingleTouch = (nativeEvent: {
+  readonly altKey?: ?boolean, // [macOS]
+  readonly button?: ?number, // [macOS]
   readonly changedTouches: ReadonlyArray<GestureResponderEvent['nativeEvent']>,
+  readonly ctrlKey?: ?boolean, // [macOS]
   readonly force?: number,
   readonly identifier: number,
   readonly locationX: number,
   readonly locationY: number,
+  readonly metaKey?: ?boolean, // [macOS]
   readonly pageX: number,
   readonly pageY: number,
+  readonly shiftKey?: ?boolean, // [macOS]
   readonly target: ?number,
   readonly timestamp: number,
   readonly touches: ReadonlyArray<GestureResponderEvent['nativeEvent']>,

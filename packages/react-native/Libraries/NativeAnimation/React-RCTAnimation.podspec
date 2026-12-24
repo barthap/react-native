@@ -38,7 +38,11 @@ Pod::Spec.new do |s|
                                "CLANG_CXX_LANGUAGE_STANDARD" => rct_cxx_language_standard(),
                                "HEADER_SEARCH_PATHS" => header_search_paths.join(" ")
                              }
-  s.framework = ["UIKit", "QuartzCore"]
+  # [macOS Restrict UIKit to iOS and visionOS                          
+  s.ios.framework         = ["UIKit", "QuartzCore"]
+  s.visionos.framework    = ["UIKit", "QuartzCore"]
+  s.osx.framework         = ["Appkit", "QuartzCore"]
+  # macOS]
 
   s.dependency "RCTTypeSafety"
   s.dependency "React-jsi"
@@ -48,6 +52,7 @@ Pod::Spec.new do |s|
   add_dependency(s, "ReactCommon", :subspec => "turbomodule/core", :additional_framework_paths => ["react/nativemodule/core"])
   add_dependency(s, "React-NativeModulesApple")
   add_dependency(s, "React-featureflags")
+  add_dependency(s, "React-RCTUIKit", :framework_name => 'RCTUIKit') # [macOS]
   add_dependency(s, "React-debug")
 
   add_rn_third_party_dependencies(s)

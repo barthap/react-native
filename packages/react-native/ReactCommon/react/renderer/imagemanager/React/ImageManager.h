@@ -33,7 +33,7 @@
 
 #include <react/renderer/imagemanager/ImageManager.h>
 #include <react/renderer/imagemanager/ImageRequest.h>
-#include <react/renderer/imagemanager/ImageRequestParams.h>
+#include <react/renderer/imagemanager/HostImageRequestParams.h>
 #include <react/renderer/imagemanager/ImageResponse.h>
 #include <react/renderer/imagemanager/ImageResponseObserver.h>
 #include <react/renderer/imagemanager/ImageResponseObserverCoordinator.h>

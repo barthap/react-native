@@ -49,9 +49,10 @@ Pod::Spec.new do |s|
 
   s.dependency "React-Core/Default"
   s.dependency "React-cxxstableapi"
+  s.dependency "React-hostplatform"
 
   add_dependency(s, "React-Fabric")
-  add_dependency(s, "React-graphics", :additional_framework_paths => ["react/renderer/graphics/platform/ios"])
+  add_dependency(s, "React-graphics", :additional_framework_paths => ReactNativeHostPlatform.include_dirs("react/renderer/graphics"))
   add_dependency(s, "React-debug")
   add_dependency(s, "React-utils")
   add_dependency(s, "React-rendererdebug")

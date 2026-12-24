@@ -26,7 +26,7 @@ static NSString *const kRCTLegacyInteropChildIndexKey = @"index";
 
 @implementation RCTLegacyViewManagerInteropComponentView {
   NSMutableArray<NSDictionary *> *_viewsToBeMounted;
-  NSMutableArray<UIView *> *_viewsToBeUnmounted;
+  NSMutableArray<RCTUIView *> *_viewsToBeUnmounted; // [macOS]
   RCTLegacyViewManagerInteropCoordinatorAdapter *_adapter;
   LegacyViewManagerInteropShadowNode::ConcreteState::Shared _state;
   BOOL _hasInvokedForwardingWarning;
@@ -172,7 +172,7 @@ static NSString *const kRCTLegacyInteropChildIndexKey = @"index";
   [super prepareForRecycle];
 }
 
-- (void)mountChildComponentView:(UIView<RCTComponentViewProtocol> *)childComponentView index:(NSInteger)index
+- (void)mountChildComponentView:(RCTUIView<RCTComponentViewProtocol> *)childComponentView index:(NSInteger)index // [macOS]
 {
   if (_adapter && index == _adapter.paperView.reactSubviews.count) {
     // This is a new child view that is being added to the end of the children array.
@@ -180,7 +180,7 @@ static NSString *const kRCTLegacyInteropChildIndexKey = @"index";
     // Without this change, the new child will not be rendered right away because the didUpdateReactSubviews is not
     // called and the `finalizeUpdate` is not invoked.
     if ([childComponentView isKindOfClass:[RCTLegacyViewManagerInteropComponentView class]]) {
-      UIView *target = ((RCTLegacyViewManagerInteropComponentView *)childComponentView).contentView;
+      RCTUIView *target = ((RCTLegacyViewManagerInteropComponentView *)childComponentView).contentView; // [macOS]
       [_adapter.paperView insertReactSubview:target atIndex:index];
     } else {
       [_adapter.paperView insertReactSubview:childComponentView atIndex:index];
@@ -194,7 +194,7 @@ static NSString *const kRCTLegacyInteropChildIndexKey = @"index";
   }
 }
 
-- (void)unmountChildComponentView:(UIView<RCTComponentViewProtocol> *)childComponentView index:(NSInteger)index
+- (void)unmountChildComponentView:(RCTUIView<RCTComponentViewProtocol> *)childComponentView index:(NSInteger)index // [macOS]
 {
   if (_adapter && index < _adapter.paperView.reactSubviews.count) {
     [_adapter.paperView removeReactSubview:_adapter.paperView.reactSubviews[index]];
@@ -228,8 +228,13 @@ static NSString *const kRCTLegacyInteropChildIndexKey = @"index";
   };
 
   if (!_adapter) {
+#if !TARGET_OS_OSX // [macOS]
     _adapter = [[RCTLegacyViewManagerInteropCoordinatorAdapter alloc] initWithCoordinator:[self _coordinator]
                                                                                  reactTag:self.tag];
+#else // [macOS
+    _adapter = [[RCTLegacyViewManagerInteropCoordinatorAdapter alloc] initWithCoordinator:[self _coordinator]
+                                                                                 reactTag:self.reactTag.integerValue];
+#endif // macOS]
     _adapter.eventInterceptor = ^(std::string eventName, folly::dynamic &&event) {
       if (weakSelf) {
         __typeof(self) strongSelf = weakSelf;
@@ -249,9 +254,9 @@ static NSString *const kRCTLegacyInteropChildIndexKey = @"index";
 
   for (NSDictionary *mountInstruction in _viewsToBeMounted) {
     NSNumber *index = mountInstruction[kRCTLegacyInteropChildIndexKey];
-    UIView *childView = mountInstruction[kRCTLegacyInteropChildComponentKey];
+    RCTUIView *childView = mountInstruction[kRCTLegacyInteropChildComponentKey]; // [macOS]
     if ([childView isKindOfClass:[RCTLegacyViewManagerInteropComponentView class]]) {
-      UIView *target = ((RCTLegacyViewManagerInteropComponentView *)childView).contentView;
+      RCTPlatformView *target = ((RCTLegacyViewManagerInteropComponentView *)childView).contentView; // [macOS]
       [_adapter.paperView insertReactSubview:target atIndex:index.integerValue];
     } else {
       [_adapter.paperView insertReactSubview:childView atIndex:index.integerValue];
@@ -260,7 +265,7 @@ static NSString *const kRCTLegacyInteropChildIndexKey = @"index";
 
   [_viewsToBeMounted removeAllObjects];
 
-  for (UIView *view in _viewsToBeUnmounted) {
+  for (RCTUIView *view in _viewsToBeUnmounted) { // [macOS]
     [_adapter.paperView removeReactSubview:view];
   }
 
@@ -279,7 +284,7 @@ static NSString *const kRCTLegacyInteropChildIndexKey = @"index";
   }
 }
 
-- (UIView *)paperView
+- (RCTPlatformView *)paperView // [macOS]
 {
   return _adapter.paperView;
 }
@@ -291,9 +296,9 @@ static NSString *const kRCTLegacyInteropChildIndexKey = @"index";
   [_adapter handleCommand:(NSString *)commandName args:(NSArray *)args];
 }
 
-- (UIView *)hitTest:(CGPoint)point withEvent:(UIEvent *)event
+- (RCTPlatformView *)hitTest:(CGPoint)point withEvent:(UIEvent *)event // [macOS]
 {
-  UIView *result = [super hitTest:point withEvent:event];
+  RCTPlatformView *result = [super hitTest:point withEvent:event]; // [macOS]
 
   if (result == self) {
     return nil;

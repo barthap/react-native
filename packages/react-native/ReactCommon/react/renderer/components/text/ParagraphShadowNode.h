@@ -14,9 +14,9 @@
 #include <react/renderer/components/text/BaseTextShadowNode.h>
 #include <react/renderer/components/text/ParagraphEventEmitter.h>
 #include <react/renderer/components/text/ParagraphProps.h>
-#include <react/renderer/components/text/ParagraphState.h>
+#include <react/renderer/components/text/HostParagraphState.h>
 #include <react/renderer/components/text/TextLayoutLinesProvider.h>
-#include <react/renderer/textlayoutmanager/TextLayoutManager.h>
+#include <react/renderer/textlayoutmanager/HostTextLayoutManager.h>
 #include <react/renderer/textlayoutmanager/TextLayoutManagerExtended.h>
 
 namespace facebook::react {

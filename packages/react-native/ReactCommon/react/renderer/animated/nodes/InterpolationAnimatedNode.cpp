@@ -17,7 +17,7 @@
 #include <react/renderer/animated/drivers/AnimationDriverUtils.h>
 #include <react/renderer/animated/internal/primitives.h>
 #include <react/renderer/animated/nodes/PropsAnimatedNode.h>
-#include <react/renderer/graphics/HostPlatformColor.h>
+#include <react/renderer/graphics/HostColor.h>
 #include <algorithm>
 
 namespace facebook::react {

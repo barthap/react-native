@@ -5,6 +5,10 @@
  * LICENSE file in the root directory of this source tree.
  */
 
+// [macOS
+#import "objc/runtime.h"
+#import "RCTHandledKey.h"
+// macOS]
 #import "RCTView.h"
 
 #import <QuartzCore/QuartzCore.h>
@@ -13,18 +17,22 @@
 #import "RCTAutoInsetsProtocol.h"
 #import "RCTBorderCurve.h"
 #import "RCTBorderDrawing.h"
+#import "RCTFocusChangeEvent.h" // [macOS]
 #import "RCTI18nUtil.h"
 #import "RCTLocalizedString.h"
 #import "RCTLog.h"
 #import "RCTViewUtils.h"
 #import "UIView+React.h"
+#import "RCTViewKeyboardEvent.h"
 
 RCT_MOCK_DEF(RCTView, RCTContentInsets);
 #define RCTContentInsets RCT_MOCK_USE(RCTView, RCTContentInsets)
 
+#if !TARGET_OS_OSX // [macOS]
 const UIAccessibilityTraits SwitchAccessibilityTrait = 0x20000000000001;
+#endif // [macOS]
 
-@implementation UIView (RCTViewUnmounting)
+@implementation RCTPlatformView (RCTViewUnmounting) // [macOS]
 
 - (void)react_remountAllSubviews
 {
@@ -32,12 +40,12 @@ const UIAccessibilityTraits SwitchAccessibilityTrait = 0x20000000000001;
   // this does is forward message to our subviews,
   // in case any of those do support it
 
-  for (UIView *subview in self.subviews) {
+  for (RCTUIView *subview in self.subviews) { // [macOS]
     [subview react_remountAllSubviews];
   }
 }
 
-- (void)react_updateClippedSubviewsWithClipRect:(CGRect)clipRect relativeToView:(UIView *)clipView
+- (void)react_updateClippedSubviewsWithClipRect:(CGRect)clipRect relativeToView:(RCTPlatformView *)clipView // [macOS]
 {
   // Even though we don't support subview unmounting
   // we do support clipsToBounds, so if that's enabled
@@ -53,15 +61,15 @@ const UIAccessibilityTraits SwitchAccessibilityTrait = 0x20000000000001;
   // this does is forward message to our subviews,
   // in case any of those do support it
 
-  for (UIView *subview in self.subviews) {
+  for (RCTUIView *subview in self.subviews) { // [macOS]
     [subview react_updateClippedSubviewsWithClipRect:clipRect relativeToView:clipView];
   }
 }
 
-- (UIView *)react_findClipView
+- (RCTPlatformView *)react_findClipView // [macOS]
 {
-  UIView *testView = self;
-  UIView *clipView = nil;
+  RCTPlatformView *testView = self; // [macOS]
+  RCTPlatformView *clipView = nil; // [macOS]
   CGRect clipRect = self.bounds;
   // We will only look for a clipping view up the view hierarchy until we hit the root view.
   while (testView) {
@@ -82,21 +90,41 @@ const UIAccessibilityTraits SwitchAccessibilityTrait = 0x20000000000001;
     }
     testView = testView.superview;
   }
+#if !TARGET_OS_OSX // [macOS]
   return clipView ?: self.window;
+#else // [macOS
+  return clipView ?: self.window.contentView;
+#endif // macOS]
 }
 
 @end
 
-static NSString *RCTRecursiveAccessibilityLabel(UIView *view)
+static NSString *RCTRecursiveAccessibilityLabel(RCTUIView *view) // [macOS]
 {
   // Result string is initialized lazily to prevent useless but costly allocations.
   NSMutableString *str = nil;
-  for (UIView *subview in view.subviews) {
+  for (RCTUIView *subview in view.subviews) { // [macOS]
+#if !TARGET_OS_OSX // [macOS]
     // Skip subviews that have accessibilityElementsHidden set to YES
     if (subview.accessibilityElementsHidden) {
       continue;
     }
     NSString *label = subview.accessibilityLabel;
+#else // [macOS
+    NSString *label;
+#ifndef RCT_REMOVE_LEGACY_ARCH
+    // React-RCTText depends on React-Core, so resolve its optional class without a link dependency.
+    if ([subview isKindOfClass:NSClassFromString(@"RCTTextView")]) {
+      // on macOS VoiceOver a text element will always have its accessibilityValue read, but will only read it's accessibilityLabel if it's value is set.
+      // the macOS RCTTextView accessibilityValue will return its accessibilityLabel if set otherwise return its text.
+      label = subview.accessibilityValue;
+    } else {
+#endif // RCT_REMOVE_LEGACY_ARCH
+      label = subview.accessibilityLabel;
+#ifndef RCT_REMOVE_LEGACY_ARCH
+    }
+#endif // RCT_REMOVE_LEGACY_ARCH
+#endif // macOS]
     if (!label) {
       label = RCTRecursiveAccessibilityLabel(subview);
     }
@@ -114,10 +142,26 @@ static NSString *RCTRecursiveAccessibilityLabel(UIView *view)
 }
 
 @implementation RCTView {
-  UIColor *_backgroundColor;
+  RCTPlatformColor *_backgroundColor; // [macOS]
+  id<RCTEventDispatcherProtocol> _eventDispatcher; // [macOS]
+#if TARGET_OS_OSX // [macOS
+  NSTrackingArea *_trackingArea;
+  BOOL _hasMouseOver;
+  BOOL _mouseDownCanMoveWindow;
+#endif // macOS]
   NSMutableDictionary<NSString *, NSDictionary *> *accessibilityActionsNameMap;
   NSMutableDictionary<NSString *, NSDictionary *> *accessibilityActionsLabelMap;
 }
+
+// [macOS
+- (instancetype)initWithEventDispatcher:(id<RCTEventDispatcherProtocol>)eventDispatcher
+{
+  if ((self = [self initWithFrame:CGRectZero])) {
+    _eventDispatcher = eventDispatcher;
+  }
+  return self;
+}
+// macOS]
 
 - (instancetype)initWithFrame:(CGRect)frame
 {
@@ -145,6 +189,10 @@ static NSString *RCTRecursiveAccessibilityLabel(UIView *view)
     _borderStyle = RCTBorderStyleSolid;
     _hitTestEdgeInsets = UIEdgeInsetsZero;
     _cursor = RCTCursorAuto;
+#if TARGET_OS_OSX // [macOS
+    _shadowColor = nil;
+    _mouseDownCanMoveWindow = YES;
+#endif // macOS]
 
     _backgroundColor = super.backgroundColor;
   }
@@ -161,11 +209,21 @@ RCT_NOT_IMPLEMENTED(-(instancetype)initWithCoder : unused)
     [self.layer setNeedsDisplay];
   }
 
+#if !TARGET_OS_OSX // [macOS]
   if ([self respondsToSelector:@selector(setSemanticContentAttribute:)]) {
+#pragma clang diagnostic push // [macOS]
+#pragma clang diagnostic ignored "-Wunguarded-availability" // [macOS]
     self.semanticContentAttribute = layoutDirection == UIUserInterfaceLayoutDirectionLeftToRight
         ? UISemanticContentAttributeForceLeftToRight
         : UISemanticContentAttributeForceRightToLeft;
+#pragma clang diagnostic pop // [macOS]
   }
+#else // [macOS
+  self.userInterfaceLayoutDirection =
+  layoutDirection == UIUserInterfaceLayoutDirectionLeftToRight ?
+  NSUserInterfaceLayoutDirectionLeftToRight :
+  NSUserInterfaceLayoutDirectionRightToLeft;
+#endif // macOS]
 }
 
 #pragma mark - Hit Testing
@@ -174,12 +232,14 @@ RCT_NOT_IMPLEMENTED(-(instancetype)initWithCoder : unused)
 {
   _pointerEvents = pointerEvents;
   self.userInteractionEnabled = (pointerEvents != RCTPointerEventsNone);
+#if !TARGET_OS_OSX // [macOS]
   if (pointerEvents == RCTPointerEventsBoxNone) {
     self.accessibilityViewIsModal = NO;
   }
+#endif // [macOS]
 }
 
-- (UIView *)hitTest:(CGPoint)point withEvent:(UIEvent *)event
+- (RCTPlatformView *)hitTest:(CGPoint)point withEvent:(UIEvent *)event // [macOS]
 {
   BOOL canReceiveTouchEvents = ([self isUserInteractionEnabled] && ![self isHidden]);
   if (!canReceiveTouchEvents) {
@@ -188,12 +248,12 @@ RCT_NOT_IMPLEMENTED(-(instancetype)initWithCoder : unused)
 
   // `hitSubview` is the topmost subview which was hit. The hit point can
   // be outside the bounds of `view` (e.g., if -clipsToBounds is NO).
-  UIView *hitSubview = nil;
+  RCTPlatformView *hitSubview = nil; // [macOS]
   BOOL isPointInside = [self pointInside:point withEvent:event];
   BOOL needsHitSubview = !(_pointerEvents == RCTPointerEventsNone || _pointerEvents == RCTPointerEventsBoxOnly);
   if (needsHitSubview && (![self clipsToBounds] || isPointInside)) {
     // Take z-index into account when calculating the touch target.
-    NSArray<UIView *> *sortedSubviews = [self reactZIndexSortedSubviews];
+    NSArray<RCTPlatformView *> *sortedSubviews = [self reactZIndexSortedSubviews]; // [macOS]
 
     // The default behaviour of UIKit is that if a view does not contain a point,
     // then no subviews will be returned from hit testing, even if they contain
@@ -201,16 +261,15 @@ RCT_NOT_IMPLEMENTED(-(instancetype)initWithCoder : unused)
     // the strict containment policy (i.e., UIKit guarantees that every ancestor
     // of the hit view will return YES from -pointInside:withEvent:). See:
     //  - https://developer.apple.com/library/ios/qa/qa2013/qa1812.html
-    for (UIView *subview in [sortedSubviews reverseObjectEnumerator]) {
-      CGPoint convertedPoint = [subview convertPoint:point fromView:self];
-      hitSubview = [subview hitTest:convertedPoint withEvent:event];
+    for (RCTUIView *subview in [sortedSubviews reverseObjectEnumerator]) { // [macOS]
+      hitSubview = RCTUIViewHitTestWithEvent(subview, point, self, event); // [macOS]
       if (hitSubview != nil) {
         break;
       }
     }
   }
 
-  UIView *hitView = (isPointInside ? self : nil);
+  RCTPlatformView *hitView = (isPointInside ? self : nil); // [macOS]
 
   switch (_pointerEvents) {
     case RCTPointerEventsNone:
@@ -244,6 +303,11 @@ RCT_NOT_IMPLEMENTED(-(instancetype)initWithCoder : unused)
   if (label) {
     return label;
   }
+#if TARGET_OS_OSX // [macOS
+    // calling super.accessibilityLabel above on macOS causes the return value of this accessor to be ignored by VoiceOver.
+    // Calling the super's setAccessibilityLabel with nil ensures that the return value of this accessor is used by VoiceOver.
+    [super setAccessibilityLabel:nil];
+#endif // macOS]
   if (self.isAccessibilityElement) {
     return RCTRecursiveAccessibilityLabel(self);
   }
@@ -289,6 +353,7 @@ RCT_NOT_IMPLEMENTED(-(instancetype)initWithCoder : unused)
   return YES;
 }
 
+#if !TARGET_OS_OSX // [macOS]
 - (NSString *)accessibilityValue
 {
   static dispatch_once_t onceToken;
@@ -394,14 +459,172 @@ RCT_NOT_IMPLEMENTED(-(instancetype)initWithCoder : unused)
       [valueComponents addObject:[NSString stringWithFormat:@"%d percent", val]];
     }
   }
-
   if (valueComponents.count > 0) {
     return [valueComponents componentsJoinedByString:@", "];
   }
   return nil;
 }
+#else // [macOS
+- (id)accessibilityValue {
+  id accessibilityValue = nil;
+  NSAccessibilityRole role = [self accessibilityRole];
+  if (role == NSAccessibilityCheckBoxRole ||
+      role == NSAccessibilityRadioButtonRole ||
+      role == NSAccessibilityDisclosureTriangleRole) {
+    for (NSString *state in [self accessibilityState]) {
+      id val = [self accessibilityState][state];
+      if (val != nil) {
+        if ([state isEqualToString:@"checked"] || [state isEqualToString:@"selected"]) {
+          if ([val isKindOfClass:[NSNumber class]]) {
+            accessibilityValue = @([val boolValue]);
+          } else if ([val isKindOfClass:[NSString class]] && [val isEqualToString:@"mixed"]) {
+            accessibilityValue = @(2); // undocumented by Apple: @(2) is the accessibilityValue an NSButton has when its state is NSMixedState (-1) and causes VoiceOver to announced "mixed".
+          }
+        }
+      }
+    }
+  } else if ([self accessibilityRole] == NSAccessibilityStaticTextRole) {
+    // On macOS if the role is static text, VoiceOver will only read the text returned by accessibilityValue.
+    // So return accessibilityLabel which has the logic to return either either the ivar or a computed value of all the children's text.
+    // If the accessibilityValueInternal "text" is present, it will override this value below.
+    accessibilityValue = [self accessibilityLabel];
+  }
 
-- (UIView *)reactAccessibilityElement
+  // handle accessibilityValue
+
+  id accessibilityValueInternal = [self accessibilityValueInternal];
+  if (accessibilityValueInternal != nil) {
+    id now = accessibilityValueInternal[@"now"];
+    id text = accessibilityValueInternal[@"text"];
+    if (text != nil && [text isKindOfClass:[NSString class]]) {
+      accessibilityValue = text;
+    } else if (now != nil && [now isKindOfClass:[NSNumber class]]) {
+      accessibilityValue = now;
+    }
+  }
+
+  return accessibilityValue;
+}
+
+- (BOOL)isAccessibilitySelectorAllowed:(SEL)selector {
+  BOOL isAllowed = NO;
+  if (selector == @selector(isAccessibilityEnabled)) {
+    if (self.accessibilityState != nil) {
+      id disabled = self.accessibilityState[@"disabled"];
+      if ([disabled isKindOfClass:[NSNumber class]]) {
+        isAllowed = YES;
+      }
+    }
+  } else if (selector == @selector(isAccessibilitySelected)) {
+    if (self.accessibilityState != nil) {
+      id selected = self.accessibilityState[@"selected"];
+      if ([selected isKindOfClass:[NSNumber class]]) {
+        isAllowed = YES;
+      }
+    }
+  } else if (selector == @selector(isAccessibilityExpanded)) {
+    if (self.accessibilityState != nil) {
+      id expanded = self.accessibilityState[@"expanded"];
+      if ([expanded isKindOfClass:[NSNumber class]]) {
+        isAllowed = YES;
+      }
+    }
+  } else if (selector == @selector(accessibilityPerformPress)) {
+    if (_onAccessibilityTap != nil ||
+        (_onAccessibilityAction != nil && accessibilityActionsNameMap[@"activate"])) {
+      isAllowed = YES;
+    }
+  } else if (selector == @selector(accessibilityPerformIncrement)) {
+    if (_onAccessibilityAction != nil && accessibilityActionsNameMap[@"increment"]) {
+      isAllowed = YES;
+    }
+  } else if (selector == @selector(accessibilityPerformDecrement)) {
+    if (_onAccessibilityAction != nil && accessibilityActionsNameMap[@"decrement"]) {
+      isAllowed = YES;
+    }
+  } else if (selector == @selector(accessibilityPerformShowMenu)) {
+    if (_onAccessibilityAction != nil && accessibilityActionsNameMap[@"showMenu"]) {
+      isAllowed = YES;
+    }
+  } else {
+    isAllowed = YES;
+  }
+  return isAllowed;
+}
+
+// This override currently serves as a workaround to avoid the generic "action 1"
+// description for show menu
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-implementations"
+- (NSString *)accessibilityActionDescription:(NSString *)action {
+	NSString *actionDescription = nil;
+	if ([action isEqualToString:NSAccessibilityPressAction] || [action isEqualToString:NSAccessibilityShowMenuAction]) {
+		actionDescription = NSAccessibilityActionDescription(action);
+	} else {
+		actionDescription = [super accessibilityActionDescription:action];
+	}
+	return actionDescription;
+}
+#pragma clang dianostic pop
+
+- (BOOL)isAccessibilityEnabled {
+  BOOL isAccessibilityEnabled = YES;
+  if (self.accessibilityState != nil) {
+    id disabled = self.accessibilityState[@"disabled"];
+    if ([disabled isKindOfClass:[NSNumber class]]) {
+      isAccessibilityEnabled = [disabled boolValue] ? NO : YES;
+    }
+  }
+  return isAccessibilityEnabled;
+}
+
+- (BOOL)isAccessibilitySelected {
+  BOOL isAccessibilitySelected = NO;
+  if (self.accessibilityState != nil) {
+    id selected = self.accessibilityState[@"selected"];
+    if ([selected isKindOfClass:[NSNumber class]]) {
+      isAccessibilitySelected = [selected boolValue];
+    }
+  }
+  return isAccessibilitySelected;
+}
+
+- (BOOL)isAccessibilityExpanded {
+  BOOL isAccessibilityExpanded = NO;
+  if (self.accessibilityState != nil) {
+    id expanded = self.accessibilityState[@"expanded"];
+    if ([expanded isKindOfClass:[NSNumber class]]) {
+      isAccessibilityExpanded = [expanded boolValue];
+    }
+  }
+  return isAccessibilityExpanded;
+}
+
+- (id)accessibilityMinValue {
+  id accessibilityMinValue = nil;
+  if (self.accessibilityValueInternal != nil) {
+    id min = self.accessibilityValueInternal[@"min"];
+    if ([min isKindOfClass:[NSNumber class]]) {
+      accessibilityMinValue = min;
+    }
+  }
+  return accessibilityMinValue;
+}
+
+- (id)accessibilityMaxValue {
+  id accessibilityMaxValue = nil;
+  if (self.accessibilityValueInternal != nil) {
+    id max = self.accessibilityValueInternal[@"max"];
+    if ([max isKindOfClass:[NSNumber class]]) {
+      accessibilityMaxValue = max;
+    }
+  }
+  return accessibilityMaxValue;
+}
+
+#endif // macOS]
+
+- (RCTPlatformView *)reactAccessibilityElement // [macOS]
 {
   return self;
 }
@@ -424,8 +647,17 @@ RCT_NOT_IMPLEMENTED(-(instancetype)initWithCoder : unused)
   return NO;
 }
 
+#if !TARGET_OS_OSX // [macOS]
 - (BOOL)accessibilityActivate
+#else // [macOS
+- (BOOL)accessibilityPerformPress
+#endif // macOS]
 {
+#if TARGET_OS_OSX // [macOS
+  if ([self isAccessibilityEnabled] == NO) {
+    return NO;
+  }
+#endif // macOS]
   if ([self performAccessibilityAction:@"activate"]) {
     return YES;
   } else if (_onAccessibilityTap) {
@@ -436,6 +668,7 @@ RCT_NOT_IMPLEMENTED(-(instancetype)initWithCoder : unused)
   }
 }
 
+#if !TARGET_OS_OSX // [macOS]
 - (BOOL)accessibilityPerformMagicTap
 {
   if ([self performAccessibilityAction:@"magicTap"]) {
@@ -447,6 +680,7 @@ RCT_NOT_IMPLEMENTED(-(instancetype)initWithCoder : unused)
     return NO;
   }
 }
+#endif // [macOS]
 
 - (BOOL)accessibilityPerformEscape
 {
@@ -460,15 +694,36 @@ RCT_NOT_IMPLEMENTED(-(instancetype)initWithCoder : unused)
   }
 }
 
+#if !TARGET_OS_OSX // [macOS]
 - (void)accessibilityIncrement
 {
   [self performAccessibilityAction:@"increment"];
 }
+#else // [macOS
+- (BOOL)accessibilityPerformIncrement
+{
+  return [self performAccessibilityAction:@"increment"];
+}
+#endif // macOS]
 
+#if !TARGET_OS_OSX // [macOS]
 - (void)accessibilityDecrement
 {
   [self performAccessibilityAction:@"decrement"];
 }
+#else // [macOS
+- (BOOL)accessibilityPerformDecrement
+{
+  return [self performAccessibilityAction:@"decrement"];
+}
+#endif // macOS]
+
+#if TARGET_OS_OSX // [macOS
+- (BOOL)accessibilityPerformShowMenu
+{
+  return [self performAccessibilityAction:@"showMenu"];
+}
+#endif // macOS]
 
 - (NSString *)description
 {
@@ -478,16 +733,130 @@ RCT_NOT_IMPLEMENTED(-(instancetype)initWithCoder : unused)
                                                       self.layer];
 }
 
+#if TARGET_OS_OSX // [macOS
+- (void)setShadowColor:(CGColorRef)shadowColor
+{
+    if (_shadowColor != shadowColor)
+    {
+        _shadowColor = shadowColor;
+        [self didUpdateShadow];
+    }
+}
+
+- (void)setShadowOffset:(CGSize)shadowOffset
+{
+    if (!CGSizeEqualToSize(_shadowOffset, shadowOffset))
+    {
+        _shadowOffset = shadowOffset;
+        [self didUpdateShadow];
+    }
+}
+
+- (void)setShadowOpacity:(CGFloat)shadowOpacity
+{
+    if (_shadowOpacity != shadowOpacity)
+    {
+        _shadowOpacity = shadowOpacity;
+        [self didUpdateShadow];
+    }
+}
+
+- (void)setShadowRadius:(CGFloat)shadowRadius
+{
+    if (_shadowRadius != shadowRadius)
+    {
+        _shadowRadius = shadowRadius;
+        [self didUpdateShadow];
+    }
+}
+
+-(void)didUpdateShadow
+{
+    NSShadow *shadow = [NSShadow new];
+    NSColor *baseShadowColor = nil;
+    if (_shadowColor != NULL) {
+      baseShadowColor = [NSColor colorWithCGColor:_shadowColor];
+    }
+    shadow.shadowColor = [baseShadowColor colorWithAlphaComponent:[self shadowOpacity]];
+    shadow.shadowOffset = [self shadowOffset];
+    shadow.shadowBlurRadius = [self shadowRadius];
+    [self setShadow:shadow];
+}
+
+- (void)viewDidMoveToWindow
+{
+  // Subscribe to view bounds changed notification so that the view can be notified when a
+  // scroll event occurs either due to trackpad/gesture based scrolling or a scrollwheel event
+  // both of which would not cause the mouseExited to be invoked.
+
+  if ([self window] == nil) {
+    [[NSNotificationCenter defaultCenter] removeObserver:self
+                                                    name:NSViewBoundsDidChangeNotification
+                                                  object:nil];
+  }
+  else if ([[self enclosingScrollView] contentView] != nil) {
+    [[NSNotificationCenter defaultCenter] addObserver:self
+                                             selector:@selector(viewBoundsChanged:)
+                                                 name:NSViewBoundsDidChangeNotification
+                                               object:[[self enclosingScrollView] contentView]];
+  }
+
+  [self reactViewDidMoveToWindow]; // [macOS] Github#1412
+
+  [super viewDidMoveToWindow];
+}
+
+- (void)viewBoundsChanged:(NSNotification*)__unused inNotif
+{
+  // When an enclosing scrollview is scrolled using the scrollWheel or trackpad,
+  // the mouseExited: event does not get called on the view where mouseEntered: was previously called.
+  // This creates an unnatural pairing of mouse enter and exit events and can cause problems.
+  // We therefore explicitly check for this here and handle them by calling the appropriate callbacks.
+
+  if (!_hasMouseOver && self.onMouseEnter)
+  {
+    NSPoint locationInWindow = [[self window] mouseLocationOutsideOfEventStream];
+    NSPoint locationInView = [self convertPoint:locationInWindow fromView:nil];
+
+    if (NSPointInRect(locationInView, [self bounds]))
+    {
+      _hasMouseOver = YES;
+
+      [self sendMouseEventWithBlock:self.onMouseEnter
+                       locationInfo:[self locationInfoFromDraggingLocation:locationInWindow]
+                      modifierFlags:0
+                     additionalData:nil];
+    }
+  }
+  else if (_hasMouseOver && self.onMouseLeave)
+  {
+    NSPoint locationInWindow = [[self window] mouseLocationOutsideOfEventStream];
+    NSPoint locationInView = [self convertPoint:locationInWindow fromView:nil];
+
+    if (!NSPointInRect(locationInView, [self bounds]))
+    {
+      _hasMouseOver = NO;
+
+      [self sendMouseEventWithBlock:self.onMouseLeave
+                       locationInfo:[self locationInfoFromDraggingLocation:locationInWindow]
+                      modifierFlags:0
+                     additionalData:nil];
+    }
+  }
+}
+#endif // macOS]
+
 #pragma mark - Statics for dealing with layoutGuides
 
-+ (void)autoAdjustInsetsForView:(UIView<RCTAutoInsetsProtocol> *)parentView
-                 withScrollView:(UIScrollView *)scrollView
++ (void)autoAdjustInsetsForView:(RCTUIView<RCTAutoInsetsProtocol> *)parentView // [macOS]
+                 withScrollView:(RCTUIScrollView *)scrollView // [macOS]
                    updateOffset:(BOOL)updateOffset
 {
   UIEdgeInsets baseInset = parentView.contentInset;
   CGFloat previousInsetTop = scrollView.contentInset.top;
   CGPoint contentOffset = scrollView.contentOffset;
 
+#if !TARGET_OS_OSX // [macOS]
   if (parentView.automaticallyAdjustContentInsets) {
     UIEdgeInsets autoInset = RCTContentInsets(parentView);
     baseInset.top += autoInset.top;
@@ -495,6 +864,7 @@ RCT_NOT_IMPLEMENTED(-(instancetype)initWithCoder : unused)
     baseInset.left += autoInset.left;
     baseInset.right += autoInset.right;
   }
+#endif // [macOS]
   scrollView.contentInset = baseInset;
   scrollView.scrollIndicatorInsets = baseInset;
 
@@ -516,7 +886,7 @@ RCT_NOT_IMPLEMENTED(-(instancetype)initWithCoder : unused)
 - (void)react_remountAllSubviews
 {
   if (_removeClippedSubviews) {
-    for (UIView *view in self.reactSubviews) {
+    for (RCTUIView *view in self.reactSubviews) { // [macOS]
       if (view.superview != self) {
         [self addSubview:view];
         [view react_remountAllSubviews];
@@ -528,7 +898,7 @@ RCT_NOT_IMPLEMENTED(-(instancetype)initWithCoder : unused)
   }
 }
 
-- (void)react_updateClippedSubviewsWithClipRect:(CGRect)clipRect relativeToView:(UIView *)clipView
+- (void)react_updateClippedSubviewsWithClipRect:(CGRect)clipRect relativeToView:(RCTPlatformView *)clipView // [macOS]
 {
   // TODO (#5906496): for scrollviews (the primary use-case) we could
   // optimize this by only doing a range check along the scroll axis,
@@ -555,7 +925,7 @@ RCT_NOT_IMPLEMENTED(-(instancetype)initWithCoder : unused)
   clipView = self;
 
   // Mount / unmount views
-  for (UIView *view in self.reactSubviews) {
+  for (RCTUIView *view in self.reactSubviews) { // [macOS]
     if (!CGSizeEqualToSize(CGRectIntersection(clipRect, view.frame).size, CGSizeZero)) {
       // View is at least partially visible, so remount it if unmounted
       [self addSubview:view];
@@ -596,7 +966,7 @@ RCT_NOT_IMPLEMENTED(-(instancetype)initWithCoder : unused)
 - (void)updateClippedSubviews
 {
   // Find a suitable view to use for clipping
-  UIView *clipView = [self react_findClipView];
+  RCTPlatformView *clipView = [self react_findClipView]; // [macOS]
   if (clipView) {
     [self react_updateClippedSubviewsWithClipRect:clipView.bounds relativeToView:clipView];
   }
@@ -616,6 +986,33 @@ RCT_NOT_IMPLEMENTED(-(instancetype)initWithCoder : unused)
   }
 }
 
+// [macOS
+- (BOOL)becomeFirstResponder
+{
+  if (![super becomeFirstResponder]) {
+    return NO;
+  }
+
+  // If we've gained focus, notify listeners
+  [_eventDispatcher sendEvent:[RCTFocusChangeEvent focusEventWithReactTag:self.reactTag]];
+
+  return YES;
+}
+
+- (BOOL)resignFirstResponder
+{
+  if (![super resignFirstResponder]) {
+    return NO;
+  }
+
+  // If we've lost focus, notify listeners
+  [_eventDispatcher sendEvent:[RCTFocusChangeEvent blurEventWithReactTag:self.reactTag]];
+
+  return YES;
+}
+// macOS]
+
+#if !TARGET_OS_OSX // [macOS]
 - (void)traitCollectionDidChange:(UITraitCollection *)previousTraitCollection
 {
   [super traitCollectionDidChange:previousTraitCollection];
@@ -624,15 +1021,16 @@ RCT_NOT_IMPLEMENTED(-(instancetype)initWithCoder : unused)
     [self.layer setNeedsDisplay];
   }
 }
+#endif // [macOS]
 
 #pragma mark - Borders
 
-- (UIColor *)backgroundColor
+- (RCTPlatformColor *)backgroundColor // [macOS] RCTPlatformColor
 {
   return _backgroundColor;
 }
 
-- (void)setBackgroundColor:(UIColor *)backgroundColor
+- (void)setBackgroundColor:(RCTPlatformColor *)backgroundColor // macOS RCTPlatformColor
 {
   if ([_backgroundColor isEqual:backgroundColor]) {
     return;
@@ -744,16 +1142,20 @@ static CGFloat RCTDefaultIfNegativeTo(CGFloat defaultValue, CGFloat x)
   };
 }
 
+#if !TARGET_OS_OSX // [macOS]
 - (RCTBorderColors)borderColorsWithTraitCollection:(UITraitCollection *)traitCollection
+#else // [macOS
+- (RCTBorderColors)borderColors
+#endif // macOS]
 {
   const BOOL isRTL = _reactLayoutDirection == UIUserInterfaceLayoutDirectionRightToLeft;
 
-  UIColor *directionAwareBorderLeftColor = nil;
-  UIColor *directionAwareBorderRightColor = nil;
+  RCTPlatformColor *directionAwareBorderLeftColor = nil;
+  RCTPlatformColor *directionAwareBorderRightColor = nil;
 
   if ([[RCTI18nUtil sharedInstance] doLeftAndRightSwapInRTL]) {
-    UIColor *borderStartColor = _borderStartColor ?: _borderLeftColor;
-    UIColor *borderEndColor = _borderEndColor ?: _borderRightColor;
+    RCTPlatformColor *borderStartColor = _borderStartColor ?: _borderLeftColor; // macOS RCTPlatformColor
+    RCTPlatformColor *borderEndColor = _borderEndColor ?: _borderRightColor; // macOS RCTPlatformColor
 
     directionAwareBorderLeftColor = isRTL ? borderEndColor : borderStartColor;
     directionAwareBorderRightColor = isRTL ? borderStartColor : borderEndColor;
@@ -762,9 +1164,9 @@ static CGFloat RCTDefaultIfNegativeTo(CGFloat defaultValue, CGFloat x)
     directionAwareBorderRightColor = (isRTL ? _borderStartColor : _borderEndColor) ?: _borderRightColor;
   }
 
-  UIColor *borderColor = _borderColor;
-  UIColor *borderTopColor = _borderTopColor;
-  UIColor *borderBottomColor = _borderBottomColor;
+  RCTPlatformColor *borderColor = _borderColor;
+  RCTPlatformColor *borderTopColor = _borderTopColor;
+  RCTPlatformColor *borderBottomColor = _borderBottomColor;
 
   if (_borderBlockColor) {
     borderTopColor = _borderBlockColor;
@@ -777,12 +1179,14 @@ static CGFloat RCTDefaultIfNegativeTo(CGFloat defaultValue, CGFloat x)
     borderTopColor = _borderBlockStartColor;
   }
 
+#if !TARGET_OS_OSX // [macOS]
   borderColor = [borderColor resolvedColorWithTraitCollection:self.traitCollection];
   borderTopColor = [borderTopColor resolvedColorWithTraitCollection:self.traitCollection];
   directionAwareBorderLeftColor = [directionAwareBorderLeftColor resolvedColorWithTraitCollection:self.traitCollection];
   borderBottomColor = [borderBottomColor resolvedColorWithTraitCollection:self.traitCollection];
   directionAwareBorderRightColor =
       [directionAwareBorderRightColor resolvedColorWithTraitCollection:self.traitCollection];
+#endif // [macOS]
 
   return (RCTBorderColors){
       (borderTopColor ?: borderColor),
@@ -814,25 +1218,53 @@ static CGFloat RCTDefaultIfNegativeTo(CGFloat defaultValue, CGFloat x)
 
   RCTUpdateHoverStyleForView(self);
 
+#if TARGET_OS_OSX // [macOS
+  // clipsToBounds is stubbed out on macOS because it's not part of NSView
+  layer.masksToBounds = self.clipsToBounds;
+#endif // macOS]
+
   const RCTCornerRadii cornerRadii = [self cornerRadii];
   const UIEdgeInsets borderInsets = [self bordersAsInsets];
+#if !TARGET_OS_OSX // [macOS]
   const RCTBorderColors borderColors = [self borderColorsWithTraitCollection:self.traitCollection];
+#else // [macOS
+  const RCTBorderColors borderColors = [self borderColors];
+#endif // macOS]
+  BOOL useIOSBorderRendering = 
+    RCTCornerRadiiAreEqualAndSymmetrical(cornerRadii) &&
+    RCTBorderInsetsAreEqual(borderInsets) &&
+    RCTBorderColorsAreEqual(borderColors) &&
+    _borderStyle == RCTBorderStyleSolid &&
 
-  BOOL useIOSBorderRendering = RCTCornerRadiiAreEqualAndSymmetrical(cornerRadii) &&
-      RCTBorderInsetsAreEqual(borderInsets) && RCTBorderColorsAreEqual(borderColors) &&
+    // iOS draws borders in front of the content whereas CSS draws them behind
+    // the content. For this reason, only use iOS border drawing when clipping
+    // or when the border is hidden.
 
-      // iOS draws borders in front of the content whereas CSS draws them behind
-      // the content. For this reason, only use iOS border drawing when clipping
-      // or when the border is hidden.
-
-      (borderInsets.top == 0 || (borderColors.top && CGColorGetAlpha(borderColors.top.CGColor) == 0) ||
-       self.clipsToBounds);
+    (borderInsets.top == 0 ||
+     (borderColors.top && CGColorGetAlpha(borderColors.top.CGColor) == 0) ||
+     self.clipsToBounds);
 
   // iOS clips to the outside of the border, but CSS clips to the inside. To
   // solve this, we'll need to add a container view inside the main view to
   // correctly clip the subviews.
 
-  UIColor *backgroundColor = [_backgroundColor resolvedColorWithTraitCollection:self.traitCollection];
+#if !TARGET_OS_OSX // [macOS]
+  RCTPlatformColor *backgroundColor = [_backgroundColor resolvedColorWithTraitCollection:self.traitCollection];
+#else // [macOS
+  RCTPlatformColor *backgroundColor = _backgroundColor;
+#endif // macOS]
+
+#if TARGET_OS_OSX // [macOS
+  CATransform3D transform = [[self layer] transform];
+  CGPoint anchorPoint = [layer anchorPoint];
+  if (CGPointEqualToPoint(anchorPoint, CGPointZero) && !CATransform3DEqualToTransform(transform, CATransform3DIdentity)) {
+    // https://developer.apple.com/documentation/quartzcore/calayer/1410817-anchorpoint
+    // This compensates for the fact that layer.anchorPoint is {0, 0} instead of {0.5, 0.5} on macOS for some reason.
+    CATransform3D originAdjust = CATransform3DTranslate(CATransform3DIdentity, self.frame.size.width / 2, self.frame.size.height / 2, 0);
+    transform = CATransform3DConcat(CATransform3DConcat(CATransform3DInvert(originAdjust), transform), originAdjust);
+  }
+  [layer setTransform:transform];
+#endif // macOS]
 
   if (useIOSBorderRendering) {
     layer.cornerRadius = cornerRadii.topLeftHorizontal;
@@ -845,7 +1277,7 @@ static CGFloat RCTDefaultIfNegativeTo(CGFloat defaultValue, CGFloat x)
     return;
   }
 
-  UIImage *image = RCTGetBorderImage(
+  RCTUIImage *image = RCTGetBorderImage( // [macOS]
       _borderStyle, layer.bounds.size, cornerRadii, borderInsets, borderColors, backgroundColor, self.clipsToBounds);
 
   layer.backgroundColor = NULL;
@@ -863,8 +1295,14 @@ static CGFloat RCTDefaultIfNegativeTo(CGFloat defaultValue, CGFloat x)
         insets.left / size.width, insets.top / size.height, (CGFloat)1.0 / size.width, (CGFloat)1.0 / size.height);
   });
 
+#if !TARGET_OS_OSX // [macOS]
   layer.contents = (id)image.CGImage;
   layer.contentsScale = image.scale;
+#else // [macOS
+  CGFloat scaleFactor = self.window.backingScaleFactor;
+  layer.contents = [image layerContentsForContentsScale:scaleFactor];
+  layer.contentsScale = scaleFactor;
+#endif // macOS]
   layer.needsDisplayOnBoundsChange = YES;
   layer.magnificationFilter = kCAFilterNearest;
 
@@ -962,8 +1400,9 @@ static void RCTUpdateHoverStyleForView(RCTView *view)
 
 #pragma mark Border Color
 
+// macOS RCTPlatformColor
 #define setBorderColor(side)                       \
-  -(void)setBorder##side##Color : (UIColor *)color \
+  -(void)setBorder##side##Color : (RCTPlatformColor *)color \
   {                                                \
     if ([_border##side##Color isEqual:color]) {    \
       return;                                      \
@@ -1035,4 +1474,328 @@ setBorderColor() setBorderColor(Top) setBorderColor(Right) setBorderColor(Bottom
 
                                     setBorderStyle()
 
-                                        @end
+#if TARGET_OS_OSX  // [macOS
+
+#pragma mark Focus ring
+
+- (CGRect)focusRingMaskBounds
+{
+  return self.bounds;
+}
+
+- (void)drawFocusRingMask
+{
+  if ([self enableFocusRing]) {
+    CGContextRef context = NSGraphicsContext.currentContext.CGContext;
+    RCTCornerInsets cornerInsets = RCTGetCornerInsets(self.cornerRadii, NSEdgeInsetsZero);
+    CGPathRef path = RCTPathCreateWithRoundedRect(self.bounds, cornerInsets, NULL, NO);
+
+    CGContextAddPath(context, path);
+    CGContextFillPath(context);
+    CGPathRelease(path);
+  }
+}
+
+#pragma mark - macOS Event Handler
+
+- (void)resetCursorRects
+{
+  [self discardCursorRects];
+  if ([self cursor] != RCTCursorAuto)
+  {
+    NSCursor *cursor = NSCursorFromRCTCursor(self.cursor);
+    [self addCursorRect:self.bounds cursor:cursor];
+  }
+}
+
+- (BOOL)needsPanelToBecomeKey
+{
+	// We need to override this so that mouse clicks don't move keyboard focus on focusable views by default. 
+	return false;
+}
+
+- (BOOL)acceptsFirstResponder
+{
+	return [self focusable] || [super acceptsFirstResponder];
+}
+
+- (void)updateTrackingAreas
+{
+  BOOL hasMouseHoverEvent = self.onMouseEnter || self.onMouseLeave;
+  BOOL wouldRecreateIdenticalTrackingArea = hasMouseHoverEvent && _trackingArea && NSEqualRects(self.bounds, [_trackingArea rect]);
+
+  if (!wouldRecreateIdenticalTrackingArea) {
+    if (_trackingArea) {
+      [self removeTrackingArea:_trackingArea];
+    }
+
+    if (hasMouseHoverEvent) {
+      _trackingArea = [[NSTrackingArea alloc] initWithRect:self.bounds
+                                                   options:NSTrackingActiveAlways|NSTrackingMouseEnteredAndExited
+                                                     owner:self
+                                                  userInfo:nil];
+      [self addTrackingArea:_trackingArea];
+    }
+  }
+
+  [super updateTrackingAreas];
+}
+
+- (void)mouseEntered:(NSEvent *)event
+{
+  _hasMouseOver = YES;
+  [self sendMouseEventWithBlock:self.onMouseEnter
+                   locationInfo:[self locationInfoFromEvent:event]
+                  modifierFlags:event.modifierFlags
+                 additionalData:nil];
+}
+
+- (void)mouseExited:(NSEvent *)event
+{
+  _hasMouseOver = NO;
+  [self sendMouseEventWithBlock:self.onMouseLeave
+                   locationInfo:[self locationInfoFromEvent:event]
+                  modifierFlags:event.modifierFlags
+                 additionalData:nil];
+}
+
+- (void)mouseUp:(NSEvent *)event
+{
+  if (_onDoubleClick && event.clickCount == 2){
+    _onDoubleClick(nil);
+  } else {
+    [super mouseUp:event];
+  }
+}
+
+- (BOOL)mouseDownCanMoveWindow
+{
+	return _mouseDownCanMoveWindow;
+}
+
+- (void)setMouseDownCanMoveWindow:(BOOL)mouseDownCanMoveWindow
+{
+	_mouseDownCanMoveWindow = mouseDownCanMoveWindow;
+}
+
+- (BOOL)allowsVibrancy
+{
+  return _allowsVibrancyInternal;
+}
+
+- (NSDictionary*)locationInfoFromEvent:(NSEvent*)event
+{
+  NSPoint locationInWindow = event.locationInWindow;
+  NSPoint locationInView = [self convertPoint:locationInWindow fromView:nil];
+
+  return @{@"screenX": @(locationInWindow.x),
+           @"screenY": @(locationInWindow.y),
+           @"clientX": @(locationInView.x),
+           @"clientY": @(locationInView.y)
+           };
+}
+
+- (void)sendMouseEventWithBlock:(RCTDirectEventBlock)block
+                   locationInfo:(NSDictionary*)locationInfo
+                  modifierFlags:(NSEventModifierFlags)modifierFlags
+                 additionalData:(NSDictionary*)additionalData
+{
+  if (block == nil) {
+    return;
+  }
+  
+  NSMutableDictionary *body = [NSMutableDictionary new];
+  
+  if (modifierFlags & NSEventModifierFlagShift) {
+    body[@"shiftKey"] = @YES;
+  }
+  if (modifierFlags & NSEventModifierFlagControl) {
+    body[@"ctrlKey"] = @YES;
+  }
+  if (modifierFlags & NSEventModifierFlagOption) {
+    body[@"altKey"] = @YES;
+  }
+  if (modifierFlags & NSEventModifierFlagCommand) {
+    body[@"metaKey"] = @YES;
+  }
+
+  if (locationInfo) {
+    [body addEntriesFromDictionary:locationInfo];
+  }
+
+  if (additionalData) {
+    [body addEntriesFromDictionary:additionalData];
+  }
+
+  block(body);
+}
+
+- (NSDictionary*)dataTransferInfoFromPasteboard:(NSPasteboard*)pasteboard
+{
+  NSArray *fileNames = [pasteboard propertyListForType:NSFilenamesPboardType] ?: @[];
+  NSMutableArray *files = [[NSMutableArray alloc] initWithCapacity:fileNames.count];
+  NSMutableArray *items = [[NSMutableArray alloc] initWithCapacity:fileNames.count];
+  NSMutableArray *types = [[NSMutableArray alloc] initWithCapacity:fileNames.count];
+  for (NSString *file in fileNames) {
+    NSURL *fileURL = [NSURL fileURLWithPath:file];
+    BOOL isDir = NO;
+    BOOL isValid = (![[NSFileManager defaultManager] fileExistsAtPath:fileURL.path isDirectory:&isDir] || isDir) ? NO : YES;
+    if (isValid) {
+      
+      NSString *MIMETypeString = nil;
+      if (fileURL.pathExtension) {
+        CFStringRef fileExtension = (__bridge CFStringRef)fileURL.pathExtension;
+        CFStringRef UTI = UTTypeCreatePreferredIdentifierForTag(kUTTagClassFilenameExtension, fileExtension, NULL);
+        if (UTI != NULL) {
+          CFStringRef MIMEType = UTTypeCopyPreferredTagWithClass(UTI, kUTTagClassMIMEType);
+          CFRelease(UTI);
+          MIMETypeString = (__bridge_transfer NSString *)MIMEType;
+        }
+      }
+
+      NSNumber *fileSizeValue = nil;
+      NSError *fileSizeError = nil;
+      BOOL success = [fileURL getResourceValue:&fileSizeValue
+                                        forKey:NSURLFileSizeKey
+                                         error:&fileSizeError];
+
+      NSNumber *width = nil;
+      NSNumber *height = nil;
+      if ([MIMETypeString hasPrefix:@"image/"]) {
+        NSImage *image = [[NSImage alloc] initWithContentsOfURL:fileURL];
+        width = @(image.size.width);
+        height = @(image.size.height);
+      }
+
+      [files addObject:@{@"name": RCTNullIfNil(fileURL.lastPathComponent),
+                         @"type": RCTNullIfNil(MIMETypeString),
+                         @"uri": RCTNullIfNil(fileURL.path),
+                         @"size": success ? fileSizeValue : (id)kCFNull,
+                         @"width": RCTNullIfNil(width),
+                         @"height": RCTNullIfNil(height)
+                         }];
+
+      [items addObject:@{@"kind": @"file",
+                         @"type": RCTNullIfNil(MIMETypeString),
+                         }];
+
+      [types addObject:RCTNullIfNil(MIMETypeString)];
+    }
+  }
+
+  NSPasteboardType imageType = [pasteboard availableTypeFromArray:@[NSPasteboardTypePNG, NSPasteboardTypeTIFF]];
+  if (imageType && fileNames.count == 0) {
+    NSString *MIMETypeString = imageType == NSPasteboardTypePNG ? @"image/png" : @"image/tiff";
+    NSData *imageData = [pasteboard dataForType:imageType];
+    NSImage *image = [[NSImage alloc] initWithData:imageData];
+
+    [files addObject:@{@"type": RCTNullIfNil(MIMETypeString),
+                       @"uri": RCTDataURL(MIMETypeString, imageData).absoluteString,
+                       @"size": @(imageData.length),
+                       @"width": @(image.size.width),
+                       @"height": @(image.size.height),
+                      }];
+
+    [items addObject:@{@"kind": @"image",
+                       @"type": RCTNullIfNil(MIMETypeString),
+                      }];
+
+    [types addObject:RCTNullIfNil(MIMETypeString)];
+  }
+
+  return @{@"dataTransfer": @{@"files": files,
+                              @"items": items,
+                              @"types": types}};
+}
+
+- (NSDictionary*)locationInfoFromDraggingLocation:(NSPoint)locationInWindow
+{
+  NSPoint locationInView = [self convertPoint:locationInWindow fromView:nil];
+
+  return @{@"screenX": @(locationInWindow.x),
+           @"screenY": @(locationInWindow.y),
+           @"clientX": @(locationInView.x),
+           @"clientY": @(locationInView.y)
+           };
+}
+
+- (NSDragOperation)draggingEntered:(id <NSDraggingInfo>)sender
+{
+  NSPasteboard *pboard = sender.draggingPasteboard;
+  NSDragOperation sourceDragMask = sender.draggingSourceOperationMask;
+
+  [self sendMouseEventWithBlock:self.onDragEnter
+                   locationInfo:[self locationInfoFromDraggingLocation:sender.draggingLocation]
+                  modifierFlags:0
+                 additionalData:[self dataTransferInfoFromPasteboard:pboard]];
+
+  if ([pboard availableTypeFromArray:self.registeredDraggedTypes]) {
+    if (sourceDragMask & NSDragOperationLink) {
+      return NSDragOperationLink;
+    } else if (sourceDragMask & NSDragOperationCopy) {
+      return NSDragOperationCopy;
+    }
+  }
+  return NSDragOperationNone;
+}
+
+- (void)draggingExited:(id<NSDraggingInfo>)sender
+{
+  [self sendMouseEventWithBlock:self.onDragLeave
+                   locationInfo:[self locationInfoFromDraggingLocation:sender.draggingLocation]
+                  modifierFlags:0
+                 additionalData:[self dataTransferInfoFromPasteboard:sender.draggingPasteboard]];
+}
+
+- (BOOL)performDragOperation:(id <NSDraggingInfo>)sender
+{
+  [self sendMouseEventWithBlock:self.onDrop
+                   locationInfo:[self locationInfoFromDraggingLocation:sender.draggingLocation]
+                  modifierFlags:0
+                 additionalData:[self dataTransferInfoFromPasteboard:sender.draggingPasteboard]];
+  return YES;
+}
+
+#pragma mark - Keyboard Events
+
+- (BOOL)handleKeyboardEvent:(NSEvent *)event {
+  RCTAssert(
+    event.type == NSEventTypeKeyDown ||
+    event.type == NSEventTypeKeyUp,
+    @"Keyboard event must be keyDown, keyUp. Got type: %ld", (long)event.type);
+
+  RCTViewKeyboardEvent *keyboardEvent = [RCTViewKeyboardEvent keyEventFromEvent:event reactTag:self.reactTag];
+
+  // Emit the event to JS only once. By default, events, will bubble up the respnder chain
+  // when we call super, so let's emit the event only at the first responder. It would be
+  // simpler to check `if (self == self.window.firstResponder), however, that does not account
+  // for cases like TextInputComponentView, where the first responder may be a subview.
+  static const char kRCTViewKeyboardEventEmittedKey = 0;
+  NSNumber *emitted = objc_getAssociatedObject(event, &kRCTViewKeyboardEventEmittedKey);
+  BOOL alreadyEmitted = [emitted boolValue];
+  if (!alreadyEmitted) {
+    [_eventDispatcher sendEvent:keyboardEvent];
+    objc_setAssociatedObject(event, &kRCTViewKeyboardEventEmittedKey, @(YES), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+  }
+
+  NSArray<RCTHandledKey *> *keyEvents = event.type == NSEventTypeKeyDown ? self.keyDownEvents : self.keyUpEvents;
+
+  BOOL shouldBlockNativeHandling = [RCTHandledKey event:event matchesFilter:keyEvents];
+
+  return shouldBlockNativeHandling;
+}
+
+- (void)keyDown:(NSEvent *)event {
+  if (![self handleKeyboardEvent:event]) {
+    [super keyDown:event];
+  }
+}
+
+- (void)keyUp:(NSEvent *)event {
+  if (![self handleKeyboardEvent:event]) {
+    [super keyUp:event];
+  }
+}
+#endif // macOS]
+
+@end

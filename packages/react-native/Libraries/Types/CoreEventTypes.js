@@ -261,6 +261,7 @@ export type NativeTouchEvent = Readonly<{
    * The Y position of the touch, relative to the element
    */
   locationY: number,
+
   /**
    * The X position of the touch, relative to the screen
    */
@@ -281,6 +282,13 @@ export type NativeTouchEvent = Readonly<{
    * Array of all current touches on the screen
    */
   touches: ReadonlyArray<NativeTouchEvent>,
+  // [macOS
+  ctrlKey?: ?boolean,
+  altKey?: ?boolean,
+  shiftKey?: ?boolean,
+  metaKey?: ?boolean,
+  button?: ?number,
+  // macOS]
 }>;
 
 export type GestureResponderEvent = ResponderSyntheticEvent<NativeTouchEvent>;
@@ -315,6 +323,7 @@ export type NativeScrollEvent = Readonly<{
   velocity?: NativeScrollVelocity,
   zoomScale?: number,
   responderIgnoreScroll?: boolean,
+  preferredScrollerStyle?: string, // [macOS]
   /**
    * @platform ios
    */
@@ -341,6 +350,57 @@ export type MouseEvent = NativeSyntheticEvent<
     timestamp: number,
   }>,
 >;
+// [macOS
+export type DataTransferFile = Readonly<{
+  name: string,
+  type: ?string,
+  uri: string,
+  size?: number,
+  width?: number,
+  height?: number,
+}>;
+
+export type DataTransferItem = Readonly<{
+  kind: string,
+  type: ?string,
+}>;
+
+export type DataTransfer = Readonly<{
+  files: ReadonlyArray<DataTransferFile>,
+  items: ReadonlyArray<DataTransferItem>,
+  types: ReadonlyArray<?string>,
+}>;
+
+export type DragEvent = NativeSyntheticEvent<
+  Readonly<{
+    clientX: number,
+    clientY: number,
+    pageX: number,
+    pageY: number,
+    timestamp: number,
+    dataTransfer?: DataTransfer,
+  }>,
+>;
+
+/**
+ * Represents a key that could be passed to `KeyDownEvents` and `KeyUpEvents`.
+ *
+ * `key` is the actual key, such as "a", or one of the special values:
+ * "Tab", "Escape", "Enter", "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown",
+ * "Backspace", "Delete", "Home", "End", "PageUp", "PageDown".
+ *
+ * The rest are modifiers that when absent mean false.
+ *
+ * @platform macos
+ */
+export type HandledKeyEvent = Readonly<{
+  ctrlKey?: ?boolean,
+  altKey?: ?boolean,
+  shiftKey?: ?boolean,
+  metaKey?: ?boolean,
+  key: string,
+}>;
+// macOS]
 
 export type KeyEvent = Readonly<{
   /**
@@ -352,7 +412,7 @@ export type KeyEvent = Readonly<{
    * The key code of the key that was pressed. For example, F would be "KeyF"
    * @see https://developer.mozilla.org/en-US/docs/Web/API/KeyboardEvent/code
    */
-  code: string,
+  code?: string, // macOS does not currently emit a physical key code.
   altKey: boolean,
   ctrlKey: boolean,
   metaKey: boolean,
@@ -367,6 +427,16 @@ export type KeyEvent = Readonly<{
    * @see https://developer.mozilla.org/en-US/docs/Web/API/CompositionEvent/isComposing
    */
   isComposing?: boolean,
+  // [macOS
+  /** @platform macos */
+  capsLockKey?: boolean,
+  /** @platform macos */
+  numericPadKey?: boolean,
+  /** @platform macos */
+  helpKey?: boolean,
+  /** @platform macos */
+  functionKey?: boolean,
+  // macOS]
 }>;
 
 export type KeyUpEvent = NativeSyntheticEvent<KeyEvent>;

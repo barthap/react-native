@@ -37,6 +37,7 @@ static NSString *_Nullable RCTVerticalBarEdge(UITraitCollection *traitCollection
   return nil;
 }
 
+#if !TARGET_OS_OSX // [macOS]
 @implementation RCTConvert (UIStatusBar)
 
 + (UIStatusBarStyle)UIStatusBarStyle:(id)json RCT_DYNAMIC
@@ -66,6 +67,7 @@ RCT_ENUM_CONVERTER(
     integerValue);
 
 @end
+#endif // [macOS]
 
 @interface RCTStatusBarManager () <NativeStatusBarManagerIOSSpec, RCTInitializing>
 @end
@@ -76,6 +78,7 @@ RCT_ENUM_CONVERTER(
   id _verticalBarEdgeRegistration;
 }
 
+#if !TARGET_OS_OSX // [macOS]
 static BOOL RCTViewControllerBasedStatusBarAppearance()
 {
   static BOOL value;
@@ -88,6 +91,7 @@ static BOOL RCTViewControllerBasedStatusBarAppearance()
 
   return value;
 }
+#endif // [macOS]
 
 // UIKit makes the app-level setters no-ops only for apps built with the iOS 27 SDK.
 static BOOL RCTAppLevelStatusBarIsNoOp()
@@ -121,7 +125,11 @@ RCT_EXPORT_MODULE()
 - (void)initialize
 {
   _constants = facebook::react::typedConstants<JS::NativeStatusBarManagerIOS::Constants>({
+#if !TARGET_OS_OSX // [macOS]
       .HEIGHT = RCTUIStatusBarManager().statusBarFrame.size.height,
+#else // [macOS
+      .HEIGHT = 0,
+#endif // macOS]
       .DEFAULT_BACKGROUND_COLOR = std::nullopt,
   });
 }
@@ -133,6 +141,7 @@ RCT_EXPORT_MODULE()
 
 - (void)startObserving
 {
+#if TARGET_OS_IOS // [macOS] [visionOS]
   NSNotificationCenter *nc = [NSNotificationCenter defaultCenter];
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wdeprecated-declarations"
@@ -149,6 +158,7 @@ RCT_EXPORT_MODULE()
   dispatch_async(dispatch_get_main_queue(), ^{
     [self observeVerticalBarEdge];
   });
+#endif // [macOS] [visionOS]
 }
 
 - (void)stopObserving
@@ -191,6 +201,7 @@ RCT_EXPORT_MODULE()
 
 - (void)emitEvent:(NSString *)eventName forNotification:(NSNotification *)notification
 {
+#if TARGET_OS_IOS // [macOS] [visionOS]
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wdeprecated-declarations"
   CGRect frame = [notification.userInfo[UIApplicationStatusBarFrameUserInfoKey] CGRectValue];
@@ -204,6 +215,7 @@ RCT_EXPORT_MODULE()
     },
   };
   [self sendEventWithName:eventName body:event];
+#endif // [macOS] [visionOS]
 }
 
 - (void)applicationDidChangeStatusBarFrame:(NSNotification *)notification
@@ -218,9 +230,21 @@ RCT_EXPORT_MODULE()
 
 - (void)getHeight:(RCTResponseSenderBlock)callback
 {
+#if !TARGET_OS_OSX // [macOS]
+#if !TARGET_OS_VISION // [visionOS]
   callback(@[ @{
     @"height" : @(RCTUIStatusBarManager().statusBarFrame.size.height),
   } ]);
+#else // [visionOS
+  callback(@[ @{
+    @"height" : @(RCTUIStatusBarManager().statusBarFrame.size),
+  } ]);
+#endif // visionOS]
+#else // [macOS
+  callback(@[ @{
+    @"height" : @(0),
+  } ]);
+#endif // macOS]
 }
 
 - (NSString *)getVerticalBarEdge
@@ -235,6 +259,7 @@ RCT_EXPORT_MODULE()
 
 - (void)setStyle:(NSString *)style animated:(BOOL)animated
 {
+#if TARGET_OS_IOS // [macOS] [visionOS]
   dispatch_async(dispatch_get_main_queue(), ^{
     UIStatusBarStyle statusBarStyle = [RCTConvert UIStatusBarStyle:style];
     [RCTStatusBarAppearance setStyle:statusBarStyle animated:animated];
@@ -248,10 +273,12 @@ RCT_EXPORT_MODULE()
       }
     }
   });
+#endif // [macOS] [visionOS]
 }
 
 - (void)setHidden:(BOOL)hidden withAnimation:(NSString *)withAnimation
 {
+#if TARGET_OS_IOS // [macOS] [visionOS]
   dispatch_async(dispatch_get_main_queue(), ^{
     UIStatusBarAnimation animation = [RCTConvert UIStatusBarAnimation:withAnimation];
     [RCTStatusBarAppearance setHidden:hidden withAnimation:animation];
@@ -265,6 +292,7 @@ RCT_EXPORT_MODULE()
       }
     }
   });
+#endif // [macOS] [visionOS]
 }
 
 - (facebook::react::ModuleConstants<JS::NativeStatusBarManagerIOS::Constants>)getConstants

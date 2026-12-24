@@ -6,7 +6,7 @@
  */
 
 #import <Foundation/Foundation.h>
-#import <UIKit/UIKit.h>
+#import <React/RCTUIKit.h> // [macOS]
 
 #import <React/RCTDefines.h>
 #import <React/RCTJSThread.h>
@@ -66,6 +66,18 @@ RCT_EXTERN_C_END
  */
 @protocol RCTBridgeModule <NSObject>
 
+// [macOS
+#if RCT_MODULE_NO_SELF_LOAD
+#define RCT_EXPORT_MODULE_LOAD
+#else
+#define RCT_EXPORT_MODULE_LOAD              \
+  +(void)load                               \
+  {                                         \
+    RCTRegisterModule(self);                \
+  }
+#endif
+// macOS]
+
 /**
  * Place this macro in your class implementation to automatically register
  * your module with the bridge when it loads. The optional js_name argument
@@ -106,10 +118,7 @@ RCT_EXTERN_C_END
   {                                         \
     return @ #js_name;                      \
   }                                         \
-  +(void)load                               \
-  {                                         \
-    RCTRegisterModule(self);                \
-  }
+RCT_EXPORT_MODULE_LOAD // [macOS]
 
 #else
 
@@ -133,10 +142,13 @@ RCT_EXTERN_C_END
   {                                                                                 \
     return @ #js_name;                                                              \
   }                                                                                 \
+  _Pragma("clang diagnostic push")                                                  \
+  _Pragma("clang diagnostic ignored \"-Wglobal-constructors\"")                     \
   __attribute__((constructor)) static void RCT_CONCAT(initialize_, objc_name)(void) \
   {                                                                                 \
     RCTRegisterModule([objc_name class]);                                           \
-  }
+  }                                                                                 \
+  _Pragma("clang diagnostic pop")
 
 #endif // defined(RCT_REMOVE_LEGACY_MODULE_INTEROP) && defined(RCT_REMOVE_LEGACY_COMPONENT_INTEROP)
 
@@ -437,7 +449,7 @@ RCT_EXTERN_C_END
 - (nullable id)moduleForClass:(Class)moduleClass;
 @end
 
-typedef UIView *_Nullable (^RCTBridgelessComponentViewProvider)(NSNumber *);
+typedef RCTPlatformView *_Nullable (^RCTBridgelessComponentViewProvider)(NSNumber *);
 
 typedef void (^RCTViewRegistryUIBlock)(RCTViewRegistry *viewRegistry);
 
@@ -447,7 +459,7 @@ typedef void (^RCTViewRegistryUIBlock)(RCTViewRegistry *viewRegistry);
 @interface RCTViewRegistry : NSObject
 - (void)setBridgelessComponentViewProvider:(RCTBridgelessComponentViewProvider)bridgelessComponentViewProvider;
 
-- (nullable UIView *)viewForReactTag:(NSNumber *)reactTag;
+- (nullable RCTPlatformView *)viewForReactTag:(NSNumber *)reactTag;
 - (void)addUIBlock:(nullable RCTViewRegistryUIBlock)block;
 @end
 

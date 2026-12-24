@@ -101,8 +101,8 @@ NSString *RCTInterpolateString(
     for (id value in outputRangeConfig) {
       switch (_outputType) {
         case RCTInterpolationOutputColor: {
-          UIColor *color = [RCTConvert UIColor:value];
-          [outputRange addObject:(color != nullptr) ? color : [UIColor whiteColor]];
+          RCTPlatformColor *color = [RCTConvert UIColor:value]; // [macOS]
+          [outputRange addObject:color ? color : [RCTPlatformColor whiteColor]]; // [macOS]
           break;
         }
         case RCTInterpolationOutputString:

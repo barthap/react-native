@@ -11,6 +11,7 @@
 #include <react/renderer/attributedstring/conversions.h>
 #include <react/renderer/core/conversions.h>
 #include <react/renderer/core/graphicsConversions.h>
+#include <react/renderer/graphics/HostDefaultTextColor.h>
 #include <react/utils/FloatComparison.h>
 #include <cmath>
 
@@ -221,7 +222,7 @@ TextAttributes TextAttributes::defaultTextAttributes() {
   static auto textAttributes = [] {
     auto defaultAttrs = TextAttributes{};
     // Non-obvious (can be different among platforms) default text attributes.
-    defaultAttrs.foregroundColor = blackColor();
+    defaultAttrs.foregroundColor = defaultForegroundTextColor();
     defaultAttrs.backgroundColor = clearColor();
     defaultAttrs.fontSize = 14.0;
     defaultAttrs.fontSizeMultiplier = 1.0;

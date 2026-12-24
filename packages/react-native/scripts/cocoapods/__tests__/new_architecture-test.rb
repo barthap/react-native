@@ -19,6 +19,10 @@ class NewArchitectureHelper
 end
 
 class NewArchitectureTests < Test::Unit::TestCase
+    def setup
+        ReactNativeHostPlatform.use!('ios')
+    end
+
     def teardown
         Pod::UI.reset()
         FileMock.reset()
@@ -168,6 +172,7 @@ class NewArchitectureTests < Test::Unit::TestCase
                 { :dependency_name => "React-jsi" },
                 { :dependency_name => "React-renderercss" },
                 { :dependency_name => "React-cxxstableapi" },
+                { :dependency_name => "React-hostplatform" },
                 { :dependency_name => "hermes-engine" },
                 { :dependency_name => "glog" },
                 { :dependency_name => "boost" },
@@ -232,6 +237,7 @@ class NewArchitectureTests < Test::Unit::TestCase
                 { :dependency_name => "React-jsi" },
                 { :dependency_name => "React-renderercss" },
                 { :dependency_name => "React-cxxstableapi" },
+                { :dependency_name => "React-hostplatform" },
                 { :dependency_name => "hermes-engine" },
                 { :dependency_name => "glog" },
                 { :dependency_name => "boost" },

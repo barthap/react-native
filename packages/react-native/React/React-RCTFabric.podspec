@@ -49,7 +49,11 @@ Pod::Spec.new do |s|
   s.header_dir             = header_dir
   s.module_name            = module_name
   s.weak_framework         = "JavaScriptCore"
-  s.framework              = "MobileCoreServices"
+  # [macOS MobileCoreServices not available on macOS
+  s.ios.framework          = "MobileCoreServices"
+  s.visionos.framework     = "MobileCoreServices"
+  s.osx.frameworks         = ["UniformTypeIdentifiers"]
+  # macOS]
   s.pod_target_xcconfig    = {
     "HEADER_SEARCH_PATHS" => header_search_paths,
     "OTHER_CFLAGS" => "$(inherited) " + new_arch_flags,
@@ -68,32 +72,31 @@ Pod::Spec.new do |s|
   add_dependency(s, "React-FabricImage")
   add_dependency(s, "React-cxxreact")
   add_dependency(s, "React-Fabric", :additional_framework_paths => [
-    "react/renderer/components/scrollview/platform/cxx",
-    "react/renderer/components/scrollview/platform/ios",
-    "react/renderer/components/legacyviewmanagerinterop/platform/ios",
-    "react/renderer/components/view/platform/cxx",
-    "react/renderer/imagemanager/platform/ios",
+    *ReactNativeHostPlatform.include_dirs("react/renderer/components/scrollview"),
+    *ReactNativeHostPlatform.include_dirs("react/renderer/components/legacyviewmanagerinterop"),
+    *ReactNativeHostPlatform.include_dirs("react/renderer/components/view"),
+    *ReactNativeHostPlatform.include_dirs("react/renderer/imagemanager"),
   ])
   add_dependency(s, "React-FabricComponents", :additional_framework_paths => [
-    "react/renderer/textlayoutmanager/platform/ios",
-    "react/renderer/components/scrollview/platform/cxx",
-    "react/renderer/components/scrollview/platform/ios",
-    "react/renderer/components/text/platform/cxx",
-    "react/renderer/components/textinput/platform/ios",
+    *ReactNativeHostPlatform.include_dirs("react/renderer/textlayoutmanager"),
+    *ReactNativeHostPlatform.include_dirs("react/renderer/components/scrollview"),
+    *ReactNativeHostPlatform.include_dirs("react/renderer/components/text"),
+    *ReactNativeHostPlatform.include_dirs("react/renderer/components/textinput"),
     "react/renderer/components/switch/iosswitch",
   ]);
 
-  add_dependency(s, "React-graphics", :additional_framework_paths => ["react/renderer/graphics/platform/ios"])
+  add_dependency(s, "React-graphics", :additional_framework_paths => ReactNativeHostPlatform.include_dirs("react/renderer/graphics"))
   add_dependency(s, "React-ImageManager")
   add_dependency(s, "React-featureflags")
   add_dependency(s, "React-debug")
-  add_dependency(s, "React-utils", :additional_framework_paths => ["react/utils/platform/ios"])
+  add_dependency(s, "React-utils", :additional_framework_paths => ReactNativeHostPlatform.include_dirs("react/utils"))
   add_dependency(s, "React-performancetimeline")
   add_dependency(s, "React-rendererdebug")
   add_dependency(s, "React-rendererconsistency")
-  add_dependency(s, "React-runtimeexecutor", :additional_framework_paths => ["platform/ios"])
+  add_dependency(s, "React-runtimeexecutor", :additional_framework_paths => ReactNativeHostPlatform.local_include_dirs("runtimeexecutor"))
   add_dependency(s, "React-runtimescheduler")
   add_dependency(s, "React-RCTAnimation", :framework_name => 'RCTAnimation')
+  add_dependency(s, "React-RCTUIKit", :framework_name => 'RCTUIKit') # [macOS]
   add_dependency(s, "React-jsinspector", :framework_name => 'jsinspector_modern')
   add_dependency(s, "React-jsinspectorcdp", :framework_name => 'jsinspector_moderncdp')
   add_dependency(s, "React-jsinspectortracing", :framework_name => 'jsinspector_moderntracing')
@@ -102,6 +105,7 @@ Pod::Spec.new do |s|
   add_dependency(s, "React-renderercss")
   add_dependency(s, "React-RCTFBReactNativeSpec")
   add_dependency(s, "React-cxxstableapi")
+  add_dependency(s, "React-hostplatform")
 
   depend_on_js_engine(s)
   add_rn_third_party_dependencies(s)
