@@ -18,6 +18,7 @@ require_relative './cocoapods/new_architecture.rb'
 require_relative './cocoapods/local_podspec_patch.rb'
 require_relative './cocoapods/runtime.rb'
 require_relative './cocoapods/helpers.rb'
+require_relative './cocoapods/host_platform.rb'
 require_relative './cocoapods/privacy_manifest_utils.rb'
 require_relative './cocoapods/spm.rb'
 require_relative './cocoapods/rncore.rb'
@@ -46,8 +47,12 @@ end
 
 # This function prepares the project for React Native, before processing
 # all the target exposed by the framework.
-def prepare_react_native_project!
+#
+# Parameters:
+# - host_platform: the platform package to build for, `@rn-agnostic/<host_platform>`
+def prepare_react_native_project!(host_platform: 'ios')
   ReactNativePodsUtils.error_if_spm_injected
+  ReactNativeHostPlatform.use!(host_platform)
 
   # Temporary solution to suppress duplicated GUID error & master specs repo warning.
   # Can be removed once we move to generate files outside pod install.
@@ -101,6 +106,8 @@ def use_react_native! (
   ReactNativePodsUtils.error_if_spm_injected
   error_if_try_to_use_jsc_from_core()
   warn_if_new_arch_disabled()
+  # Podfiles that do not call prepare_react_native_project! build for iOS.
+  ReactNativeHostPlatform.use!('ios') unless ReactNativeHostPlatform.selected?
 
   react_native_path = Pod::Config.instance.installation_root.join(path)
   prefix = react_native_path.relative_path_from(Pod::Config.instance.installation_root)

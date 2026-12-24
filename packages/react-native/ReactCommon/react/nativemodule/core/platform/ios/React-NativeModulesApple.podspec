@@ -45,7 +45,7 @@ Pod::Spec.new do |s|
     s.dependency "React-jsi"
     s.dependency "React-featureflags"
     add_dependency(s, "React-debug")
-    add_dependency(s, "React-runtimeexecutor", :additional_framework_paths => ["platform/ios"])
+    add_dependency(s, "React-runtimeexecutor", :additional_framework_paths => ReactNativeHostPlatform.local_include_dirs("runtimeexecutor"))
     add_dependency(s, "React-featureflags")
     add_dependency(s, "React-jsinspector", :framework_name => 'jsinspector_modern')
     add_dependency(s, "React-jsinspectorcdp", :framework_name => 'jsinspector_moderncdp')

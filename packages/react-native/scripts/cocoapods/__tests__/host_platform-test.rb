@@ -36,6 +36,27 @@ class HostPlatformTest < Test::Unit::TestCase
         ], ReactNativeHostPlatform.include_dirs("react/renderer/components/scrollview"))
     end
 
+    def test_sourcesAndHeaders_areRelativeToReactCommon
+        ReactNativeHostPlatform.use!('ios')
+
+        assert_equal(["react/renderer/components/view/platform/cxx/**/*.{m,mm,cpp,h}"], ReactNativeHostPlatform.sources("react/renderer/components/view"))
+        assert_equal(["react/renderer/components/view/platform/cxx/**/*.h"], ReactNativeHostPlatform.headers("react/renderer/components/view"))
+        assert_equal(["platform/cxx/**/*.h"], ReactNativeHostPlatform.local_headers("react/renderer/components/view"))
+    end
+
+    def test_searchPaths_areQuotedPodTargetPaths
+        ReactNativeHostPlatform.use!('ios')
+
+        assert_equal(["\"$(PODS_TARGET_SRCROOT)/react/utils/platform/ios\""], ReactNativeHostPlatform.search_paths("react/utils"))
+        assert_equal(["\"$(PODS_TARGET_SRCROOT)/platform/ios\""], ReactNativeHostPlatform.local_search_paths("react/utils"))
+    end
+
+    def test_selected_tellsIfAPlatformIsSet
+        assert_false(ReactNativeHostPlatform.selected?)
+        ReactNativeHostPlatform.use!('ios')
+        assert_true(ReactNativeHostPlatform.selected?)
+    end
+
     def test_libraryWithoutEntry_returnsEmptyLists
         ReactNativeHostPlatform.use!('ios')
 

@@ -49,10 +49,10 @@ Pod::Spec.new do |s|
   s.dependency "React-cxxreact"
   s.dependency "React-bridging"
 
-  add_dependency(s, "React-runtimeexecutor", :additional_framework_paths => ["platform/ios"])
+  add_dependency(s, "React-runtimeexecutor", :additional_framework_paths => ReactNativeHostPlatform.local_include_dirs("runtimeexecutor"))
   add_dependency(s, "React-rendererdebug")
-  add_dependency(s, "React-graphics", :additional_framework_paths => ["react/renderer/graphics/platform/ios"])
-  add_dependency(s, "React-utils", :additional_framework_paths => ["react/utils/platform/ios"])
+  add_dependency(s, "React-graphics", :additional_framework_paths => ReactNativeHostPlatform.include_dirs("react/renderer/graphics"))
+  add_dependency(s, "React-utils", :additional_framework_paths => ReactNativeHostPlatform.include_dirs("react/utils"))
 
   depend_on_js_engine(s)
   add_rn_third_party_dependencies(s)
@@ -108,13 +108,12 @@ Pod::Spec.new do |s|
 
     if ENV['USE_FRAMEWORKS']
       header_search_path = header_search_path + [
-        "\"$(PODS_TARGET_SRCROOT)/react/renderer/textlayoutmanager/platform/ios\"",
-        "\"$(PODS_TARGET_SRCROOT)/react/renderer/components/scrollview/platform/cxx\"",
-        "\"$(PODS_TARGET_SRCROOT)/react/renderer/components/scrollview/platform/ios\"",
-        "\"$(PODS_TARGET_SRCROOT)/react/renderer/components/legacyviewmanagerinterop/platform/ios\"",
-        "\"$(PODS_TARGET_SRCROOT)/react/renderer/components/text/platform/cxx\"",
-        "\"$(PODS_TARGET_SRCROOT)/react/renderer/components/textinput/platform/ios\"",
-        "\"$(PODS_TARGET_SRCROOT)/react/renderer/components/view/platform/cxx\"",
+        *ReactNativeHostPlatform.search_paths("react/renderer/textlayoutmanager"),
+        *ReactNativeHostPlatform.search_paths("react/renderer/components/scrollview"),
+        *ReactNativeHostPlatform.search_paths("react/renderer/components/legacyviewmanagerinterop"),
+        *ReactNativeHostPlatform.search_paths("react/renderer/components/text"),
+        *ReactNativeHostPlatform.search_paths("react/renderer/components/textinput"),
+        *ReactNativeHostPlatform.search_paths("react/renderer/components/view"),
         "\"$(PODS_TARGET_SRCROOT)/react/renderer/components/view\"",
         "\"$(PODS_TARGET_SRCROOT)/react/renderer/componentregistry\"",
         "\"$(PODS_TARGET_SRCROOT)/react/renderer/core\"",
@@ -165,7 +164,7 @@ Pod::Spec.new do |s|
     ss.subspec "view" do |sss|
       sss.dependency             "React-renderercss"
       sss.dependency             "Yoga"
-      sss.source_files         = podspec_sources(["react/renderer/components/view/*.{m,mm,cpp,h}", "react/renderer/components/view/platform/cxx/**/*.{m,mm,cpp,h}"], ["react/renderer/components/view/*.{h}", "react/renderer/components/view/platform/cxx/**/*.{h}"])
+      sss.source_files         = podspec_sources(["react/renderer/components/view/*.{m,mm,cpp,h}", *ReactNativeHostPlatform.sources("react/renderer/components/view")], ["react/renderer/components/view/*.{h}", *ReactNativeHostPlatform.headers("react/renderer/components/view")])
       sss.header_dir           = "react/renderer/components/view"
     end
 

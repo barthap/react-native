@@ -17,7 +17,7 @@ else
 end
 
 Pod::Spec.new do |s|
-  source_files = ["*.{m,mm,cpp,h}", "platform/ios/**/*.{m,mm,cpp,h}"]
+  source_files = ["*.{m,mm,cpp,h}", *ReactNativeHostPlatform.local_sources("react/renderer/graphics")]
   header_search_paths = [
     "\"$(PODS_TARGET_SRCROOT)/../../../\"",
   ]
@@ -30,12 +30,12 @@ Pod::Spec.new do |s|
   s.author                 = "Meta Platforms, Inc. and its affiliates"
   s.platforms              = min_supported_versions
   s.source                 = source
-  s.source_files           = podspec_sources(source_files, ["*.h", "platform/ios/**/*.h"])
+  s.source_files           = podspec_sources(source_files, ["*.h", *ReactNativeHostPlatform.local_headers("react/renderer/graphics")])
   s.header_dir             = "react/renderer/graphics"
   s.framework = "UIKit"
 
   if ENV['USE_FRAMEWORKS']
-    header_search_paths = header_search_paths + ["\"$(PODS_TARGET_SRCROOT)/platform/ios\""]
+    header_search_paths = header_search_paths + ReactNativeHostPlatform.local_search_paths("react/renderer/graphics")
   end
 
   s.subspec "graphicsUmbrella" do |ss|

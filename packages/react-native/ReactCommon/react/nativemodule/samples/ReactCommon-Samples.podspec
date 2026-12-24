@@ -48,7 +48,7 @@ Pod::Spec.new do |s|
 
 
   s.source_files = "ReactCommon/**/*.{cpp,h}",
-        "platform/ios/**/*.{mm,cpp,h}"
+        *ReactNativeHostPlatform.local_sources("react/nativemodule/samples")
 
   s.dependency "React-Core"
   s.dependency "React-cxxreact"

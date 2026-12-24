@@ -21,6 +21,7 @@ require_relative "./test_utils/InstallerMock.rb"
 
 class UtilsTests < Test::Unit::TestCase
     def setup
+        ReactNativeHostPlatform.use!('ios')
         @base_path = "~/app/ios"
         Pathname.pwd!(@base_path)
     end

@@ -37,7 +37,7 @@ Pod::Spec.new do |s|
 
   s.dependency "React-jsiexecutor"
   add_dependency(s, "React-cxxreact")
-  add_dependency(s, "React-runtimeexecutor", :additional_framework_paths => ["platform/ios"])
+  add_dependency(s, "React-runtimeexecutor", :additional_framework_paths => ReactNativeHostPlatform.local_include_dirs("runtimeexecutor"))
   s.dependency "React-jsi"
   s.dependency "React-jserrorhandler"
   s.dependency "React-performancetimeline"

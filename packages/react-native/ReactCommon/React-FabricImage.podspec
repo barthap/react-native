@@ -26,9 +26,9 @@ header_search_path = [
 if ENV['USE_FRAMEWORKS']
   header_search_path = header_search_path + [
     "\"$(PODS_TARGET_SRCROOT)\"",
-    "\"$(PODS_TARGET_SRCROOT)/react/renderer/textlayoutmanager/platform/ios\"",
-    "\"$(PODS_TARGET_SRCROOT)/react/renderer/components/text/platform/cxx\"",
-    "\"$(PODS_TARGET_SRCROOT)/react/renderer/components/textinput/platform/ios\"",
+    *ReactNativeHostPlatform.search_paths("react/renderer/textlayoutmanager"),
+    *ReactNativeHostPlatform.search_paths("react/renderer/components/text"),
+    *ReactNativeHostPlatform.search_paths("react/renderer/components/textinput"),
     # "\"$(PODS_CONFIGURATION_BUILD_DIR)/ReactCodegen/ReactCodegen.framework/Headers\"",
   ]
 end
@@ -69,14 +69,14 @@ Pod::Spec.new do |s|
   s.dependency "React-cxxstableapi"
 
   add_dependency(s, "React-ImageManager", :additional_framework_paths => [
-    "react/renderer/components/view/platform/cxx",
-    "react/renderer/imagemanager/platform/ios",
+    *ReactNativeHostPlatform.include_dirs("react/renderer/components/view"),
+    *ReactNativeHostPlatform.include_dirs("react/renderer/imagemanager"),
   ])
   add_dependency(s, "ReactCommon", :subspec => "turbomodule/core")
-  add_dependency(s, "React-graphics", :additional_framework_paths => ["react/renderer/graphics/platform/ios"])
+  add_dependency(s, "React-graphics", :additional_framework_paths => ReactNativeHostPlatform.include_dirs("react/renderer/graphics"))
   add_dependency(s, "React-Fabric", :additional_framework_paths => [
-    "react/renderer/components/view/platform/cxx",
-    "react/renderer/imagemanager/platform/ios"
+    *ReactNativeHostPlatform.include_dirs("react/renderer/components/view"),
+    *ReactNativeHostPlatform.include_dirs("react/renderer/imagemanager")
   ])
   add_dependency(s, "React-rendererdebug")
 

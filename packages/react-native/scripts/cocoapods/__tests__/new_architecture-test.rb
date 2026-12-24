@@ -19,6 +19,10 @@ class NewArchitectureHelper
 end
 
 class NewArchitectureTests < Test::Unit::TestCase
+    def setup
+        ReactNativeHostPlatform.use!('ios')
+    end
+
     def teardown
         Pod::UI.reset()
         FileMock.reset()

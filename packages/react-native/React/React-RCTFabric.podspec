@@ -68,30 +68,28 @@ Pod::Spec.new do |s|
   add_dependency(s, "React-FabricImage")
   add_dependency(s, "React-cxxreact")
   add_dependency(s, "React-Fabric", :additional_framework_paths => [
-    "react/renderer/components/scrollview/platform/cxx",
-    "react/renderer/components/scrollview/platform/ios",
-    "react/renderer/components/legacyviewmanagerinterop/platform/ios",
-    "react/renderer/components/view/platform/cxx",
-    "react/renderer/imagemanager/platform/ios",
+    *ReactNativeHostPlatform.include_dirs("react/renderer/components/scrollview"),
+    *ReactNativeHostPlatform.include_dirs("react/renderer/components/legacyviewmanagerinterop"),
+    *ReactNativeHostPlatform.include_dirs("react/renderer/components/view"),
+    *ReactNativeHostPlatform.include_dirs("react/renderer/imagemanager"),
   ])
   add_dependency(s, "React-FabricComponents", :additional_framework_paths => [
-    "react/renderer/textlayoutmanager/platform/ios",
-    "react/renderer/components/scrollview/platform/cxx",
-    "react/renderer/components/scrollview/platform/ios",
-    "react/renderer/components/text/platform/cxx",
-    "react/renderer/components/textinput/platform/ios",
+    *ReactNativeHostPlatform.include_dirs("react/renderer/textlayoutmanager"),
+    *ReactNativeHostPlatform.include_dirs("react/renderer/components/scrollview"),
+    *ReactNativeHostPlatform.include_dirs("react/renderer/components/text"),
+    *ReactNativeHostPlatform.include_dirs("react/renderer/components/textinput"),
     "react/renderer/components/switch/iosswitch",
   ]);
 
-  add_dependency(s, "React-graphics", :additional_framework_paths => ["react/renderer/graphics/platform/ios"])
+  add_dependency(s, "React-graphics", :additional_framework_paths => ReactNativeHostPlatform.include_dirs("react/renderer/graphics"))
   add_dependency(s, "React-ImageManager")
   add_dependency(s, "React-featureflags")
   add_dependency(s, "React-debug")
-  add_dependency(s, "React-utils", :additional_framework_paths => ["react/utils/platform/ios"])
+  add_dependency(s, "React-utils", :additional_framework_paths => ReactNativeHostPlatform.include_dirs("react/utils"))
   add_dependency(s, "React-performancetimeline")
   add_dependency(s, "React-rendererdebug")
   add_dependency(s, "React-rendererconsistency")
-  add_dependency(s, "React-runtimeexecutor", :additional_framework_paths => ["platform/ios"])
+  add_dependency(s, "React-runtimeexecutor", :additional_framework_paths => ReactNativeHostPlatform.local_include_dirs("runtimeexecutor"))
   add_dependency(s, "React-runtimescheduler")
   add_dependency(s, "React-RCTAnimation", :framework_name => 'RCTAnimation')
   add_dependency(s, "React-jsinspector", :framework_name => 'jsinspector_modern')

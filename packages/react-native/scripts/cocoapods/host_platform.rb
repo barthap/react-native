@@ -4,7 +4,6 @@
 # LICENSE file in the root directory of this source tree.
 
 require 'json'
-require 'open3'
 
 # Reads the manifest of the host platform that the Podfile builds for. The path
 # is kept in the environment, because podspecs are evaluated separately.
@@ -16,10 +15,14 @@ class ReactNativeHostPlatform
     def self.use!(name, react_native_path: File.join(__dir__, "..", ".."))
         package = "@rn-agnostic/#{name}/package.json"
         script = "require.resolve(process.argv[1], {paths: [process.argv[2]]})"
-        output, status = Open3.capture2e("node", "-p", script, package, File.realpath(react_native_path))
-        raise "RN host platform '#{name}' is not installed: Node cannot resolve #{package}" unless status.success?
+        output = IO.popen(["node", "-p", script, package, File.realpath(react_native_path)], err: File::NULL, &:read)
+        raise "RN host platform '#{name}' is not installed: Node cannot resolve #{package}" unless $?.success?
 
         ENV[ENV_KEY] = output.strip
+    end
+
+    def self.selected?
+        !ENV[ENV_KEY].nil?
     end
 
     def self.package_dir
@@ -39,6 +42,31 @@ class ReactNativeHostPlatform
     # Source globs of a library, relative to the library.
     def self.local_sources(library)
         entry(library).fetch("sources", [])
+    end
+
+    # Source globs of a library, relative to ReactCommon.
+    def self.sources(library)
+        local_sources(library).map { |glob| File.join(library, glob) }
+    end
+
+    # Header globs of a library, relative to the library.
+    def self.local_headers(library)
+        local_include_dirs(library).map { |dir| File.join(dir, "**/*.h") }
+    end
+
+    # Header globs of a library, relative to ReactCommon.
+    def self.headers(library)
+        local_headers(library).map { |glob| File.join(library, glob) }
+    end
+
+    # Header search paths for a podspec that is in ReactCommon.
+    def self.search_paths(library)
+        include_dirs(library).map { |dir| "\"$(PODS_TARGET_SRCROOT)/#{dir}\"" }
+    end
+
+    # Header search paths for a podspec that is in the folder of the library.
+    def self.local_search_paths(library)
+        local_include_dirs(library).map { |dir| "\"$(PODS_TARGET_SRCROOT)/#{dir}\"" }
     end
 
     def self.manifest_path

@@ -35,7 +35,7 @@ Pod::Spec.new do |s|
   s.exclude_files          = ["tests", "React"]
 
   if ENV['USE_FRAMEWORKS']
-    header_search_paths = header_search_paths + ["\"$(PODS_TARGET_SRCROOT)/platform/ios\""]
+    header_search_paths = header_search_paths + ReactNativeHostPlatform.local_search_paths("react/utils")
   end
 
   resolve_use_frameworks(s, header_mappings_dir: "../..", module_name: "React_utils")
@@ -57,9 +57,9 @@ Pod::Spec.new do |s|
   add_dependency(s, "React-debug")
 
   s.subspec "platformios" do |ss|
-    ss.source_files        = podspec_sources("platform/ios/**/*.{m,mm,cpp,h}", "platform/ios/**/*.h")
+    ss.source_files        = podspec_sources(ReactNativeHostPlatform.local_sources("react/utils"), ReactNativeHostPlatform.local_headers("react/utils"))
     ss.header_dir          = ""
-    ss.header_mappings_dir = "platform/ios"
+    ss.header_mappings_dir = ReactNativeHostPlatform.local_include_dirs("react/utils").first
   end
 
   s.subspec "utilsUmbrella" do |ss|
