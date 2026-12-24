@@ -505,10 +505,12 @@ static RCTUIImage *RCTGetDashedOrDottedBorderImage( // [macOS]
     return nil;
   }
 
-  // [macOS viewSize must nonzero
+#if TARGET_OS_OSX // [macOS
+  // viewSize must be nonzero
   if (viewSize.width <= 0 || viewSize.height <= 0) {
     return nil;
-  } // macOS]
+  }
+#endif // macOS]
 
   const BOOL hasCornerRadii = RCTCornerRadiiAreAboveThreshold(cornerRadii);
   RCTUIGraphicsImageRenderer *const imageRenderer = // [macOS]

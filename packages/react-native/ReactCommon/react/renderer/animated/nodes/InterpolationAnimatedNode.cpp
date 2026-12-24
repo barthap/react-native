@@ -24,13 +24,15 @@ namespace facebook::react {
 
 namespace {
 
-// JavaScript sends a processed color as an ARGB integer.
+// JavaScript sends a processed color as an ARGB integer. It is always sRGB.
 Color colorFromARGB(int64_t argb) {
-  return hostPlatformColorFromRGBA(
-      static_cast<uint8_t>((argb >> 16) & 0xff),
-      static_cast<uint8_t>((argb >> 8) & 0xff),
-      static_cast<uint8_t>(argb & 0xff),
-      static_cast<uint8_t>((argb >> 24) & 0xff));
+  return hostPlatformColorFromComponents(
+      ColorComponents{
+          .red = static_cast<float>((argb >> 16) & 0xff) / 255.0f,
+          .green = static_cast<float>((argb >> 8) & 0xff) / 255.0f,
+          .blue = static_cast<float>(argb & 0xff) / 255.0f,
+          .alpha = static_cast<float>((argb >> 24) & 0xff) / 255.0f,
+          .colorSpace = ColorSpace::sRGB});
 }
 
 } // namespace

@@ -62,7 +62,10 @@ class JSI_EXPORT TurboModule : public jsi::HostObject {
     // We don't cache misses, to allow for methodMap_ to dynamically be
     // extended
     if (jsRepresentation_ && !prop.isUndefined()) {
-      jsRepresentation_->lock(runtime).asObject(runtime).setProperty(runtime, propName, prop);
+      auto jsRepresentation = jsRepresentation_->lock(runtime);
+      if (jsRepresentation.isObject()) {
+        cacheProperty(runtime, jsRepresentation.getObject(runtime), propName, prop);
+      }
     }
     return prop;
   }
@@ -141,6 +144,26 @@ class JSI_EXPORT TurboModule : public jsi::HostObject {
  private:
   friend class TurboModuleBinding;
   std::unique_ptr<jsi::WeakObject> jsRepresentation_;
+
+  // The prototype of the JS representation is the host object of this module.
+  // If a runtime implements host objects as proxies, an assignment goes to the
+  // proxy, and not to the JS representation. So define the property.
+  static void cacheProperty(
+      jsi::Runtime &runtime,
+      const jsi::Object &jsRepresentation,
+      const jsi::PropNameID &propName,
+      const jsi::Value &value)
+  {
+    jsi::Object descriptor(runtime);
+    descriptor.setProperty(runtime, "value", value);
+    descriptor.setProperty(runtime, "configurable", true);
+    descriptor.setProperty(runtime, "enumerable", true);
+    descriptor.setProperty(runtime, "writable", true);
+    runtime.global()
+        .getPropertyAsObject(runtime, "Object")
+        .getPropertyAsFunction(runtime, "defineProperty")
+        .call(runtime, jsRepresentation, jsi::String::createFromUtf8(runtime, propName.utf8(runtime)), descriptor);
+  }
 };
 
 /**

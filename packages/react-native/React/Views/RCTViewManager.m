@@ -148,7 +148,11 @@ RCT_EXPORT_MODULE()
 
 - (RCTPlatformView *)view // [macOS]
 {
-  return [[RCTView alloc] initWithEventDispatcher:self.bridge.eventDispatcher]; // [macOS]
+#if !TARGET_OS_OSX // [macOS]
+  return [RCTView new];
+#else // [macOS
+  return [[RCTView alloc] initWithEventDispatcher:self.bridge.eventDispatcher];
+#endif // macOS]
 }
 
 - (RCTShadowView *)shadowView

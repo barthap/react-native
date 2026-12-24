@@ -198,9 +198,11 @@
 
 - (void)setTextContainerInset:(UIEdgeInsets)textContainerInset
 {
+#if TARGET_OS_OSX // [macOS
   if (UIEdgeInsetsEqualToEdgeInsets(textContainerInset, _textContainerInset)) {
     return;
   }
+#endif // macOS]
 
   _textContainerInset = textContainerInset;
 #if !TARGET_OS_OSX // [macOS]
@@ -739,14 +741,7 @@
   return CGSizeMake(MIN(size.width, intrinsicSize.width), MIN(size.height, intrinsicSize.height));
 }
 
-#if !TARGET_OS_OSX // [macOS]
-- (void)deleteBackward {
-  id<RCTBackedTextInputDelegate> textInputDelegate = [self textInputDelegate];
-  if ([textInputDelegate textInputShouldHandleDeleteBackward:self]) {
-    [super deleteBackward];
-  }
-}
-#else // [macOS
+#if TARGET_OS_OSX // [macOS
 - (void)keyUp:(NSEvent *)event {
   if ([self.textInputDelegate textInputShouldHandleKeyEvent:event]) {
     [super keyUp:event];

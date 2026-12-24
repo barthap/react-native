@@ -709,14 +709,7 @@ static RCTPlatformColor *defaultPlaceholderColor(void) // [macOS]
 #endif // macOS]
 }
 
-#if !TARGET_OS_OSX // [macOS]
-- (void)deleteBackward {
-  id<RCTBackedTextInputDelegate> textInputDelegate = [self textInputDelegate];
-  if ([textInputDelegate textInputShouldHandleDeleteBackward:self]) {
-    [super deleteBackward];
-  }
-}
-#else // [macOS
+#if TARGET_OS_OSX // [macOS
 - (BOOL)performKeyEquivalent:(NSEvent *)event {
   if (self.window.firstResponder == self && !self.hasMarkedText && ![self.textInputDelegate textInputShouldHandleKeyEvent:event]) {
     return YES;

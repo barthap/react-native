@@ -9,9 +9,10 @@
 #import <React/RCTDefines.h> // [macOS]
 
 typedef NS_ENUM(NSInteger, RCTCursor) {
+  RCTCursorAuto,
+  RCTCursorPointer,
   // [macOS
   RCTCursorAlias,
-  RCTCursorAuto,
   RCTCursorAllScroll,
   RCTCursorCell,
   RCTCursorColResize,
@@ -34,7 +35,6 @@ typedef NS_ENUM(NSInteger, RCTCursor) {
   RCTCursorNoDrop,
   RCTCursorNone,
   RCTCursorNotAllowed,
-  RCTCursorPointer,
   RCTCursorProgress,
   RCTCursorRowResize,
   RCTCursorSResize,

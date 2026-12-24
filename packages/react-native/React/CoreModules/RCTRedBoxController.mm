@@ -445,7 +445,11 @@ RCT_NOT_IMPLEMENTED(-(instancetype)initWithCoder : (NSCoder *)aDecoder)
 
 - (NSInteger)tableView:(__unused RCTUITableView *)tableView numberOfRowsInSection:(NSInteger)section // [macOS]
 {
-  return section == 0 ? (_lastErrorMessage != nil) : _lastStackTrace.count; // [macOS]
+#if !TARGET_OS_OSX // [macOS]
+  return section == 0 ? 1 : _lastStackTrace.count;
+#else // [macOS
+  return section == 0 ? (_lastErrorMessage != nil) : _lastStackTrace.count;
+#endif // macOS]
 }
 
 - (RCTUITableViewCell *)tableView:(RCTUITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath // [macOS]
