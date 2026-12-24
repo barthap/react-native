@@ -138,8 +138,9 @@ def use_react_native! (
   # This is needed as part of our migration away from cocoapods
   ENV['RCT_SKIP_CODEGEN'] = ENV['RCT_SKIP_CODEGEN'] == '1' || ENV['RCT_IGNORE_PODS_DEPRECATION'] == '1' ? '1' : '0'
 
-  # Use the React Native precompiled binaries by default.
+  # Use the precompiled dependencies by default. The core is built from source.
   # Users can still turn them off and build from source by setting the environment variable to 0.
+  ReactNativeHostPlatform.require_core_from_source!
   ENV['RCT_USE_RN_DEP'] = ENV['RCT_USE_RN_DEP'] == '0' ? '0' : '1'
   ENV['RCT_USE_PREBUILT_RNCORE'] = ENV['RCT_USE_PREBUILT_RNCORE'] == '0' ? '0' : '1'
   # Make `REMOVE_LEGACY_ARCH` enabled by default. This will build React Native

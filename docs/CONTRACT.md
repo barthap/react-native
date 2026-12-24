@@ -97,6 +97,14 @@ CocoaPods always compiles the iOS files of `React-ImageManager`, `React-RuntimeA
   platform's `package.json`. Without it, an iOS target gets the iOS platform, and another
   target is an error.
 
+An app must build the core from source, because the published core is the core of upstream:
+
+- Android: add `includeBuild("../node_modules/react-native")` with the dependency
+  substitutions from `packages/react-native/settings.gradle.kts`. Without it, Gradle uses the
+  published core and gives no error.
+- CocoaPods: this is the default. `RCT_USE_PREBUILT_RNCORE=1` is an error.
+- Expo: set `buildReactNativeFromSource` for Android and iOS in the `expo-build-properties` plugin.
+
 ## Change the contract
 
 A value, type, or behavior that differs by platform becomes a host point. A change that

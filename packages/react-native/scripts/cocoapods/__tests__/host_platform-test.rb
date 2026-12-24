@@ -185,6 +185,47 @@ class HostPlatformTest < Test::Unit::TestCase
         end
     end
 
+    # Package managers link packages, and paths relative to ReactCommon need the real folder.
+    def test_manifestPathThroughASymlink_isTheRealPath
+        with_platform_package("custom", "custom") do |root, platform|
+            File.symlink(platform, File.join(root, "link"))
+            ReactNativeHostPlatform.use!(File.join(root, "link/package.json"))
+
+            assert_equal(platform, ReactNativeHostPlatform.package_dir)
+        end
+    end
+
+    def test_coreFromSource_isTheDefault
+        with_core_env(nil, nil) do
+            ReactNativeHostPlatform.require_core_from_source!
+            assert_equal("0", ENV["RCT_USE_PREBUILT_RNCORE"])
+        end
+    end
+
+    # The published core is the core of upstream, so it does not have the changes of this fork.
+    def test_publishedCore_raises
+        with_core_env("1", nil) do
+            error = assert_raises(RuntimeError) { ReactNativeHostPlatform.require_core_from_source! }
+            assert_match(/RCT_USE_PREBUILT_RNCORE=0/, error.message)
+        end
+    end
+
+    def test_localCoreTarball_isPermitted
+        with_core_env("1", "/tmp/core.tar.gz") do
+            ReactNativeHostPlatform.require_core_from_source!
+            assert_equal("1", ENV["RCT_USE_PREBUILT_RNCORE"])
+        end
+    end
+
+    def with_core_env(prebuilt, tarball)
+        keys = ["RCT_USE_PREBUILT_RNCORE", "RCT_TESTONLY_RNCORE_TARBALL_PATH"]
+        previous = keys.map { |key| ENV[key] }
+        keys.zip([prebuilt, tarball]) { |key, value| ENV[key] = value }
+        yield
+    ensure
+        keys.zip(previous) { |key, value| ENV[key] = value }
+    end
+
     def with_platform_package(folder, name, libraries = {})
         Dir.mktmpdir do |tmp|
             root = File.realpath(tmp)
