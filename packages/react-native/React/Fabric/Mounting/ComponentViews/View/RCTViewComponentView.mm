@@ -352,6 +352,7 @@ static BOOL RCTLayerTransformCollapsesAxis(CALayer *layer)
 }
 #endif // macOS]
 
+#if !TARGET_OS_OSX // [macOS]
 static BOOL RCTUIColorDiffers(UIColor *color, UITraitCollection *previous, UITraitCollection *current)
 {
   // A static color resolves to itself under any traits, so it never differs.
@@ -436,6 +437,7 @@ RCTColorStopsDiffer(const std::vector<ColorStop> &colorStops, UITraitCollection 
 
   return NO;
 }
+#endif // [macOS]
 
 #pragma mark - RCTComponentViewProtocol
 
@@ -1653,7 +1655,12 @@ static RCTBorderStyle RCTBorderStyleFromOutlineStyle(OutlineStyle outlineStyle)
       // those layers would shift every later mount by one.
       NSArray<RCTPlatformView *> *subviews = _containerView.subviews;
       for (NSUInteger index = 0; index < subviews.count; index++) {
+#if !TARGET_OS_OSX // [macOS]
         [effectiveContentView insertSubview:subviews[index] atIndex:index];
+#else // [macOS
+        // `NSView` orders subviews, not sublayers, so the added layers do not shift the index.
+        [effectiveContentView addSubview:subviews[index]];
+#endif // macOS]
       }
       effectiveContentView.clipsToBounds = _containerView.clipsToBounds;
       effectiveContentView.layer.mask = _containerView.layer.mask;
@@ -2095,7 +2102,7 @@ static RCTBorderStyle RCTBorderStyleFromOutlineStyle(OutlineStyle outlineStyle)
 
         CGSize itemIntrinsicSize = backgroundPositioningArea.size;
         BOOL itemHasIntrinsicRatio = NO;
-        UIImage *urlImage = nil;
+        RCTPlatformImage *urlImage = nil; // [macOS]
         if (const auto *urlBackgroundImage = std::get_if<URLBackgroundImage>(&backgroundImage)) {
           urlImage = [_backgroundImageURLLoader imageForURI:urlBackgroundImage->uri];
           // Bundled assets send their natural size in layout units. A plain url

@@ -117,10 +117,13 @@ static ModalHostViewEventEmitter::OnOrientationChange onOrientationChangeStruct(
 
 @property (nonatomic, weak) RCTPlatformView *accessibilityFocusedView; // [macOS]
 
+#if !TARGET_OS_OSX // [macOS]
 - (void)ensurePresentedOnlyIfNeeded;
+#endif // [macOS]
 
 @end
 
+#if !TARGET_OS_OSX // [macOS]
 static UIViewController *RCTPresentationContextViewController(UIViewController *controller)
 {
   if (!controller) {
@@ -191,6 +194,7 @@ static void RCTDrainNextPendingModal(UIViewController *controller)
     [table removeObjectForKey:controller];
   }
 }
+#endif // [macOS]
 
 @implementation RCTModalHostViewComponentView {
   RCTFabricModalHostViewController *_viewController;

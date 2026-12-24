@@ -1520,7 +1520,7 @@ static NSSet<NSNumber *> *returnKeyTypesSet;
 
 - (void)_setMultiline:(BOOL)multiline
 {
-  UIView *containerView = _backedTextInputView.superview ?: self;
+  RCTPlatformView *containerView = _backedTextInputView.superview ?: self;
   [_backedTextInputView removeFromSuperview];
 #if !TARGET_OS_OSX // [macOS]
   RCTUIView<RCTBackedTextInputViewProtocol, RCTBackedTextInputViewInternal> *backedTextInputView =
