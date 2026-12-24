@@ -28,7 +28,7 @@ function reactCommonMappings(
     excludeFolders: [],
     preserveStructure: true,
   };
-  mappings[`${reactCommonPath}/react/renderer/components/view/platform/cxx`] = {
+  mappings[`${reactCommonPath}/react/renderer/components/view/portable`] = {
     destination: path.join(headersOutput, 'React/renderer/components/view'),
     excludeFolders: [],
     preserveStructure: false,

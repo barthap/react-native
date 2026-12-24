@@ -62,8 +62,8 @@ A platform is a package with `reactNative.platform` in its `package.json`:
       "hostPlatform": "./hostplatform",
       "libraries": {
         "react/renderer/graphics": {
-          "sources": ["platform/cxx/**/*.cpp"],
-          "includeDirs": ["platform/cxx"]
+          "sources": ["portable/**/*.cpp"],
+          "includeDirs": ["portable"]
         }
       }
     }

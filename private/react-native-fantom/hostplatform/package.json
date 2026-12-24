@@ -11,52 +11,52 @@
       "libraries": {
         "react/renderer/components/modal": {
           "sources": [
-            "platform/cxx/*.cpp"
+            "portable/*.cpp"
           ]
         },
         "react/renderer/components/scrollview": {
           "includeDirs": [
-            "platform/cxx"
+            "portable"
           ],
           "privateIncludeDirs": [
-            "platform/cxx/react/renderer/components/scrollview"
+            "portable/react/renderer/components/scrollview"
           ]
         },
         "react/renderer/components/text": {
           "includeDirs": [
-            "platform/cxx"
+            "portable"
           ],
           "privateIncludeDirs": [
-            "platform/cxx/react/renderer/components/text"
+            "portable/react/renderer/components/text"
           ]
         },
         "react/renderer/components/view": {
           "includeDirs": [
-            "platform/cxx"
+            "portable"
           ]
         },
         "react/renderer/graphics": {
           "sources": [
-            "platform/cxx/react/renderer/graphics/*.cpp"
+            "portable/react/renderer/graphics/*.cpp"
           ],
           "includeDirs": [
-            "platform/cxx"
+            "portable"
           ]
         },
         "react/renderer/imagemanager": {
           "sources": [
-            "platform/cxx/react/renderer/imagemanager/*.cpp"
+            "portable/react/renderer/imagemanager/*.cpp"
           ],
           "includeDirs": [
-            "platform/cxx"
+            "portable"
           ]
         },
         "react/renderer/textlayoutmanager": {
           "sources": [
-            "platform/cxx/react/renderer/textlayoutmanager/*.cpp"
+            "portable/react/renderer/textlayoutmanager/*.cpp"
           ],
           "includeDirs": [
-            "platform/cxx"
+            "portable"
           ]
         },
         "react/runtime": {
@@ -66,15 +66,15 @@
         },
         "react/utils": {
           "includeDirs": [
-            "platform/cxx"
+            "portable"
           ]
         },
         "runtimeexecutor": {
           "sources": [
-            "platform/cxx/ReactCommon/*.cpp"
+            "portable/ReactCommon/*.cpp"
           ],
           "includeDirs": [
-            "platform/cxx"
+            "portable"
           ]
         }
       }

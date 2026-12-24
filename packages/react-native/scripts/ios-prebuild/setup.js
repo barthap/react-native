@@ -137,7 +137,7 @@ async function setup(
   link('ReactCommon/react/renderer/components/view');
   link('ReactCommon/react/renderer/components/view/React', 'React');
   link(
-    'ReactCommon/react/renderer/components/view/platform/cxx',
+    'ReactCommon/react/renderer/components/view/portable',
     'ReactCommon/react/renderer/components/view',
   );
   link('ReactCommon/react/renderer/mounting');

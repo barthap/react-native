@@ -29,8 +29,8 @@ class HostPlatformTest < Test::Unit::TestCase
     def test_iosScrollView_usesThePortableProps
         ReactNativeHostPlatform.use!('ios')
 
-        assert_equal(["react/renderer/components/scrollview/platform/cxx"], ReactNativeHostPlatform.include_dirs("react/renderer/components/scrollview"))
-        assert_equal(["platform/cxx"], ReactNativeHostPlatform.local_include_dirs("react/renderer/components/scrollview"))
+        assert_equal(["react/renderer/components/scrollview/portable"], ReactNativeHostPlatform.include_dirs("react/renderer/components/scrollview"))
+        assert_equal(["portable"], ReactNativeHostPlatform.local_include_dirs("react/renderer/components/scrollview"))
     end
 
     # iOS and macOS compile the same Apple code.
@@ -66,16 +66,16 @@ class HostPlatformTest < Test::Unit::TestCase
     def test_sourcesAndHeaders_areRelativeToReactCommon
         ReactNativeHostPlatform.use!('ios')
 
-        assert_equal(["react/renderer/components/view/platform/cxx/**/*.{m,mm,cpp,h}"], ReactNativeHostPlatform.sources("react/renderer/components/view"))
-        assert_equal(["react/renderer/components/view/platform/cxx/**/*.h"], ReactNativeHostPlatform.headers("react/renderer/components/view"))
-        assert_equal(["platform/cxx/**/*.h"], ReactNativeHostPlatform.local_headers("react/renderer/components/view"))
+        assert_equal(["react/renderer/components/view/portable/**/*.{m,mm,cpp,h}"], ReactNativeHostPlatform.sources("react/renderer/components/view"))
+        assert_equal(["react/renderer/components/view/portable/**/*.h"], ReactNativeHostPlatform.headers("react/renderer/components/view"))
+        assert_equal(["portable/**/*.h"], ReactNativeHostPlatform.local_headers("react/renderer/components/view"))
     end
 
     def test_searchPaths_areQuotedPodTargetPaths
         ReactNativeHostPlatform.use!('ios')
 
-        assert_equal(["\"$(PODS_TARGET_SRCROOT)/react/renderer/components/view/platform/cxx\""], ReactNativeHostPlatform.search_paths("react/renderer/components/view"))
-        assert_equal(["\"$(PODS_TARGET_SRCROOT)/platform/cxx\""], ReactNativeHostPlatform.local_search_paths("react/renderer/components/view"))
+        assert_equal(["\"$(PODS_TARGET_SRCROOT)/react/renderer/components/view/portable\""], ReactNativeHostPlatform.search_paths("react/renderer/components/view"))
+        assert_equal(["\"$(PODS_TARGET_SRCROOT)/portable\""], ReactNativeHostPlatform.local_search_paths("react/renderer/components/view"))
     end
 
     def test_selected_tellsIfAPlatformIsSet
@@ -126,7 +126,7 @@ class HostPlatformTest < Test::Unit::TestCase
     end
 
     def test_whenSourcesMatchNoFile_raisesWithTheGlob
-        assert_manifest_error(/platform\/cxx\/\*\.swift/, {"react/utils" => {"sources" => ["platform/cxx/*.swift"]}})
+        assert_manifest_error(/portable\/\*\.swift/, {"react/utils" => {"sources" => ["portable/*.swift"]}})
     end
 
     # CocoaPods ignores files outside the folder of a pod and does not report it.

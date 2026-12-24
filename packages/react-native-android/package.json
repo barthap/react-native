@@ -105,10 +105,10 @@
         },
         "runtimeexecutor": {
           "sources": [
-            "platform/cxx/ReactCommon/*.cpp"
+            "portable/ReactCommon/*.cpp"
           ],
           "includeDirs": [
-            "platform/cxx"
+            "portable"
           ]
         }
       }

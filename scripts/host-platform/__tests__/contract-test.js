@@ -394,7 +394,7 @@ test('a bypass is reported with its file and line', () => {
   write(
     'react/a/Shared.h',
     `#pragma once
-#include <react/renderer/components/view/platform/cxx/Foo.h>
+#include <react/renderer/components/view/portable/Foo.h>
 #include <react/renderer/graphics/HostFloatBindings.h>
 #include <react/renderer/components/view/HostPlatformViewProps.h>
 #include "Float.h"
@@ -405,7 +405,7 @@ test('a bypass is reported with its file and line', () => {
   write('react/a/platform/ios/Platform.mm', allowed);
   write('react/a/tests/SharedTest.cpp', allowed);
   expect(findBypasses(dir)).toEqual([
-    'react/a/Shared.h:2: react/renderer/components/view/platform/cxx/Foo.h',
+    'react/a/Shared.h:2: react/renderer/components/view/portable/Foo.h',
     'react/a/Shared.h:3: react/renderer/graphics/HostFloatBindings.h',
     'react/a/Shared.h:4: react/renderer/components/view/HostPlatformViewProps.h',
     'react/a/Shared.h:5: Float.h',

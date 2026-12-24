@@ -82,7 +82,7 @@ describe('prebuilt header layout', () => {
   test('view platform headers stay flattened into their header dir', () => {
     expect(
       targetsOf(
-        'components/view/platform/cxx/react/renderer/components/view/HostPlatformViewProps.h',
+        'components/view/portable/react/renderer/components/view/HostPlatformViewProps.h',
       ),
     ).toEqual(['react/renderer/components/view/HostPlatformViewProps.h']);
   });

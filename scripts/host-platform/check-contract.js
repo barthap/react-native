@@ -59,7 +59,13 @@ function relativePath(from, to) {
   return path.relative(from, to).split(path.sep).join('/');
 }
 
-const NOT_SHARED = new Set(['platform', 'tests', 'iostests', '__tests__']);
+const NOT_SHARED = new Set([
+  'platform',
+  'portable',
+  'tests',
+  'iostests',
+  '__tests__',
+]);
 
 function* sharedFiles(dir) {
   for (const entry of fs.readdirSync(dir, {withFileTypes: true})) {
@@ -107,7 +113,7 @@ function findBypasses(reactCommon = REACT_COMMON) {
       }
       const header = include[1];
       if (
-        /(^|\/)platform\//.test(header) ||
+        /(^|\/)(platform|portable)\//.test(header) ||
         PLATFORM_HEADER_NAMES.has(header) ||
         (/^Host\w+Bindings\.h$/.test(path.basename(header)) &&
           path.basename(header) !== ownBindings)

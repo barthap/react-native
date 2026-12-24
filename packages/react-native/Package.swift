@@ -123,7 +123,7 @@ let reactUtils = RNTarget(
   path: "ReactCommon/react/utils",
   searchPaths: ["ReactCommon/react/utils/platform/ios"],
   linkedFrameworks: ["CoreFoundation"],
-  excludedPaths: ["tests", "platform/cxx", "platform/windows"],
+  excludedPaths: ["tests", "portable", "platform/windows"],
   dependencies: [.reactDebug, .jsi, .reactNativeDependencies]
 )
 
@@ -502,7 +502,7 @@ let reactFabric = RNTarget(
     "scheduler/tests",
   ],
   dependencies: [.reactNativeDependencies, .reactJsiExecutor, .rctTypesafety, .reactTurboModuleCore, .jsi, .logger, .reactDebug, .reactFeatureFlags, .reactUtils, .reactRuntimeScheduler, .reactCxxReact, .reactRendererDebug, .reactGraphics, .reactRendererCss, .yoga, .reactJsInspectorTracing],
-  sources: ["animated", "animationbackend", "animations", "attributedstring", "core", "componentregistry", "componentregistry/native", "components/root", "components/view", "components/view/platform/cxx", "components/scrollview", "components/scrollview/platform/cxx", "components/scrollview/platform/ios", "components/legacyviewmanagerinterop", "components/legacyviewmanagerinterop/platform/ios", "dom", "scheduler", "mounting", "observers/events", "observers/intersection", "observers/mutation", "observers/resize", "telemetry", "consistency", "leakchecker", "uimanager", "uimanager/consistency", "viewtransition"]
+  sources: ["animated", "animationbackend", "animations", "attributedstring", "core", "componentregistry", "componentregistry/native", "components/root", "components/view", "components/view/portable", "components/scrollview", "components/scrollview/portable", "components/scrollview/platform/ios", "components/legacyviewmanagerinterop", "components/legacyviewmanagerinterop/platform/ios", "dom", "scheduler", "mounting", "observers/events", "observers/intersection", "observers/mutation", "observers/resize", "telemetry", "consistency", "leakchecker", "uimanager", "uimanager/consistency", "viewtransition"]
 )
 
 let reactFabricInputAccessory = RNTarget(
@@ -515,7 +515,7 @@ let reactFabricModal = RNTarget(
   name: .reactFabricModal,
   path: "ReactCommon/react/renderer/components/modal",
   excludedPaths: [
-    "platform/cxx",
+    "portable",
   ],
   dependencies: [.reactNativeDependencies, .reactCore, .reactJsiExecutor, .reactTurboModuleCore, .jsi, .logger, .reactDebug, .reactFeatureFlags, .reactUtils, .reactRuntimeScheduler, .reactCxxReact, .yoga, .reactRendererDebug, .reactGraphics, .reactFabric, .reactTurboModuleBridging]
 )
@@ -537,7 +537,7 @@ let reactFabricTextLayoutManager = RNTarget(
   name: .reactFabricTextLayoutManager,
   path: "ReactCommon/react/renderer/textlayoutmanager",
   excludedPaths: [
-    "platform/cxx",
+    "portable",
     "platform/windows",
     "platform/macos",
     "tests",
@@ -553,7 +553,7 @@ let reactFabricText = RNTarget(
     "tests",
   ],
   dependencies: [.reactNativeDependencies, .reactCore, .reactJsiExecutor, .reactTurboModuleCore, .jsi, .logger, .reactDebug, .reactFeatureFlags, .reactUtils, .reactRuntimeScheduler, .reactCxxReact, .yoga, .reactRendererDebug, .reactGraphics, .reactFabric, .reactTurboModuleBridging, .reactFabricTextLayoutManager],
-  sources: [".", "platform/cxx"]
+  sources: [".", "portable"]
 )
 
 let reactFabricTextInput = RNTarget(

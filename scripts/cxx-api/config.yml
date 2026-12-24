@@ -26,7 +26,7 @@ platforms:
       - packages/react-native/ReactCommon
     exclude_patterns:
       - '*/jni/*'
-      - '*/platform/cxx/*' # Should this be included in ReactCommon?
+      - '*/portable/*' # Should this be included in ReactCommon?
       - '*/platform/windows/*'
       - '*/platform/macos/*'
       - '*/platform/ios/*'
@@ -60,7 +60,7 @@ platforms:
       - '*/ReactAndroid/src/main/jni/react/featureflags/*'
       - '*/components/switch/iosswitch/*'
       - '*/components/inputaccessory/*'
-      - '*/platform/cxx/*'
+      - '*/portable/*'
       - '*/platform/windows/*'
       - '*/platform/macos/*'
       - '*/platform/ios/*'
@@ -98,7 +98,7 @@ platforms:
       - packages/react-native/Libraries
     exclude_patterns:
       - '*/jni/*'
-      - '*/platform/cxx/*'
+      - '*/portable/*'
       - '*/platform/windows/*'
       - '*/platform/macos/*'
       - '*/platform/android/*'

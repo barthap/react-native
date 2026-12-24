@@ -23,18 +23,18 @@
         },
         "react/renderer/components/scrollview": {
           "sources": [
-            "platform/cxx/**/*.{m,mm,cpp,h}"
+            "portable/**/*.{m,mm,cpp,h}"
           ],
           "includeDirs": [
-            "platform/cxx"
+            "portable"
           ]
         },
         "react/renderer/components/text": {
           "sources": [
-            "platform/cxx/**/*.{m,mm,cpp,h}"
+            "portable/**/*.{m,mm,cpp,h}"
           ],
           "includeDirs": [
-            "platform/cxx"
+            "portable"
           ]
         }
       }

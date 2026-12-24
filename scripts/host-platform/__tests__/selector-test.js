@@ -82,10 +82,10 @@ test('android graphics uses the sources in the Android package and links fbjni',
 });
 
 // The samples are test modules of RNTester, not host platform code.
-test('ReactCommon contains no Android host platform code', () => {
+test('ReactCommon contains no host platform code', () => {
   const folders = fs
     .readdirSync(REACT_COMMON, {recursive: true})
-    .filter(file => file.endsWith(path.join('platform', 'android')))
+    .filter(file => path.basename(file) === 'platform')
     .filter(file => !file.includes('samples'));
   expect(folders).toEqual([]);
 });
@@ -93,11 +93,9 @@ test('ReactCommon contains no Android host platform code', () => {
 test('fantom graphics uses the portable sources and links nothing', () => {
   const result = select(GRAPHICS, MANIFESTS.fantom);
   expect(result.sources).toEqual([
-    `${REACT_COMMON}/${GRAPHICS}/platform/cxx/${GRAPHICS}/*.cpp`,
+    `${REACT_COMMON}/${GRAPHICS}/portable/${GRAPHICS}/*.cpp`,
   ]);
-  expect(result.include_dirs[0]).toBe(
-    `${REACT_COMMON}/${GRAPHICS}/platform/cxx`,
-  );
+  expect(result.include_dirs[0]).toBe(`${REACT_COMMON}/${GRAPHICS}/portable`);
   expect(result.links).toEqual([]);
 });
 
@@ -169,10 +167,10 @@ test('an include folder that does not exist is an error that names it', () => {
 test('sources that match no file are an error that names the glob', () => {
   const result = select(
     GRAPHICS,
-    customManifest({[GRAPHICS]: {sources: ['platform/cxx/*.swift']}}),
+    customManifest({[GRAPHICS]: {sources: ['portable/*.swift']}}),
   );
   expect(result.status).not.toBe(0);
-  expect(flat(result.stderr)).toContain('platform/cxx/*.swift');
+  expect(flat(result.stderr)).toContain('portable/*.swift');
 });
 
 test('a bindings folder that does not exist is an error that names it', () => {

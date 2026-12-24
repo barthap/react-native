@@ -168,7 +168,7 @@ Pod::Spec.new do |s|
                                 [*ReactNativeHostPlatform.headers("react/renderer/textlayoutmanager"),
                                 "react/renderer/textlayoutmanager/*.{h}"])
     ss.exclude_files        = "react/renderer/textlayoutmanager/tests",
-                              "react/renderer/textlayoutmanager/platform/cxx"
+                              "react/renderer/textlayoutmanager/portable"
     ss.header_dir           = "react/renderer/textlayoutmanager"
   end
 

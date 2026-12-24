@@ -137,7 +137,7 @@ const PodspecExceptions /*: {[key: string]: PodSpecConfiguration} */ = {
             name: 'view',
             headerPatterns: [
               'react/renderer/components/view/*.h',
-              'react/renderer/components/view/platform/cxx/**/*.h',
+              'react/renderer/components/view/portable/**/*.h',
             ],
             headerDir: 'react/renderer/components/view',
           },
@@ -391,7 +391,7 @@ const PodspecExceptions /*: {[key: string]: PodSpecConfiguration} */ = {
             name: 'scrollview',
             headerPatterns: [
               'react/renderer/components/scrollview/*.h',
-              'react/renderer/components/scrollview/platform/cxx/**/*.h',
+              'react/renderer/components/scrollview/portable/**/*.h',
             ],
             excludePatterns: ['react/renderer/components/scrollview/tests'],
             headerDir: 'react/renderer/components/scrollview',
@@ -401,7 +401,7 @@ const PodspecExceptions /*: {[key: string]: PodSpecConfiguration} */ = {
             name: 'text',
             headerPatterns: [
               'react/renderer/components/text/*.h',
-              'react/renderer/components/text/platform/cxx/**/*.h',
+              'react/renderer/components/text/portable/**/*.h',
             ],
             headerDir: 'react/renderer/components/text',
           },
@@ -479,7 +479,7 @@ const PodspecExceptions /*: {[key: string]: PodSpecConfiguration} */ = {
         ],
         excludePatterns: [
           'react/renderer/textlayoutmanager/tests',
-          'react/renderer/textlayoutmanager/platform/cxx',
+          'react/renderer/textlayoutmanager/portable',
         ],
         headerDir: 'react/renderer/textlayoutmanager',
       },
