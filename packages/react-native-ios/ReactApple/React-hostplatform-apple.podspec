@@ -26,4 +26,5 @@ Pod::Spec.new do |s|
   s.dependency "React-utils"
 
   install_modules_dependencies(s)
+  mark_as_react_native_build(s)
 end

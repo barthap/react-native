@@ -18,8 +18,8 @@ class ReactNativeHostPlatform
     # the app, and then from the react-native package.
     def self.use!(platform, app_path: nil, react_native_path: File.join(__dir__, "..", ".."))
         if File.basename(platform) == "package.json"
-            manifest = File.expand_path(platform)
-            raise "RN host platform manifest does not exist: #{manifest}" unless File.file?(manifest)
+            raise "RN host platform manifest does not exist: #{File.expand_path(platform)}" unless File.file?(platform)
+            manifest = File.realpath(platform)
         else
             manifest = resolve(platform, [app_path, react_native_path].compact)
         end
@@ -44,6 +44,18 @@ class ReactNativeHostPlatform
 
         raise "No RN host platform is set for the '#{target_platform}' target. " \
             "Call prepare_react_native_project!(host_platform: '<name>') in the Podfile."
+    end
+
+    # Maven has only the core of upstream, which does not match the platform code of this
+    # fork. A precompiled core must come from a local tarball.
+    def self.require_core_from_source!
+        return if ENV['RCT_TESTONLY_RNCORE_TARBALL_PATH']
+
+        if ENV['RCT_USE_PREBUILT_RNCORE'] == '1'
+            raise "This fork of React Native has no published core. Build it from source: set RCT_USE_PREBUILT_RNCORE=0. " \
+                "In an Expo app, set ios.buildReactNativeFromSource in the expo-build-properties plugin."
+        end
+        ENV['RCT_USE_PREBUILT_RNCORE'] = '0'
     end
 
     def self.selected?
