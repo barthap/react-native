@@ -13,7 +13,8 @@
 /**
  * Checks the host platform contract (docs/CONTRACT.md):
  * - every platform binds every host point;
- * - shared code reaches platform code only through the declaring headers.
+ * - shared code reaches platform code only through the declaring headers;
+ * - shared code does not select a platform with the preprocessor.
  *
  * Usage: node scripts/host-platform/check-contract.js
  */
@@ -25,6 +26,7 @@ const ROOT = path.resolve(__dirname, '../..');
 const REACT_COMMON = path.join(ROOT, 'packages/react-native/ReactCommon');
 const BINDINGS_DIRS = {
   ios: path.join(ROOT, 'packages/react-native-ios/hostplatform'),
+  macos: path.join(ROOT, 'packages/react-native-macos/hostplatform'),
   android: path.join(ROOT, 'packages/react-native-android/hostplatform'),
   fantom: path.join(ROOT, 'private/react-native-fantom/hostplatform'),
 };
@@ -112,8 +114,36 @@ function findBypasses(reactCommon = REACT_COMMON) {
   return bypasses;
 }
 
+// `TARGET_OS_MAC` is true for every Apple platform, so it does not select one.
+// The file in the list comes from upstream and does not use platform code.
+const PLATFORM_CHECK = /\bTARGET_OS_(?!MAC\b)\w+/;
+const ALLOWED_PLATFORM_CHECKS = new Set([
+  'reactperflogger/reactperflogger/ReactPerfetto.cpp',
+]);
+
+function findPlatformChecks(reactCommon = REACT_COMMON) {
+  const checks = [];
+  for (const file of sharedFiles(reactCommon)) {
+    const relative = path.relative(reactCommon, file);
+    if (ALLOWED_PLATFORM_CHECKS.has(relative)) {
+      continue;
+    }
+    const lines = fs.readFileSync(file, 'utf8').split('\n');
+    lines.forEach((line, index) => {
+      const check = line.match(PLATFORM_CHECK);
+      if (check) {
+        checks.push(`${relative}:${index + 1}: ${check[0]}`);
+      }
+    });
+  }
+  return checks;
+}
+
 function main() {
-  const errors = findBypasses().map(bypass => `Bypass: ${bypass}`);
+  const errors = [
+    ...findBypasses().map(bypass => `Bypass: ${bypass}`),
+    ...findPlatformChecks().map(check => `Platform check: ${check}`),
+  ];
   for (const [platform, dir] of Object.entries(BINDINGS_DIRS)) {
     for (const point of findPoints()) {
       if (!fs.existsSync(path.join(dir, point.bindings))) {
@@ -129,4 +159,10 @@ if (require.main === module) {
   main();
 }
 
-module.exports = {BINDINGS_DIRS, REACT_COMMON, findBypasses, findPoints};
+module.exports = {
+  BINDINGS_DIRS,
+  REACT_COMMON,
+  findBypasses,
+  findPlatformChecks,
+  findPoints,
+};

@@ -14,6 +14,7 @@ const {
   BINDINGS_DIRS,
   REACT_COMMON,
   findBypasses,
+  findPlatformChecks,
   findPoints,
 } = require('../check-contract');
 const {spawnSync} = require('child_process');
@@ -81,9 +82,10 @@ function compile(point) {
   ]);
 }
 
-// The include folders of Fantom, with the bindings from `dir` first. Libraries
-// in `without` do not get their platform folders.
-function fantomIncludeDirs({without = []} = {}) {
+// The include folders of a platform, with the bindings from `dir` first.
+// Libraries in `without` do not get their platform folders. The third-party
+// headers come from Fantom.
+function includeDirs(manifest, {without = []} = {}) {
   const thirdParty = path.join(
     ROOT,
     'packages/react-native/ReactAndroid/build/third-party-ndk',
@@ -102,12 +104,12 @@ function fantomIncludeDirs({without = []} = {}) {
       `Run "yarn fantom" once to get the third-party headers: ${missing.join(', ')}`,
     );
   }
-  const {libraries} = JSON.parse(
-    fs.readFileSync(path.join(BINDINGS_DIRS.fantom, 'package.json'), 'utf8'),
+  const {hostPlatform, libraries} = JSON.parse(
+    fs.readFileSync(manifest, 'utf8'),
   ).reactNative.platform;
   return [
     dir,
-    BINDINGS_DIRS.fantom,
+    path.resolve(path.dirname(manifest), hostPlatform),
     REACT_COMMON,
     ...['callinvoker', 'jsi', 'runtimeexecutor', 'yoga'].map(library =>
       path.join(REACT_COMMON, library),
@@ -115,17 +117,27 @@ function fantomIncludeDirs({without = []} = {}) {
     ...UMBRELLA_LIBRARIES.map(library => path.join(REACT_COMMON, library)),
     ...Object.entries(libraries)
       .filter(([library]) => !without.includes(library))
-      .flatMap(([library, {includeDirs = []}]) =>
-        includeDirs.map(folder => path.join(REACT_COMMON, library, folder)),
+      .flatMap(([library, entry]) =>
+        (entry.includeDirs ?? []).map(folder =>
+          path.join(REACT_COMMON, library, folder),
+        ),
       ),
     ...folders,
   ];
 }
 
+function fantomIncludeDirs(options) {
+  return includeDirs(path.join(BINDINGS_DIRS.fantom, 'package.json'), options);
+}
+
+function macosIncludeDirs() {
+  return includeDirs(path.join(BINDINGS_DIRS.macos, '../package.json'));
+}
+
 const points = findPoints();
 
-test('there are 14 points and the contract document lists the same ones', () => {
-  expect(points).toHaveLength(14);
+test('there are 15 points and the contract document lists the same ones', () => {
+  expect(points).toHaveLength(15);
   const document = fs.readFileSync(path.join(ROOT, 'docs/CONTRACT.md'), 'utf8');
   const listed = [...document.matchAll(/^\| `(\w+\.\w+)` \|/gm)].map(m => m[1]);
   expect(listed.sort()).toEqual(points.map(point => point.name).sort());
@@ -170,6 +182,16 @@ test.each(points.map(point => [point.name, point]))(
   '%s: the Fantom binding compiles',
   (name, point) => {
     expect(clang(`#include <${point.header}>\n`, fantomIncludeDirs())).toEqual({
+      status: 0,
+      stderr: '',
+    });
+  },
+);
+
+test.each(points.map(point => [point.name, point]))(
+  '%s: the macOS binding compiles',
+  (name, point) => {
+    expect(clang(`#include <${point.header}>\n`, macosIncludeDirs())).toEqual({
       status: 0,
       stderr: '',
     });
@@ -227,10 +249,15 @@ SharedColor parsePlatformColor(const ContextContainer &, int32_t surfaceId, cons
     ['ViewEventEmitter', 'using BaseViewEventEmitter::BaseViewEventEmitter;'],
     ['Touch', ''],
   ]) {
+    const extra =
+      name === 'Touch'
+        ? 'inline void setTouchPayload(jsi::Runtime &, jsi::Object &, const Touch &) {}'
+        : '';
     write(
       `react/renderer/components/view/Host${name}Bindings.h`,
       `${guard}#include <react/renderer/components/view/Base${name}.h>
-${open('view')}struct ${name} : Base${name} { ${body} }; }
+${open('view')}struct ${name} : Base${name} { ${body} };
+${extra} }
 `,
     );
   }
@@ -274,7 +301,10 @@ test.each(points.map(point => [point.name, point]))(
       'utf8',
     );
     const types = [...bindings.matchAll(/^using (\w+) = /gm)];
-    const functions = [...bindings.matchAll(/^using [\w:]+::(\w+);/gm)];
+    const functions = [
+      ...bindings.matchAll(/^using [\w:]+::(\w+);/gm),
+      ...bindings.matchAll(/^inline \w+ (\w+)\(/gm),
+    ];
     expect(types.length + functions.length).toBeGreaterThan(0);
     write(
       point.bindings,
@@ -310,6 +340,29 @@ test('a correct binding compiles', () => {
 
 test('shared code does not bypass the contract', () => {
   expect(findBypasses()).toEqual([]);
+});
+
+test('shared code does not select a platform', () => {
+  expect(findPlatformChecks()).toEqual([]);
+});
+
+test('a platform check is reported with its file and line', () => {
+  write(
+    'react/a/Shared.h',
+    `#pragma once
+#if TARGET_OS_OSX
+#endif
+#if defined(__APPLE__) && !TARGET_OS_IOS
+#endif
+#if TARGET_OS_MAC
+#endif
+`,
+  );
+  write('react/a/platform/ios/Platform.mm', '#if TARGET_OS_OSX\n#endif\n');
+  expect(findPlatformChecks(dir)).toEqual([
+    'react/a/Shared.h:2: TARGET_OS_OSX',
+    'react/a/Shared.h:4: TARGET_OS_IOS',
+  ]);
 });
 
 test('a bypass is reported with its file and line', () => {

@@ -206,6 +206,7 @@ test('every path in every manifest exists', () => {
   const all = {
     ...MANIFESTS,
     ios: path.join(ROOT, 'packages/react-native-ios/package.json'),
+    macos: path.join(ROOT, 'packages/react-native-macos/package.json'),
   };
   for (const [name, manifest] of Object.entries(all)) {
     const {platform} = JSON.parse(

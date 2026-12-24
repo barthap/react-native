@@ -19,6 +19,7 @@ static jsi::Value touchesPayload(
   for (const auto& touch : touches) {
     auto object = jsi::Object(runtime);
     setTouchPayloadOnObject(object, runtime, touch);
+    hostplatform::view::setTouchPayload(runtime, object, touch);
     array.setValueAtIndex(runtime, i++, object);
   }
   return array;
@@ -38,6 +39,7 @@ static jsi::Value touchEventPayload(
   if (!event.changedTouches.empty()) {
     const auto& firstChangedTouch = *event.changedTouches.begin();
     setTouchPayloadOnObject(object, runtime, firstChangedTouch);
+    hostplatform::view::setTouchPayload(runtime, object, firstChangedTouch);
   }
   return object;
 }

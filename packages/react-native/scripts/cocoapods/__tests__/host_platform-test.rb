@@ -143,6 +143,25 @@ class HostPlatformTest < Test::Unit::TestCase
         assert_match(/host_platform:/, error.message)
     end
 
+    # The macOS Podfile loads this script and does not name a platform.
+    def test_macosPackage_isSelectedByItsScript
+        load File.expand_path("../../../../react-native-macos/scripts/react_native_pods.rb", __dir__)
+        ReactNativeHostPlatform.use_default!
+        ReactNativeHostPlatform.check_target!(:osx)
+
+        assert_equal("react-native-macos", File.basename(ReactNativeHostPlatform.package_dir))
+        assert_equal(["React-hostplatform", "React-hostplatform-macos"], ReactNativeHostPlatform.pods)
+        assert_equal([], ReactNativeHostPlatform.sources("react/renderer/components/view"))
+    end
+
+    def test_secondInstall_replacesThePlatform
+        load File.expand_path("../../../../react-native-macos/scripts/react_native_pods.rb", __dir__)
+        ReactNativeHostPlatform.use!('ios')
+
+        assert_equal("react-native-ios", File.basename(ReactNativeHostPlatform.package_dir))
+        assert_equal(["React-hostplatform"], ReactNativeHostPlatform.pods)
+    end
+
     # A platform compiles its own sources in a second pod, which can depend on
     # the pods that depend on React-hostplatform.
     def test_pods_areAllPodspecsOfThePackage

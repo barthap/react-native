@@ -906,8 +906,12 @@ static NSSet<NSNumber *> *returnKeyTypesSet;
   // If there's a fileType that is of interest, notify JS. Also blocks notifying JS if it's a text paste
   if (_eventEmitter && fileType != nil && [pastedTypes containsObject:fileType]) {
     auto const &textInputEventEmitter = *std::static_pointer_cast<TextInputEventEmitter const>(_eventEmitter);
-  DataTransfer dataTransfer = [self dataTransferForPasteboard:pasteboard];
-  textInputEventEmitter.onPaste({.dataTransfer = std::move(dataTransfer)});
+    textInputEventEmitter.onPaste([dataTransfer = [self dataTransferForPasteboard:pasteboard]](jsi::Runtime &runtime) {
+      auto payload = jsi::Object(runtime);
+      payload.setProperty(
+          runtime, "dataTransfer", HostPlatformViewEventEmitter::dataTransferPayload(runtime, dataTransfer));
+      return payload;
+    });
   }
 
   // Only allow pasting text.

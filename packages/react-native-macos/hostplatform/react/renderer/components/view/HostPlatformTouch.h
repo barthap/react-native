@@ -12,5 +12,20 @@
 #include <react/renderer/components/view/BaseTouch.h>
 
 namespace facebook::react {
-using HostPlatformTouch = BaseTouch;
+
+struct HostPlatformTouch : BaseTouch {
+  /*
+   * The button indicating which pointer is used.
+   */
+  int button{0};
+
+  /*
+   * Flags indicating if the modifier keys are pressed.
+   */
+  bool altKey{false};
+  bool ctrlKey{false};
+  bool shiftKey{false};
+  bool metaKey{false};
+};
+
 } // namespace facebook::react

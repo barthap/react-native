@@ -5,8 +5,6 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-#include <react/renderer/components/view/HostPlatformViewEventEmitter.h>
-
 #include "TextInputEventEmitter.h"
 
 namespace facebook::react {
@@ -136,19 +134,6 @@ static jsi::Value keyPressMetricsPayload(
   return payload;
 };
 
-#if TARGET_OS_OSX // [macOS
-static jsi::Value pasteMetricsPayload(
-    jsi::Runtime& runtime,
-    const TextInputEventEmitter::PasteMetrics& pasteMetrics) {
-  auto payload = jsi::Object(runtime);
-  auto dataTransferObject = HostPlatformViewEventEmitter::dataTransferPayload(
-    runtime,
-    pasteMetrics.dataTransfer);
-  payload.setProperty(runtime, "dataTransfer", dataTransferObject);
-  return payload;
-};
-#endif // macOS]
-
 void TextInputEventEmitter::onFocus(const Metrics& textInputMetrics) const {
   dispatchTextInputEvent("focus", textInputMetrics);
 }
@@ -196,7 +181,6 @@ void TextInputEventEmitter::onScroll(const Metrics& textInputMetrics) const {
   });
 }
 
-#if TARGET_OS_OSX // [macOS
 void TextInputEventEmitter::onAutoCorrectChange(
     const Metrics& textInputMetrics) const {
   dispatchTextInputEvent("autoCorrectChange", textInputMetrics);
@@ -212,13 +196,9 @@ void TextInputEventEmitter::onGrammarCheckChange(
   dispatchTextInputEvent("grammarCheckChange", textInputMetrics);
 }
 
-void TextInputEventEmitter::onPaste(
-    const PasteMetrics& pasteMetrics) const {
-  dispatchEvent("paste", [pasteMetrics](jsi::Runtime& runtime) {
-    return pasteMetricsPayload(runtime, pasteMetrics);
-  });
+void TextInputEventEmitter::onPaste(const ValueFactory& payload) const {
+  dispatchEvent("paste", payload);
 }
-#endif // macOS]
 
 void TextInputEventEmitter::dispatchTextInputEvent(
     const std::string& name,

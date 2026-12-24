@@ -59,32 +59,6 @@ struct BaseTouch {
    * @deprecated Use timeStamp instead.
    */
   Float timestamp{0.0f};
-#if TARGET_OS_OSX // [macOS
-  /*
-   * The button indicating which pointer is used.
-   */
-  int button;
-
-  /*
-   * A flag indicating if the alt key is pressed.
-   */
-  bool altKey;
-
-  /*
-   * A flag indicating if the control key is pressed.
-   */
-  bool ctrlKey;
-
-  /*
-   * A flag indicating if the shift key is pressed.
-   */
-  bool shiftKey;
-
-  /*
-   * A flag indicating if the meta key is pressed.
-   */
-  bool metaKey;
-#endif // macOS]
 
   /*
    * The time when the touch occurred.
