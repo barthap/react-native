@@ -784,7 +784,6 @@ static RCTPlatformColor *defaultPlaceholderColor(void) // [macOS]
 
   return [super caretRectForPosition:position];
 }
-#endif // [macOS]
 
 #pragma mark - Utility Methods
 
@@ -797,5 +796,6 @@ static RCTPlatformColor *defaultPlaceholderColor(void) // [macOS]
   }
   return nil;
 }
+#endif // [macOS]
 
 @end

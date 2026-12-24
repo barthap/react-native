@@ -99,8 +99,9 @@ static BOOL RCTPadsContentForSafeArea(ContentInsetAdjustmentBehavior contentInse
       contentInsetAdjustmentBehavior == ContentInsetAdjustmentBehavior::Always;
 }
 
-static UIEdgeInsets RCTWindowSafeAreaInsetsInView(UIView *view)
+static UIEdgeInsets RCTWindowSafeAreaInsetsInView(RCTPlatformView *view) // [macOS]
 {
+#if !TARGET_OS_OSX // [macOS]
   UIWindow *window = view.window;
   if (window == nil) {
     return UIEdgeInsetsZero;
@@ -113,6 +114,9 @@ static UIEdgeInsets RCTWindowSafeAreaInsetsInView(UIView *view)
       MAX(0, insets.left - CGRectGetMinX(frame)),
       MAX(0, insets.bottom - (CGRectGetMaxY(bounds) - CGRectGetMaxY(frame))),
       MAX(0, insets.right - (CGRectGetMaxX(bounds) - CGRectGetMaxX(frame))));
+#else // [macOS AppKit adds no safe area to the content inset
+  return UIEdgeInsetsZero;
+#endif // macOS]
 }
 
 static CGFloat RCTWindowSafeAreaContentInset(CGFloat contentInset, CGFloat windowSafeAreaInset)
@@ -1077,10 +1081,12 @@ static inline UIViewAnimationOptions animationOptionsWithCurve(UIViewAnimationCu
   [self _updateContentViewSafeAreaPadding];
 }
 
+#if !TARGET_OS_OSX // [macOS]
 - (void)scrollViewDidChangeAdjustedContentInset:(UIScrollView *)scrollView
 {
   [self _updateContentViewSafeAreaPadding];
 }
+#endif // [macOS]
 
 /*
  * Hands the content container the safe area to lay its content out clear of.
@@ -1413,10 +1419,10 @@ static inline UIViewAnimationOptions animationOptionsWithCurve(UIViewAnimationCu
 ///
 /// Call this only when minIndexForVisible > 0. In those cases, we need to skip in-order items, and
 /// sorting allows us to do that.
-- (NSArray<UIView *> *)_sortedContentSubviewsWithHorizontal:(BOOL)horizontal
+- (NSArray<RCTPlatformView *> *)_sortedContentSubviewsWithHorizontal:(BOOL)horizontal
 {
-  NSArray<UIView *> *subviews = _contentView.subviews;
-  return [subviews sortedArrayUsingComparator:^NSComparisonResult(UIView *a, UIView *b) {
+  NSArray<RCTPlatformView *> *subviews = _contentView.subviews;
+  return [subviews sortedArrayUsingComparator:^NSComparisonResult(RCTPlatformView *a, RCTPlatformView *b) {
     CGFloat offsetA = horizontal ? CGRectGetMinX(a.frame) : CGRectGetMinY(a.frame);
     CGFloat offsetB = horizontal ? CGRectGetMinX(b.frame) : CGRectGetMinY(b.frame);
     if (offsetA != offsetB) {

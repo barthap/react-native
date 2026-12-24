@@ -83,6 +83,13 @@
   super.contentInsets = insets;
 }
 
+- (UIEdgeInsets)adjustedContentInset
+{
+  return self.contentInset;
+}
+
+- (void)adjustedContentInsetDidChange {}
+
 - (CGSize)contentSize
 {
   return self.documentView.frame.size;

@@ -15,6 +15,8 @@
   CGRect _lastViewBounds;
 #if !TARGET_OS_TV
   RCTSurfaceTouchHandler *_touchHandler;
+#endif
+#if !TARGET_OS_TV && !TARGET_OS_OSX // [macOS]
   BOOL _hasCapturedStatusBar;
   UIStatusBarStyle _capturedStatusBarStyle;
   BOOL _capturedStatusBarHidden;

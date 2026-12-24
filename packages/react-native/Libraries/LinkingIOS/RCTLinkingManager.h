@@ -48,6 +48,7 @@
 + (void)setAlwaysForegroundLastWindow:(BOOL)alwaysForeground;
 #endif // macOS]
 
+#if !TARGET_OS_OSX // [macOS]
 #pragma mark - SceneDelegate methods
 
 /// Handles user activity for scene-based apps. Invoke from your SceneDelegate.
@@ -55,5 +56,6 @@
 
 /// Handles URLs opened while the app is running for scene-based apps. Invoke from your SceneDelegate.
 + (void)scene:(nonnull UIScene *)scene openURLContexts:(nonnull NSSet<UIOpenURLContext *> *)URLContexts;
+#endif // [macOS]
 
 @end

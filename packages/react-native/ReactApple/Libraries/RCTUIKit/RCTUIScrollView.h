@@ -42,6 +42,8 @@ NS_ASSUME_NONNULL_BEGIN
 // UIScrollView properties missing in NSScrollView
 @property (nonatomic, assign) CGPoint contentOffset;
 @property (nonatomic, assign) UIEdgeInsets contentInset;
+// AppKit has no separate adjusted inset: this is `contentInset`, and nothing calls `adjustedContentInsetDidChange`.
+@property (nonatomic, readonly) UIEdgeInsets adjustedContentInset;
 @property (nonatomic, assign) CGSize contentSize;
 @property (nonatomic, assign) BOOL showsHorizontalScrollIndicator;
 @property (nonatomic, assign) BOOL showsVerticalScrollIndicator;
@@ -57,6 +59,7 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, weak, nullable) id<RCTUIScrollViewDelegate> delegate;
 
 - (void)setContentOffset:(CGPoint)contentOffset animated:(BOOL)animated;
+- (void)adjustedContentInsetDidChange;
 
 @end
 

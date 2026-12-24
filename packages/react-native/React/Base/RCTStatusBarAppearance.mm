@@ -7,7 +7,7 @@
 
 #import "RCTStatusBarAppearance.h"
 
-#if !TARGET_OS_TV
+#if !TARGET_OS_TV && !TARGET_OS_OSX // [macOS]
 #import "RCTAssert.h"
 #import "RCTUtils.h"
 

@@ -1199,7 +1199,11 @@ RCTPlatformImage *__nullable RCTImageFromLocalAssetURL(NSURL *imageURL) // [macO
             imageURL);
         return nil;
       }
+#if !TARGET_OS_OSX // [macOS]
       UIImage *image = [UIImage imageNamed:catalogName inBundle:assetCatalogBundle compatibleWithTraitCollection:nil];
+#else // [macOS
+      NSImage *image = [assetCatalogBundle imageForResource:catalogName];
+#endif // macOS]
       if (image == nil) {
         RCTLogError(
             @"Image \"%@\" (%@) was not found in the asset catalog. RCTUseAssetCatalog is enabled, "

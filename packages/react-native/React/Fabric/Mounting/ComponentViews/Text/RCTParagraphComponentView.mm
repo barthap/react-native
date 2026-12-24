@@ -10,8 +10,8 @@
 
 #if !TARGET_OS_OSX // [macOS]
 #import <MobileCoreServices/UTCoreTypes.h>
-#import <react/featureflags/ReactNativeFeatureFlags.h>
 #endif // [macOS]
+#import <react/featureflags/ReactNativeFeatureFlags.h>
 #if TARGET_OS_OSX // [macOS
 #import <QuartzCore/CAShapeLayer.h>
 #endif // macOS]

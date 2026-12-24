@@ -643,8 +643,12 @@ static NSSet<NSNumber *> *returnKeyTypesSet;
     }
   }
 
-  if (facebook::react::ReactNativeFeatureFlags::deferTextInputTruncationIOS() &&
-      _backedTextInputView.markedTextRange != nil) {
+#if !TARGET_OS_OSX // [macOS]
+  BOOL hasMarkedText = _backedTextInputView.markedTextRange != nil;
+#else // [macOS
+  BOOL hasMarkedText = [(id<NSTextInputClient>)_backedTextInputView hasMarkedText];
+#endif // macOS]
+  if (facebook::react::ReactNativeFeatureFlags::deferTextInputTruncationIOS() && hasMarkedText) {
     return text;
   }
 
@@ -906,8 +910,8 @@ static NSSet<NSNumber *> *returnKeyTypesSet;
   // If there's a fileType that is of interest, notify JS. Also blocks notifying JS if it's a text paste
   if (_eventEmitter && fileType != nil && [pastedTypes containsObject:fileType]) {
     auto const &textInputEventEmitter = *std::static_pointer_cast<TextInputEventEmitter const>(_eventEmitter);
-    textInputEventEmitter.onPaste([dataTransfer = [self dataTransferForPasteboard:pasteboard]](jsi::Runtime &runtime) {
-      auto payload = jsi::Object(runtime);
+    textInputEventEmitter.onPaste([dataTransfer = [self dataTransferForPasteboard:pasteboard]](facebook::jsi::Runtime &runtime) {
+      auto payload = facebook::jsi::Object(runtime);
       payload.setProperty(
           runtime, "dataTransfer", HostPlatformViewEventEmitter::dataTransferPayload(runtime, dataTransfer));
       return payload;

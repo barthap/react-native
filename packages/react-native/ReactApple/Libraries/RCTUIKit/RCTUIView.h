@@ -47,6 +47,9 @@ NS_ASSUME_NONNULL_BEGIN
 
 - (void)didMoveToWindow;
 
+// AppKit reports no safe area changes, so nothing calls this method on macOS.
+- (void)safeAreaInsetsDidChange;
+
 - (void)setNeedsLayout;
 - (void)layoutIfNeeded;
 

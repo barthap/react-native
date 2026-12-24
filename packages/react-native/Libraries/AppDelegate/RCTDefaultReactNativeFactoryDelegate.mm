@@ -24,7 +24,7 @@
 
 @implementation RCTRootViewController
 
-#if !TARGET_OS_TV
+#if !TARGET_OS_TV && !TARGET_OS_OSX // [macOS]
 - (UIStatusBarStyle)preferredStatusBarStyle
 {
   return RCTStatusBarAppearance.style;

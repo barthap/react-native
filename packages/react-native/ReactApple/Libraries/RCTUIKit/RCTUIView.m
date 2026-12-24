@@ -264,6 +264,8 @@ static RCTUIView *RCTUIViewCommonInit(RCTUIView *self)
   [super viewDidMoveToWindow];
 }
 
+- (void)safeAreaInsetsDidChange {}
+
 - (void)setNeedsLayout
 {
   self.needsLayout = YES;

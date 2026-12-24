@@ -315,7 +315,7 @@ static BOOL RCTLayerTransformCollapsesAxis(CALayer *layer)
   } else {
     // This getter can migrate children from a recycled clipping container.
     // Reconcile before reading superview, even when assertions are disabled.
-    [[maybe_unused]] UIView *containerView = self.currentContainerView;
+    [[maybe_unused]] RCTPlatformView *containerView = self.currentContainerView;
     RCTAssert(
         childComponentView.superview != nil,
         @"Attempt to unmount a view which is not mounted. (parent: %@, child: %@, index: %@)",
@@ -330,7 +330,7 @@ static BOOL RCTLayerTransformCollapsesAxis(CALayer *layer)
         @(index),
         @([childComponentView.superview tag]));
 #ifndef NS_BLOCK_ASSERTIONS
-    NSArray<UIView *> *containerSubviews = containerView.subviews;
+    NSArray<RCTPlatformView *> *containerSubviews = containerView.subviews;
     BOOL isIndexInBounds = index >= 0 && (NSUInteger)index < containerSubviews.count;
     RCTAssert(
         isIndexInBounds && [containerSubviews objectAtIndex:index] == childComponentView,
@@ -941,12 +941,19 @@ static BOOL RCTEdgeInsetsEqualWithThreshold(UIEdgeInsets lhs, UIEdgeInsets rhs, 
 
   UIEdgeInsets insets = self.safeAreaInsets;
   NSValue *lastSentSafeAreaInsets = [self _lastSentSafeAreaInsets];
+#if !TARGET_OS_OSX // [macOS]
+  UIEdgeInsets lastSentInsets = lastSentSafeAreaInsets.UIEdgeInsetsValue;
+  NSValue *insetsValue = [NSValue valueWithUIEdgeInsets:insets];
+#else // [macOS
+  UIEdgeInsets lastSentInsets = lastSentSafeAreaInsets.edgeInsetsValue;
+  NSValue *insetsValue = [NSValue valueWithEdgeInsets:insets];
+#endif // macOS]
   if (lastSentSafeAreaInsets != nil &&
-      RCTEdgeInsetsEqualWithThreshold(insets, lastSentSafeAreaInsets.UIEdgeInsetsValue, 1.0 / RCTScreenScale())) {
+      RCTEdgeInsetsEqualWithThreshold(insets, lastSentInsets, 1.0 / RCTScreenScale())) {
     return;
   }
 
-  [self _setLastSentSafeAreaInsets:[NSValue valueWithUIEdgeInsets:insets]];
+  [self _setLastSentSafeAreaInsets:insetsValue];
 
   static_cast<const ViewEventEmitter &>(*_eventEmitter)
       .onSafeAreaInsetsChange(
@@ -1968,7 +1975,7 @@ static NSString *RCTRecursiveAccessibilityLabel(RCTUIView *view) // [macOS]
 
 - (BOOL)canBecomeFocused
 {
-#if !TARGET_OS_TV
+#if !TARGET_OS_TV && !TARGET_OS_OSX // [macOS]
   return _focusable || RCTViewIsInteractiveAccessibilityElement(self, static_cast<const ViewProps &>(*_props));
 #else
   return _focusable;
