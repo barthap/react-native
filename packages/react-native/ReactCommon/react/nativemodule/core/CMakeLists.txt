@@ -6,9 +6,13 @@
 cmake_minimum_required(VERSION 3.13)
 set(CMAKE_VERBOSE_MAKEFILE on)
 
+include(${REACT_COMMON_DIR}/cmake-utils/react-native-host-platform.cmake)
 include(${REACT_COMMON_DIR}/cmake-utils/react-native-flags.cmake)
 
-react_native_android_selector(platform_SRC platform/android/ReactCommon/*.cpp "")
+react_native_host_platform(react/nativemodule/core
+        SOURCES platform_SRC
+        INCLUDE_DIRS platform_DIR
+        LINKS platform_LINKS)
 file(GLOB react_nativemodule_core_SRC CONFIGURE_DEPENDS
         ReactCommon/*.cpp
         ${platform_SRC})
@@ -16,7 +20,6 @@ add_library(react_nativemodule_core
         OBJECT
         ${react_nativemodule_core_SRC})
 
-react_native_android_selector(platform_DIR ${CMAKE_CURRENT_SOURCE_DIR}/platform/android/ "")
 target_include_directories(react_nativemodule_core
         PUBLIC
           ${CMAKE_CURRENT_SOURCE_DIR}
@@ -24,10 +27,8 @@ target_include_directories(react_nativemodule_core
         )
 target_include_directories(react_nativemodule_core INTERFACE ${REACT_COMMON_DIR}/react/nativemodule/core)
 
-react_native_android_selector(fbjni fbjni "")
-react_native_android_selector(reactnativejni reactnativejni "")
 target_link_libraries(react_nativemodule_core
-        ${fbjni}
+        ${platform_LINKS}
         folly_runtime
         glog
         jsi
@@ -36,7 +37,6 @@ target_link_libraries(react_nativemodule_core
         react_debug
         react_utils
         react_featureflags
-        reactperflogger
-        ${reactnativejni})
+        reactperflogger)
 target_compile_reactnative_options(react_nativemodule_core PRIVATE)
 target_compile_options(react_nativemodule_core PRIVATE -Wpedantic)

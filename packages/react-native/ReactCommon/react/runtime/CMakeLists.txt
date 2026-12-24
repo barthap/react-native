@@ -6,7 +6,7 @@
 cmake_minimum_required(VERSION 3.13)
 set(CMAKE_VERBOSE_MAKEFILE on)
 
-include(${REACT_COMMON_DIR}/cmake-utils/internal/react-native-platform-selector.cmake)
+include(${REACT_COMMON_DIR}/cmake-utils/react-native-host-platform.cmake)
 include(${REACT_COMMON_DIR}/cmake-utils/react-native-flags.cmake)
 
 file(GLOB bridgeless_SRC "*.cpp")
@@ -21,16 +21,13 @@ if(${CMAKE_BUILD_TYPE} MATCHES Debug OR REACT_NATIVE_DEBUG_OPTIMIZED)
 endif ()
 target_include_directories(bridgeless PUBLIC .)
 
-react_native_android_selector(fabricjni fabricjni "")
-react_native_android_selector(react_featureflagsjni react_featureflagsjni react_featureflags)
-react_native_android_selector(turbomodulejsijni turbomodulejsijni "")
+react_native_host_platform(react/runtime
+        LINKS platform_LINKS)
 
 target_link_libraries(
         bridgeless
         jserrorhandler
-        ${fabricjni}
-        ${react_featureflagsjni}
-        ${turbomodulejsijni}
+        ${platform_LINKS}
         jsi
         jsitooling
         jsireact

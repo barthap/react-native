@@ -6,18 +6,16 @@
 cmake_minimum_required(VERSION 3.13)
 set(CMAKE_VERBOSE_MAKEFILE on)
 
-include(${REACT_COMMON_DIR}/cmake-utils/internal/react-native-platform-selector.cmake)
+include(${REACT_COMMON_DIR}/cmake-utils/react-native-host-platform.cmake)
 include(${REACT_COMMON_DIR}/cmake-utils/react-native-flags.cmake)
 
-react_native_android_selector(platform_SRC
-        platform/android/react/renderer/graphics/*.cpp
-        platform/cxx/react/renderer/graphics/*.cpp)
+react_native_host_platform(react/renderer/graphics
+        SOURCES platform_SRC
+        INCLUDE_DIRS platform_DIR
+        LINKS platform_LINKS)
 file(GLOB react_renderer_graphics_SRC CONFIGURE_DEPENDS *.cpp ${platform_SRC})
 add_library(react_renderer_graphics OBJECT ${react_renderer_graphics_SRC})
 
-react_native_android_selector(platform_DIR
-        ${CMAKE_CURRENT_SOURCE_DIR}/platform/android/
-        ${CMAKE_CURRENT_SOURCE_DIR}/platform/cxx/)
 target_include_directories(react_renderer_graphics
         PUBLIC
           ${REACT_COMMON_DIR}
@@ -25,10 +23,9 @@ target_include_directories(react_renderer_graphics
         )
 target_include_directories(react_renderer_graphics INTERFACE ${REACT_COMMON_DIR}/react/renderer/graphics)
 
-react_native_android_selector(fbjni fbjni "")
 target_link_libraries(react_renderer_graphics
         PUBLIC
-          ${fbjni}
+          ${platform_LINKS}
           folly_runtime
           react_cxxstableapi
           react_renderer_debug

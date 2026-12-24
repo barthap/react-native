@@ -6,21 +6,18 @@
 cmake_minimum_required(VERSION 3.13)
 set(CMAKE_VERBOSE_MAKEFILE on)
 
+include(${REACT_COMMON_DIR}/cmake-utils/react-native-host-platform.cmake)
 include(${REACT_COMMON_DIR}/cmake-utils/react-native-flags.cmake)
 
-react_native_android_selector(platform_SRC
-        platform/android/react/utils/*.cpp
-        cxx/android/react/utils/*.cpp)
+react_native_host_platform(react/utils
+        SOURCES platform_SRC
+        INCLUDE_DIRS platform_DIR)
 
 file(GLOB react_utils_SRC CONFIGURE_DEPENDS
         *.cpp
         ${platform_SRC})
 add_library(react_utils OBJECT ${react_utils_SRC})
 
-react_native_android_selector(platform_DIR
-        ${CMAKE_CURRENT_SOURCE_DIR}/platform/android/
-        ${CMAKE_CURRENT_SOURCE_DIR}/platform/cxx/
-)
 target_include_directories(react_utils
         PUBLIC
           ${REACT_COMMON_DIR}

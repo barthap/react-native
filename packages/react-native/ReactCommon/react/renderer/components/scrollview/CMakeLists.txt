@@ -6,24 +6,18 @@
 cmake_minimum_required(VERSION 3.13)
 set(CMAKE_VERBOSE_MAKEFILE on)
 
-include(${REACT_COMMON_DIR}/cmake-utils/internal/react-native-platform-selector.cmake)
+include(${REACT_COMMON_DIR}/cmake-utils/react-native-host-platform.cmake)
 include(${REACT_COMMON_DIR}/cmake-utils/react-native-flags.cmake)
 
-react_native_android_selector(platform_SRC
-        platform/android/react/renderer/components/scrollview/*.cpp
-        platform/cxx/react/renderer/components/scrollview/*.cpp
-)
+react_native_host_platform(react/renderer/components/scrollview
+        SOURCES platform_SRC
+        INCLUDE_DIRS platform_DIR
+        PRIVATE_INCLUDE_DIRS platform_DIR_PRIVATE)
 file(GLOB rrc_scrollview_SRC CONFIGURE_DEPENDS *.cpp ${platform_SRC})
 add_library(rrc_scrollview STATIC ${rrc_scrollview_SRC})
 
-react_native_android_selector(platform_DIR
-        ${CMAKE_CURRENT_SOURCE_DIR}/platform/android/
-        ${CMAKE_CURRENT_SOURCE_DIR}/platform/cxx/)
 target_include_directories(rrc_scrollview PUBLIC ${REACT_COMMON_DIR} . ${platform_DIR})
 
-react_native_android_selector(platform_DIR_PRIVATE
-        ${CMAKE_CURRENT_SOURCE_DIR}/platform/android/react/renderer/components/scrollview/
-        ${CMAKE_CURRENT_SOURCE_DIR}/platform/cxx/react/renderer/components/scrollview/)
 target_include_directories(rrc_scrollview PRIVATE ${platform_DIR_PRIVATE})
 
 target_link_libraries(rrc_scrollview

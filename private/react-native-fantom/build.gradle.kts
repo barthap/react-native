@@ -202,6 +202,7 @@ val configureFantomTester by
               "-DREACT_CXX_PLATFORM_DIR=$reactNativeDir/ReactCxxPlatform",
               "-DREACT_THIRD_PARTY_NDK_DIR=$reactAndroidBuildDir/third-party-ndk",
               "-DRN_ENABLE_DEBUG_STRING_CONVERTIBLE=ON",
+              "-DRN_HOST_PLATFORM_MANIFEST=$projectDir/hostplatform/package.json",
           )
 
       cmdArgs.add("-DHERMES_V1_ENABLED=1")

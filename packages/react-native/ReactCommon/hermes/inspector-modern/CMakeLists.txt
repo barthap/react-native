@@ -6,7 +6,7 @@
 cmake_minimum_required(VERSION 3.13)
 set(CMAKE_VERBOSE_MAKEFILE on)
 
-include(${REACT_COMMON_DIR}/cmake-utils/internal/react-native-platform-selector.cmake)
+include(${REACT_COMMON_DIR}/cmake-utils/react-native-host-platform.cmake)
 include(${REACT_COMMON_DIR}/cmake-utils/react-native-flags.cmake)
 
 file(GLOB hermesinspectormodern_SRC CONFIGURE_DEPENDS chrome/*.cpp)
@@ -26,10 +26,11 @@ if(${CMAKE_BUILD_TYPE} MATCHES Debug OR REACT_NATIVE_DEBUG_OPTIMIZED)
 endif()
 
 target_include_directories(hermes_inspector_modern PUBLIC ${REACT_COMMON_DIR})
-react_native_android_selector(reactnative reactnative "")
+react_native_host_platform(hermes/inspector-modern
+        LINKS platform_LINKS)
 target_link_libraries(hermes_inspector_modern
         hermes-engine::hermesvm
         jsi
         jsinspector
         react_cxxstableapi
-        ${reactnative})
+        ${platform_LINKS})
