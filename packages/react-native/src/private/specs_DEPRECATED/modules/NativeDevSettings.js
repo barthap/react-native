@@ -30,7 +30,7 @@ export interface Spec extends TurboModule {
   readonly setIsShakeToShowDevMenuEnabled: (enabled: boolean) => void;
 
   // macOS only.
-  readonly setIsSecondaryClickToShowDevMenuEnabled: (enabled: boolean) => void; // [macOS]
+  readonly setIsSecondaryClickToShowDevMenuEnabled?: (enabled: boolean) => void; // [macOS]
 }
 
 export default TurboModuleRegistry.getEnforcing<Spec>('DevSettings') as Spec;

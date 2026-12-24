@@ -46,8 +46,6 @@ class DevSettingsModule : public NativeDevSettingsCxxSpec<DevSettingsModule> {
 
   void setIsShakeToShowDevMenuEnabled(jsi::Runtime &rt, bool enabled);
 
-  void setIsSecondaryClickToShowDevMenuEnabled(jsi::Runtime &rt, bool enabled);
-
   void openDebugger(jsi::Runtime &rt);
 
   void addListener(jsi::Runtime &rt, const std::string &eventName);
