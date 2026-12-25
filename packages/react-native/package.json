@@ -89,6 +89,7 @@
     "scripts/compose-source-maps.js",
     "scripts/find-node-for-xcode.sh",
     "scripts/generate-codegen-artifacts.js",
+    "scripts/host-platform/metro.js",
     "scripts/generate-provider-cli.js",
     "scripts/generate-specs-cli.js",
     "scripts/hermes/hermes-utils.js",
