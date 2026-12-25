@@ -92,9 +92,8 @@ platforms:
       platform: ios
     inputs:
       - packages/react-native/ReactCommon
-      - packages/react-native/React
-      - packages/react-native/ReactApple
-      - packages/react-native/Libraries
+      - packages/react-native-ios/React
+      - packages/react-native-ios/Libraries
       - packages/react-native-ios/ReactApple
     exclude_patterns:
       - '*/jni/*'

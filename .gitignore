@@ -100,8 +100,8 @@ package-lock.json
 # Libs that shouldn't have Xcode project
 /packages/react-native/Libraries/FBLazyVector/**/*.xcodeproj
 /packages/react-native/Libraries/Required/**/*.xcodeproj
-/packages/react-native/React/CoreModules/**/*.xcodeproj
-/packages/react-native/React/FBReactNativeSpec/**/*.xcodeproj
+/packages/react-native-ios/React/CoreModules/**/*.xcodeproj
+/packages/react-native-ios/React/FBReactNativeSpec/**/*.xcodeproj
 /packages/react-native-codegen/**/*.xcodeproj
 /packages/rn-tester/**/*.xcodeproj
 
@@ -133,10 +133,10 @@ vendor/
 # Swift Package build folder
 /packages/react-native/.build
 /packages/react-native/.swiftpm
-/packages/react-native/React/includes/
+/packages/react-native-ios/React/includes/
 
 # @react-native/codegen
-/packages/react-native/React/FBReactNativeSpec/
+/packages/react-native-ios/React/FBReactNativeSpec/
 /packages/react-native-codegen/lib
 /packages/react-native-codegen/tmp/
 /packages/rn-tester/NativeModuleExample/ScreenshotManagerSpec*

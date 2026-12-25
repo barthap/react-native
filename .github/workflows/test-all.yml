@@ -46,8 +46,8 @@ jobs:
             should_test_android:
               # Not an isolated iOS change
               - '**'
-              - '!packages/react-native/React/**'
-              - '!packages/react-native/ReactApple/**'
+              - '!packages/react-native-ios/React/**'
+              - '!packages/react-native-ios/ReactApple/**'
               - '!packages/react-native/**/*.m'
               - '!packages/react-native/**/*.mm'
               - '!packages/react-native/**/*.podspec'
@@ -79,8 +79,8 @@ jobs:
               - '!packages/react-native/**/*.kt'
               - '!packages/react-native/**/*.gradle*'
               - '!packages/react-native-popup-menu-android/**'
-              - '!packages/react-native/React/**'
-              - '!packages/react-native/ReactApple/**'
+              - '!packages/react-native-ios/React/**'
+              - '!packages/react-native-ios/ReactApple/**'
               - '!packages/react-native/**/*.m'
               - '!packages/react-native/**/*.mm'
               - '!packages/react-native/**/*.podspec'

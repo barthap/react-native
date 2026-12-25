@@ -12,7 +12,7 @@ def setup_fabric!(react_native_path: "../node_modules/react-native", apple_path:
     pod 'React-Fabric', :path => "#{react_native_path}/ReactCommon"
     pod 'React-FabricComponents', :path => "#{react_native_path}/ReactCommon"
     pod 'React-graphics', :path => "#{react_native_path}/ReactCommon/react/renderer/graphics"
-    rncore_pod 'React-RCTFabric', :path => "#{react_native_path}/React", :modular_headers => true
+    rncore_pod 'React-RCTFabric', :path => "#{apple_path}/../React", :modular_headers => true
     pod 'React-ImageManager', :path => "#{apple_path}/ImageManager"
     pod 'React-FabricImage', :path => "#{react_native_path}/ReactCommon"
 end

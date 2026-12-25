@@ -4,6 +4,16 @@
   "private": true,
   "description": "iOS host platform for React Native",
   "license": "MIT",
+  "files": [
+    "hostplatform",
+    "Libraries",
+    "React",
+    "!React/Fabric/RCTThirdPartyFabricComponentsProvider.*",
+    "ReactApple",
+    "React-Core.podspec",
+    "React-hostplatform.podspec",
+    "react-native.config.js"
+  ],
   "reactNative": {
     "platform": {
       "name": "ios",

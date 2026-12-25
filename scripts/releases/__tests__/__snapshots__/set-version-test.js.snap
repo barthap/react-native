@@ -59,8 +59,6 @@ exports[`setVersion updates monorepo for nightly: set-version/packages/monorepo-
 
 exports[`setVersion updates monorepo for nightly: set-version/packages/react-native/Libraries/Core/ReactNativeVersion.js 1`] = `"[omitted]"`;
 
-exports[`setVersion updates monorepo for nightly: set-version/packages/react-native/React/Base/RCTVersion.m 1`] = `"[omitted]"`;
-
 exports[`setVersion updates monorepo for nightly: set-version/packages/react-native/ReactAndroid/gradle.properties 1`] = `"[omitted]"`;
 
 exports[`setVersion updates monorepo for nightly: set-version/packages/react-native/ReactCommon/react/utils/ReactNativeVersion.h 1`] = `"[omitted]"`;
@@ -84,6 +82,8 @@ exports[`setVersion updates monorepo for nightly: set-version/packages/react-nat
 exports[`setVersion updates monorepo for nightly: set-version/packages/react-native-android/ReactAndroid/gradle.properties 1`] = `"[omitted]"`;
 
 exports[`setVersion updates monorepo for nightly: set-version/packages/react-native-android/ReactAndroid/src/main/java/com/facebook/react/modules/systeminfo/ReactNativeVersion.kt 1`] = `"[omitted]"`;
+
+exports[`setVersion updates monorepo for nightly: set-version/packages/react-native-ios/React/Base/RCTVersion.m 1`] = `"[omitted]"`;
 
 exports[`setVersion updates monorepo for release-candidate: ../../../../packages/react-native/scripts/codegen/__tests__/__snapshots__/generate-artifacts-executor-test.js.snap 1`] = `"[omitted]"`;
 
@@ -144,8 +144,6 @@ exports[`setVersion updates monorepo for release-candidate: set-version/packages
 
 exports[`setVersion updates monorepo for release-candidate: set-version/packages/react-native/Libraries/Core/ReactNativeVersion.js 1`] = `"[omitted]"`;
 
-exports[`setVersion updates monorepo for release-candidate: set-version/packages/react-native/React/Base/RCTVersion.m 1`] = `"[omitted]"`;
-
 exports[`setVersion updates monorepo for release-candidate: set-version/packages/react-native/ReactAndroid/gradle.properties 1`] = `"[omitted]"`;
 
 exports[`setVersion updates monorepo for release-candidate: set-version/packages/react-native/ReactCommon/react/utils/ReactNativeVersion.h 1`] = `"[omitted]"`;
@@ -169,6 +167,8 @@ exports[`setVersion updates monorepo for release-candidate: set-version/packages
 exports[`setVersion updates monorepo for release-candidate: set-version/packages/react-native-android/ReactAndroid/gradle.properties 1`] = `"[omitted]"`;
 
 exports[`setVersion updates monorepo for release-candidate: set-version/packages/react-native-android/ReactAndroid/src/main/java/com/facebook/react/modules/systeminfo/ReactNativeVersion.kt 1`] = `"[omitted]"`;
+
+exports[`setVersion updates monorepo for release-candidate: set-version/packages/react-native-ios/React/Base/RCTVersion.m 1`] = `"[omitted]"`;
 
 exports[`setVersion updates monorepo for stable version: ../../../../packages/react-native/scripts/codegen/__tests__/__snapshots__/generate-artifacts-executor-test.js.snap 1`] = `"[omitted]"`;
 
@@ -229,8 +229,6 @@ exports[`setVersion updates monorepo for stable version: set-version/packages/mo
 
 exports[`setVersion updates monorepo for stable version: set-version/packages/react-native/Libraries/Core/ReactNativeVersion.js 1`] = `"[omitted]"`;
 
-exports[`setVersion updates monorepo for stable version: set-version/packages/react-native/React/Base/RCTVersion.m 1`] = `"[omitted]"`;
-
 exports[`setVersion updates monorepo for stable version: set-version/packages/react-native/ReactAndroid/gradle.properties 1`] = `"[omitted]"`;
 
 exports[`setVersion updates monorepo for stable version: set-version/packages/react-native/ReactCommon/react/utils/ReactNativeVersion.h 1`] = `"[omitted]"`;
@@ -254,6 +252,8 @@ exports[`setVersion updates monorepo for stable version: set-version/packages/re
 exports[`setVersion updates monorepo for stable version: set-version/packages/react-native-android/ReactAndroid/gradle.properties 1`] = `"[omitted]"`;
 
 exports[`setVersion updates monorepo for stable version: set-version/packages/react-native-android/ReactAndroid/src/main/java/com/facebook/react/modules/systeminfo/ReactNativeVersion.kt 1`] = `"[omitted]"`;
+
+exports[`setVersion updates monorepo for stable version: set-version/packages/react-native-ios/React/Base/RCTVersion.m 1`] = `"[omitted]"`;
 
 exports[`setVersion updates monorepo on main after release cut: set-version/package.json 1`] = `
 "{

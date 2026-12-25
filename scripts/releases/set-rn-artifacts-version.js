@@ -99,7 +99,7 @@ function updateSourceFiles(
       require('./templates/ReactNativeVersion.kt-template')(templateData),
     ),
     fs.writeFile(
-      path.join(REPO_ROOT, 'packages/react-native/React/Base/RCTVersion.m'),
+      path.join(REPO_ROOT, 'packages/react-native-ios/React/Base/RCTVersion.m'),
       require('./templates/RCTVersion.m-template')(templateData),
     ),
     fs.writeFile(

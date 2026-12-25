@@ -30,17 +30,16 @@ const REACT_NATIVE_PACKAGE_ROOT_FOLDER /*: string */ = path.join(
 );
 const CODEGEN_REPO_PATH = `${REACT_NATIVE_REPOSITORY_ROOT}/packages/react-native-codegen`;
 
+// The generated files of the core go into the platform packages.
 const CORE_LIBRARIES_WITH_OUTPUT_FOLDER /*: {[string]: $FlowFixMe} */ = {
   FBReactNativeSpec: {
     ios: path.join(
-      REACT_NATIVE_PACKAGE_ROOT_FOLDER,
+      path.dirname(require.resolve('@rn-agnostic/ios/package.json')),
       'React',
       'FBReactNativeSpec',
     ) /*:: as string */,
     android: path.join(
-      REACT_NATIVE_PACKAGE_ROOT_FOLDER,
-      '..',
-      'react-native-android',
+      path.dirname(require.resolve('@rn-agnostic/android/package.json')),
       'ReactAndroid',
       'build',
       'generated',

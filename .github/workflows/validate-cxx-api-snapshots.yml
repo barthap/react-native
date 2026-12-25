@@ -6,11 +6,10 @@ on:
     paths:
       - 'packages/react-native/ReactCommon/**'
       - 'packages/react-native-android/ReactAndroid/**'
-      - 'packages/react-native/React/**'
-      - 'packages/react-native/ReactApple/**'
-      - 'packages/react-native/Libraries/**'
-      - 'packages/react-native-android/hostplatform/**'
+      - 'packages/react-native-ios/React/**'
       - 'packages/react-native-ios/ReactApple/**'
+      - 'packages/react-native-ios/Libraries/**'
+      - 'packages/react-native-android/hostplatform/**'
       - 'scripts/cxx-api/**'
   push:
     branches:
@@ -19,11 +18,10 @@ on:
     paths:
       - 'packages/react-native/ReactCommon/**'
       - 'packages/react-native-android/ReactAndroid/**'
-      - 'packages/react-native/React/**'
-      - 'packages/react-native/ReactApple/**'
-      - 'packages/react-native/Libraries/**'
-      - 'packages/react-native-android/hostplatform/**'
+      - 'packages/react-native-ios/React/**'
       - 'packages/react-native-ios/ReactApple/**'
+      - 'packages/react-native-ios/Libraries/**'
+      - 'packages/react-native-android/hostplatform/**'
       - 'scripts/cxx-api/**'
 
 env:

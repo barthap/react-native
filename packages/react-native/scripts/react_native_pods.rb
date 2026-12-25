@@ -192,33 +192,36 @@ def use_react_native! (
   Pod::UI.puts "Configuring the target with the New Architecture\n"
 
   # The Pods which should be included in all projects
-  rncore_pod 'FBLazyVector', :path => "#{prefix}/Libraries/FBLazyVector"
-  rncore_pod 'RCTRequired', :path => "#{prefix}/Libraries/Required"
-  pod 'RCTTypeSafety', :path => "#{prefix}/Libraries/TypeSafety", :modular_headers => true
+  podfile_path = lambda { |dir| Pathname.new(dir).relative_path_from(Pod::Config.instance.installation_root.realpath).to_s }
+  apple_path = podfile_path.call(ReactNativeHostPlatform.base_dir || raise("The manifest of the RN host platform has no 'base'. An Apple platform needs it."))
+  # The iOS platform package. iOS and macOS use its pods.
+  apple_package = File.dirname(apple_path)
+
+  rncore_pod 'FBLazyVector', :path => "#{apple_package}/Libraries/FBLazyVector"
+  rncore_pod 'RCTRequired', :path => "#{apple_package}/Libraries/Required"
+  pod 'RCTTypeSafety', :path => "#{apple_package}/Libraries/TypeSafety", :modular_headers => true
   pod 'React', :path => "#{prefix}/"
   if !ReactNativeCoreUtils.build_rncore_from_source()
     pod 'React-Core-prebuilt', :podspec => "#{prefix}/React-Core-prebuilt.podspec", :modular_headers => true
   end
-  pod 'React-RCTUIKit', :path => "#{prefix}/ReactApple/Libraries/RCTUIKit" # [macOS]
-  rncore_pod 'React-Core', :path => "#{prefix}/"
-  pod 'React-CoreModules', :path => "#{prefix}/React/CoreModules"
-  rncore_pod 'React-RCTRuntime', :path => "#{prefix}/React/Runtime"
-  pod 'React-RCTAppDelegate', :path => "#{prefix}/Libraries/AppDelegate"
-  pod 'React-RCTActionSheet', :path => "#{prefix}/Libraries/ActionSheetIOS"
-  pod 'React-RCTAnimation', :path => "#{prefix}/Libraries/NativeAnimation"
-  pod 'React-RCTBlob', :path => "#{prefix}/Libraries/Blob"
-  pod 'React-RCTImage', :path => "#{prefix}/Libraries/Image"
-  pod 'React-RCTLinking', :path => "#{prefix}/Libraries/LinkingIOS"
-  pod 'React-RCTNetwork', :path => "#{prefix}/Libraries/Network"
-  pod 'React-RCTSettings', :path => "#{prefix}/Libraries/Settings"
-  pod 'React-RCTText', :path => "#{prefix}/Libraries/Text"
-  pod 'React-RCTVibration', :path => "#{prefix}/Libraries/Vibration"
-  rncore_pod 'React-Core/RCTWebSocket', :path => "#{prefix}/"
+  pod 'React-RCTUIKit', :path => "#{apple_package}/ReactApple/Libraries/RCTUIKit" # [macOS]
+  rncore_pod 'React-Core', :path => apple_package
+  pod 'React-CoreModules', :path => "#{apple_package}/React/CoreModules"
+  rncore_pod 'React-RCTRuntime', :path => "#{apple_package}/React/Runtime"
+  pod 'React-RCTAppDelegate', :path => "#{apple_package}/Libraries/AppDelegate"
+  pod 'React-RCTActionSheet', :path => "#{apple_package}/Libraries/ActionSheetIOS"
+  pod 'React-RCTAnimation', :path => "#{apple_package}/Libraries/NativeAnimation"
+  pod 'React-RCTBlob', :path => "#{apple_package}/Libraries/Blob"
+  pod 'React-RCTImage', :path => "#{apple_package}/Libraries/Image"
+  pod 'React-RCTLinking', :path => "#{apple_package}/Libraries/LinkingIOS"
+  pod 'React-RCTNetwork', :path => "#{apple_package}/Libraries/Network"
+  pod 'React-RCTSettings', :path => "#{apple_package}/Libraries/Settings"
+  pod 'React-RCTText', :path => "#{apple_package}/Libraries/Text"
+  pod 'React-RCTVibration', :path => "#{apple_package}/Libraries/Vibration"
+  rncore_pod 'React-Core/RCTWebSocket', :path => apple_package
   pod 'React-cxxreact', :path => "#{prefix}/ReactCommon/cxxreact"
   pod 'React-cxxstableapi', :path => "#{prefix}/ReactCommon/react/cxxstableapi"
-  podfile_path = lambda { |dir| Pathname.new(dir).relative_path_from(Pod::Config.instance.installation_root.realpath).to_s }
   ReactNativeHostPlatform.pods.each { |name, dir| pod name, :path => podfile_path.call(dir) }
-  apple_path = podfile_path.call(ReactNativeHostPlatform.base_dir || raise("The manifest of the RN host platform has no 'base'. An Apple platform needs it."))
   pod 'React-debug', :path => "#{prefix}/ReactCommon/react/debug"
   pod 'React-utils', :path => "#{prefix}/ReactCommon/react/utils"
   pod 'React-featureflags', :path => "#{prefix}/ReactCommon/react/featureflags"
@@ -235,12 +238,12 @@ def use_react_native! (
   pod 'React-Mapbuffer', :path => "#{prefix}/ReactCommon"
   pod 'React-bridging', :path => "#{prefix}/ReactCommon/react/bridging", :modular_headers => true
   pod 'React-jserrorhandler', :path => "#{prefix}/ReactCommon/jserrorhandler"
-  rncore_pod 'RCTDeprecation', :path => "#{prefix}/ReactApple/Libraries/RCTFoundation/RCTDeprecation"
-  pod 'React-RCTFBReactNativeSpec', :path => "#{prefix}/React"
+  rncore_pod 'RCTDeprecation', :path => "#{apple_package}/ReactApple/Libraries/RCTFoundation/RCTDeprecation"
+  pod 'React-RCTFBReactNativeSpec', :path => "#{apple_package}/React"
   pod 'React-jsi', :path => "#{prefix}/ReactCommon/jsi"
-  pod 'RCTSwiftUI', :path => "#{prefix}/ReactApple/RCTSwiftUI"
-  pod 'RCTSwiftUIWrapper', :path => "#{prefix}/ReactApple/RCTSwiftUIWrapper"
-  pod 'React-RCTAnimatedModuleProvider', :path => "#{prefix}/ReactApple/RCTAnimatedModuleProvider"
+  pod 'RCTSwiftUI', :path => "#{apple_package}/ReactApple/RCTSwiftUI"
+  pod 'RCTSwiftUIWrapper', :path => "#{apple_package}/ReactApple/RCTSwiftUIWrapper"
+  pod 'React-RCTAnimatedModuleProvider', :path => "#{apple_package}/ReactApple/RCTAnimatedModuleProvider"
 
   if hermes_enabled
     setup_hermes!(:react_native_path => prefix)

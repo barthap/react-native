@@ -53,41 +53,6 @@ export const version = {
 "
 `;
 
-exports[`updateReactNativeArtifacts should set nightly version: packages/react-native/React/Base/RCTVersion.m 1`] = `
-"/**
- * Copyright (c) Meta Platforms, Inc. and affiliates.
- *
- * This source code is licensed under the MIT license found in the
- * LICENSE file in the root directory of this source tree.
- *
- * << GENERATED >>
- */
-
-#import \\"RCTVersion.h\\"
-
-NSString* const RCTVersionMajor = @\\"major\\";
-NSString* const RCTVersionMinor = @\\"minor\\";
-NSString* const RCTVersionPatch = @\\"patch\\";
-NSString* const RCTVersionPrerelease = @\\"prerelease\\";
-
-
-NSDictionary* RCTGetReactNativeVersion(void)
-{
-  static NSDictionary* __rnVersion;
-  static dispatch_once_t onceToken;
-  dispatch_once(&onceToken, ^(void){
-    __rnVersion = @{
-                  RCTVersionMajor: @(0),
-                  RCTVersionMinor: @(81),
-                  RCTVersionPatch: @(0),
-                  RCTVersionPrerelease: @\\"nightly-29282302-abcd1234\\",
-                  };
-  });
-  return __rnVersion;
-}
-"
-`;
-
 exports[`updateReactNativeArtifacts should set nightly version: packages/react-native/ReactAndroid/gradle.properties 1`] = `
 "VERSION_NAME=0.81.0-nightly-29282302-abcd1234
 "
@@ -164,6 +129,41 @@ public object ReactNativeVersion {
 "
 `;
 
+exports[`updateReactNativeArtifacts should set nightly version: packages/react-native-ios/React/Base/RCTVersion.m 1`] = `
+"/**
+ * Copyright (c) Meta Platforms, Inc. and affiliates.
+ *
+ * This source code is licensed under the MIT license found in the
+ * LICENSE file in the root directory of this source tree.
+ *
+ * << GENERATED >>
+ */
+
+#import \\"RCTVersion.h\\"
+
+NSString* const RCTVersionMajor = @\\"major\\";
+NSString* const RCTVersionMinor = @\\"minor\\";
+NSString* const RCTVersionPatch = @\\"patch\\";
+NSString* const RCTVersionPrerelease = @\\"prerelease\\";
+
+
+NSDictionary* RCTGetReactNativeVersion(void)
+{
+  static NSDictionary* __rnVersion;
+  static dispatch_once_t onceToken;
+  dispatch_once(&onceToken, ^(void){
+    __rnVersion = @{
+                  RCTVersionMajor: @(0),
+                  RCTVersionMinor: @(81),
+                  RCTVersionPatch: @(0),
+                  RCTVersionPrerelease: @\\"nightly-29282302-abcd1234\\",
+                  };
+  });
+  return __rnVersion;
+}
+"
+`;
+
 exports[`updateReactNativeArtifacts should set release version: packages/react-native/Libraries/Core/ReactNativeVersion.js 1`] = `
 "/**
  * Copyright (c) Meta Platforms, Inc. and affiliates.
@@ -214,41 +214,6 @@ export const version = {
   patch: ReactNativeVersion.patch,
   prerelease: ReactNativeVersion.prerelease,
 };
-"
-`;
-
-exports[`updateReactNativeArtifacts should set release version: packages/react-native/React/Base/RCTVersion.m 1`] = `
-"/**
- * Copyright (c) Meta Platforms, Inc. and affiliates.
- *
- * This source code is licensed under the MIT license found in the
- * LICENSE file in the root directory of this source tree.
- *
- * << GENERATED >>
- */
-
-#import \\"RCTVersion.h\\"
-
-NSString* const RCTVersionMajor = @\\"major\\";
-NSString* const RCTVersionMinor = @\\"minor\\";
-NSString* const RCTVersionPatch = @\\"patch\\";
-NSString* const RCTVersionPrerelease = @\\"prerelease\\";
-
-
-NSDictionary* RCTGetReactNativeVersion(void)
-{
-  static NSDictionary* __rnVersion;
-  static dispatch_once_t onceToken;
-  dispatch_once(&onceToken, ^(void){
-    __rnVersion = @{
-                  RCTVersionMajor: @(0),
-                  RCTVersionMinor: @(81),
-                  RCTVersionPatch: @(0),
-                  RCTVersionPrerelease: [NSNull null],
-                  };
-  });
-  return __rnVersion;
-}
 "
 `;
 
@@ -324,6 +289,41 @@ public object ReactNativeVersion {
     \\"patch\\" to 0,
     \\"prerelease\\" to null
   )
+}
+"
+`;
+
+exports[`updateReactNativeArtifacts should set release version: packages/react-native-ios/React/Base/RCTVersion.m 1`] = `
+"/**
+ * Copyright (c) Meta Platforms, Inc. and affiliates.
+ *
+ * This source code is licensed under the MIT license found in the
+ * LICENSE file in the root directory of this source tree.
+ *
+ * << GENERATED >>
+ */
+
+#import \\"RCTVersion.h\\"
+
+NSString* const RCTVersionMajor = @\\"major\\";
+NSString* const RCTVersionMinor = @\\"minor\\";
+NSString* const RCTVersionPatch = @\\"patch\\";
+NSString* const RCTVersionPrerelease = @\\"prerelease\\";
+
+
+NSDictionary* RCTGetReactNativeVersion(void)
+{
+  static NSDictionary* __rnVersion;
+  static dispatch_once_t onceToken;
+  dispatch_once(&onceToken, ^(void){
+    __rnVersion = @{
+                  RCTVersionMajor: @(0),
+                  RCTVersionMinor: @(81),
+                  RCTVersionPatch: @(0),
+                  RCTVersionPrerelease: [NSNull null],
+                  };
+  });
+  return __rnVersion;
 }
 "
 `;

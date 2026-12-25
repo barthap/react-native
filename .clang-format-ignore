@@ -1,7 +1,7 @@
 **/Pods/**
 **/build/**
 **/node_modules/**
-packages/react-native/React/I18n/FBXXHashUtils.h
+packages/react-native-ios/React/I18n/FBXXHashUtils.h
 packages/react-native-android/ReactAndroid/src/main/jni/first-party/yogajni/**
 packages/react-native-android/ReactAndroid/src/main/jni/third-party/**
 packages/react-native/ReactCommon/**/platform/windows/third-party/**

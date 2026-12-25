@@ -21,7 +21,7 @@ new_arch_enabled_flag = (is_new_arch_enabled ? " -DRCT_NEW_ARCH_ENABLED=1" : "")
 other_cflags = "$(inherited) " + new_arch_enabled_flag + js_engine_flags()
 
 header_search_paths = [
-  "$(PODS_TARGET_SRCROOT)/../../ReactCommon",
+  ReactNativeHostPlatform.react_common_search_path(__dir__),
   "$(PODS_ROOT)/Headers/Private/React-Core",
   "${PODS_ROOT}/Headers/Public/FlipperKit",
   "$(PODS_ROOT)/Headers/Public/ReactCommon",

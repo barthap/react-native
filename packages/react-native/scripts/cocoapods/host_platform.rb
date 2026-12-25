@@ -76,6 +76,8 @@ class ReactNativeHostPlatform
         pods = [package_dir, base_dir].compact.flat_map do |dir|
             Dir.glob("*.podspec", base: dir).sort.map { |file| [File.basename(file, ".podspec"), dir] }
         end.to_h
+        # use_react_native! installs this pod, for iOS and for macOS.
+        pods.delete("React-Core")
         raise "No React-hostplatform.podspec in #{package_dir}" unless pods["React-hostplatform"] == package_dir
 
         pods
