@@ -70,6 +70,7 @@ import processLegacyKeyProps, {
   stripLegacyKeyProps,
 } from '../../Utilities/normalizeLegacyHandledKeyEvents';
 import Platform from '../../Utilities/Platform';
+import {textInputPressIsCancelable} from '../../Utilities/PlatformTraits';
 // macOS]
 import useMergeRefs from '../../Utilities/useMergeRefs';
 import TextInputState from './TextInputState';
@@ -566,10 +567,9 @@ function InternalTextInput(props: TextInputProps): React.Node {
 
   const config = useMemo(
     () => ({
-      cancelable:
-        Platform.OS === 'ios' || Platform.OS === 'macos' // [macOS]
-          ? !rejectResponderTermination
-          : null,
+      cancelable: textInputPressIsCancelable
+        ? !rejectResponderTermination
+        : null,
       hitSlop,
       onPress: (event: GestureResponderEvent) => {
         onPress?.(event);

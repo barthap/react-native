@@ -13,7 +13,7 @@ import type {ExtendedError} from '../Core/ExtendedError';
 import getDevServer from '../Core/Devtools/getDevServer';
 import LogBox from '../LogBox/LogBox';
 import NativeRedBox from '../NativeModules/specs/NativeRedBox';
-import Platform from './Platform';
+import {hasRedBoxModule, metroConnectionHelp} from './PlatformTraits';
 
 const DevSettings = require('./DevSettings').default;
 const invariant = require('invariant');
@@ -202,17 +202,8 @@ const HMRClient: HMRClientNativeInterface = {
       let error = `Cannot connect to Metro.
 
 Try the following to fix the issue:
-- Ensure that Metro is running and available on the same network`;
-
-      if (Platform.OS === 'ios' || Platform.OS === 'macos' /* [macOS] */) {
-        error += `
-- Ensure that the Metro URL is correctly set in AppDelegate`;
-      } else {
-        error += `
-- Ensure that your device/emulator is connected to your machine and has USB debugging enabled - run 'adb devices' to see a list of connected devices
-- If you're on a physical device connected to the same machine, run 'adb reverse tcp:8081 tcp:8081' to forward requests from your device
-- If your device is on the same Wi-Fi network, set 'Debug server host & port for device' in 'Dev settings' to your machine's IP address and the port of the local dev server - e.g. 10.0.1.1:8081`;
-      }
+- Ensure that Metro is running and available on the same network
+${metroConnectionHelp}`;
 
       error += `
 
@@ -360,11 +351,7 @@ function flushEarlyLogs(client: MetroHMRClient) {
 }
 
 function dismissRedbox() {
-  if (
-    (Platform.OS === 'ios' || Platform.OS === 'macos') /* [macOS] */ &&
-    NativeRedBox != null &&
-    NativeRedBox.dismiss != null
-  ) {
+  if (hasRedBoxModule && NativeRedBox != null && NativeRedBox.dismiss != null) {
     NativeRedBox.dismiss();
   } else {
     const NativeExceptionsManager =

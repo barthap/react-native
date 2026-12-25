@@ -1,0 +1,19 @@
+/**
+ * Copyright (c) Meta Platforms, Inc. and affiliates.
+ *
+ * This source code is licensed under the MIT license found in the
+ * LICENSE file in the root directory of this source tree.
+ *
+ * @flow
+ * @format
+ */
+
+import type {HostInstance} from '../../../src/private/types/HostInstance';
+
+/** The native commands that move the focus. They work for each kind of text input. */
+declare const TextInputCommands: interface {
+  readonly focus: (textField: HostInstance) => void,
+  readonly blur: (textField: HostInstance) => void,
+};
+
+export default TextInputCommands;

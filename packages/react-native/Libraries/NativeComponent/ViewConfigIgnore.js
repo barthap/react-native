@@ -8,7 +8,7 @@
  * @format
  */
 
-import Platform from '../Utilities/Platform';
+import {viewConfigsHaveEventAttributes} from '../Utilities/PlatformTraits';
 
 const ignoredViewConfigProps = new WeakSet<{...}>();
 
@@ -39,8 +39,7 @@ export function DynamicallyInjectedByGestureHandler<T extends {...}>(
 export function ConditionallyIgnoredEventHandlers<
   const T extends {readonly [name: string]: true},
 >(value: T): T | void {
-  if (Platform.OS === 'ios' || Platform.OS === 'macos') {
-    // [macOS]
+  if (viewConfigsHaveEventAttributes) {
     return value;
   }
   return undefined;

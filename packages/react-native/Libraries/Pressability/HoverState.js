@@ -9,8 +9,9 @@
  */
 
 import Platform from '../Utilities/Platform';
+import {isHoverAlwaysEnabled} from '../Utilities/PlatformTraits';
 
-let isEnabled = false;
+let isEnabled = isHoverAlwaysEnabled;
 
 /* $FlowFixMe[incompatible-type] Error found due to incomplete typing of
  * Platform.flow.js */
@@ -54,10 +55,6 @@ if (Platform.OS === 'web') {
     document.addEventListener('touchmove', disableHover, true);
     document.addEventListener('mousemove', enableHover, true);
   }
-  // [macOS
-} else if (Platform.OS === 'macos') {
-  isEnabled = true;
-  // macOS]
 }
 
 export function isHoverEnabled(): boolean {

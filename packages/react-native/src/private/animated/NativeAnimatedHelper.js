@@ -26,6 +26,7 @@ import NativeAnimatedTurboModule from '../../../Libraries/Animated/NativeAnimate
 import NativeEventEmitter from '../../../Libraries/EventEmitter/NativeEventEmitter';
 import RCTDeviceEventEmitter from '../../../Libraries/EventEmitter/RCTDeviceEventEmitter';
 import Platform from '../../../Libraries/Utilities/Platform';
+import {nativeEventEmitterNeedsModule} from '../../../Libraries/Utilities/PlatformTraits';
 import * as ReactNativeFeatureFlags from '../featureflags/ReactNativeFeatureFlags';
 import invariant from 'invariant';
 import nullthrows from 'nullthrows';
@@ -489,9 +490,7 @@ export default {
       nativeEventEmitter = new NativeEventEmitter(
         // T88715063: NativeEventEmitter only used this parameter on iOS. Now it uses it on all platforms, so this code was modified automatically to preserve its behavior
         // If you want to use the native module on other platforms, please remove this condition and test its behavior
-        Platform.OS !== 'ios' && Platform.OS !== 'macos' // [macOS]
-          ? null
-          : NativeAnimatedModule,
+        nativeEventEmitterNeedsModule ? NativeAnimatedModule : null,
       );
     }
     return nativeEventEmitter;

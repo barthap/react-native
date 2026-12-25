@@ -26,6 +26,7 @@ import type {
 import StyleSheet, {type ColorValue} from '../StyleSheet/StyleSheet';
 import Text from '../Text/Text';
 import Platform from '../Utilities/Platform';
+import {buttonColorIsTitleColor} from '../Utilities/PlatformTraits';
 import TouchableNativeFeedback from './Touchable/TouchableNativeFeedback';
 import TouchableOpacity from './Touchable/TouchableOpacity';
 import View from './View/View';
@@ -257,8 +258,7 @@ const Button: component(
   const buttonStyles: Array<ViewStyleProp> = [styles.button];
   const textStyles: Array<TextStyleProp> = [styles.text];
   if (Boolean(color)) {
-    if (Platform.OS === 'ios' || Platform.OS === 'macos') {
-      // [macOS]
+    if (buttonColorIsTitleColor) {
       textStyles.push({color: color});
     } else {
       buttonStyles.push({backgroundColor: color});

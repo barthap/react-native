@@ -14,9 +14,8 @@
 
 import type {HostInstance} from '../../../src/private/types/HostInstance';
 
-import {Commands as AndroidTextInputCommands} from '../../Components/TextInput/AndroidTextInputNativeComponent';
-import {Commands as iOSTextInputCommands} from '../../Components/TextInput/RCTSingelineTextInputNativeComponent';
-import Platform from '../../Utilities/Platform';
+import {textInputCanLoseFocusSilently} from '../../Utilities/PlatformTraits';
+import TextInputCommands from './TextInputCommands';
 
 const {findNodeHandle} = require('../../ReactNative/RendererProxy');
 
@@ -87,11 +86,8 @@ function focusTextInput(textField: ?HostInstance) {
 
   if (textField != null) {
     const fieldCanBeFocused =
-      // [macOS currentlyFocusedInputRef does not account for the fact that any arbritrary view can
-      // recieve focus on desktop. https://github.com/facebook/react-native/pull/52472/ fixes this,
-      // disable the check for now
-      (Platform.OS === 'macos' || currentlyFocusedInputRef !== textField) &&
-      // macOS]
+      (textInputCanLoseFocusSilently ||
+        currentlyFocusedInputRef !== textField) &&
       // $FlowFixMe[prop-missing] - `currentProps` is missing in `NativeMethods`
       textField.currentProps?.editable !== false;
 
@@ -99,16 +95,7 @@ function focusTextInput(textField: ?HostInstance) {
       return;
     }
     focusInput(textField);
-    if (Platform.OS === 'ios' || Platform.OS === 'macos' /* [macOS] */) {
-      // This isn't necessarily a single line text input
-      // But commands don't actually care as long as the thing being passed in
-      // actually has a command with that name. So this should work with single
-      // and multiline text inputs. Ideally we'll merge them into one component
-      // in the future.
-      iOSTextInputCommands.focus(textField);
-    } else if (Platform.OS === 'android') {
-      AndroidTextInputCommands.focus(textField);
-    }
+    TextInputCommands.focus(textField);
   }
 }
 
@@ -130,16 +117,7 @@ function blurTextInput(textField: ?HostInstance) {
 
   if (currentlyFocusedInputRef === textField && textField != null) {
     blurInput(textField);
-    if (Platform.OS === 'ios' || Platform.OS === 'macos' /* [macOS] */) {
-      // This isn't necessarily a single line text input
-      // But commands don't actually care as long as the thing being passed in
-      // actually has a command with that name. So this should work with single
-      // and multiline text inputs. Ideally we'll merge them into one component
-      // in the future.
-      iOSTextInputCommands.blur(textField);
-    } else if (Platform.OS === 'android') {
-      AndroidTextInputCommands.blur(textField);
-    }
+    TextInputCommands.blur(textField);
   }
 }
 

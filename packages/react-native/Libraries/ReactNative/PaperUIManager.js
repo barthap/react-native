@@ -13,6 +13,7 @@ import type {UIManagerJSInterface} from '../Types/UIManagerJSInterface';
 import type {UIManagerConstants, ViewManagerConfig} from './NativeUIManager';
 
 import Platform from '../Utilities/Platform';
+import {uiManagerConstantsHaveViewManagers} from '../Utilities/PlatformTraits';
 import NativeUIManager from './NativeUIManager';
 import nullthrows from 'nullthrows';
 
@@ -156,7 +157,7 @@ function lazifyViewManagerConfig(viewName: string) {
  * only needed for iOS, which puts the constants in the ViewManager
  * namespace instead of UIManager, unlike Android.
  */
-if (Platform.OS === 'ios' || Platform.OS === 'macos' /* [macOS] */) {
+if (uiManagerConstantsHaveViewManagers) {
   Object.keys(getConstants()).forEach(viewName => {
     lazifyViewManagerConfig(viewName);
   });

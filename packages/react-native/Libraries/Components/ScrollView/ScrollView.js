@@ -41,6 +41,7 @@ import StyleSheet from '../../StyleSheet/StyleSheet';
 import Dimensions from '../../Utilities/Dimensions';
 import dismissKeyboard from '../../Utilities/dismissKeyboard';
 import Platform from '../../Utilities/Platform';
+import {supportsZoomToRect} from '../../Utilities/PlatformTraits';
 import Keyboard from '../Keyboard/Keyboard';
 import TextInputState from '../TextInput/TextInputState';
 import View from '../View/View';
@@ -1161,10 +1162,7 @@ class ScrollView extends React.Component<ScrollViewProps, ScrollViewState> {
       },
       animated?: boolean, // deprecated, put this inside the rect argument instead
     ) => {
-      invariant(
-        Platform.OS === 'ios' || Platform.OS === 'macos', // [macOS]
-        'zoomToRect is not implemented',
-      );
+      invariant(supportsZoomToRect, 'zoomToRect is not implemented');
       if ('animated' in rect) {
         this._animated = rect.animated;
         delete rect.animated;

@@ -12,7 +12,9 @@ import type {TurboModule} from '../../../../Libraries/TurboModule/RCTExport';
 
 import * as TurboModuleRegistry from '../../../../Libraries/TurboModule/TurboModuleRegistry';
 
-const Platform = require('../../../../Libraries/Utilities/Platform').default;
+const {
+  hasRedBoxModule,
+} = require('../../../../Libraries/Utilities/PlatformTraits');
 
 export type StackFrame = {
   column: ?number,
@@ -69,11 +71,7 @@ const ExceptionsManager = {
     NativeModule.reportSoftException(message, stack, exceptionId);
   },
   dismissRedbox(): void {
-    if (
-      Platform.OS !== 'ios' &&
-      Platform.OS !== 'macos' /* [macOS] */ &&
-      NativeModule.dismissRedbox
-    ) {
+    if (!hasRedBoxModule && NativeModule.dismissRedbox) {
       // TODO(T53311281): This is a noop on iOS now. Implement it.
       NativeModule.dismissRedbox();
     }

@@ -141,8 +141,8 @@ Limits of this layout:
 If no file exists, the bundle fails, and the error names the platform and the module.
 
 - Required modules: `BackHandler`, `BaseViewConfig`, `Image`, `Platform`,
-  `PlatformColorValueTypes`, `RCTAlertManager`, `RCTNetworking`,
-  `ReactDevToolsSettingsManager`, `legacySendAccessibilityEvent`.
+  `PlatformColorValueTypes`, `PlatformTraits`, `RCTAlertManager`, `RCTNetworking`,
+  `ReactDevToolsSettingsManager`, `TextInputCommands`, `legacySendAccessibilityEvent`.
 - Optional modules: `DrawerLayoutAndroid`, `PlatformColorValueTypesIOS`,
   `PlatformColorValueTypesMacOS`, `ProgressBarAndroid`, `Settings`, `ToastAndroid`.
 
@@ -168,7 +168,11 @@ module.exports = withHostPlatforms(config, {
 iOS and Android need no entry in `platforms`. Jest always uses the iOS modules, and it needs the
 `jest-preset` package of this repository.
 
-`Platform.OS` checks in shared JavaScript are not host points yet.
+`PlatformTraits` says what a platform does, for example `nativeEventEmitterNeedsModule`. Use it in
+shared code instead of a list of platform names. A platform must export every trait. Nothing
+reports a missing trait of a platform outside this repository: its value is `undefined`.
+
+Many `Platform.OS` checks in shared JavaScript are not host points yet.
 
 ## Select a platform
 

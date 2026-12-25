@@ -12,6 +12,7 @@ import type {EventSubscription} from '../vendor/emitter/EventEmitter';
 
 import NativeEventEmitter from '../EventEmitter/NativeEventEmitter';
 import Platform from '../Utilities/Platform';
+import {nativeEventEmitterNeedsModule} from '../Utilities/PlatformTraits';
 import NativeIntentAndroid from './NativeIntentAndroid';
 import NativeLinkingManager from './NativeLinkingManager';
 import invariant from 'invariant';
@@ -24,7 +25,7 @@ type LinkingEventDefinitions = {
 class LinkingImpl extends NativeEventEmitter<LinkingEventDefinitions> {
   constructor() {
     super(
-      Platform.OS === 'ios' || Platform.OS === 'macos' // [macOS]
+      nativeEventEmitterNeedsModule
         ? nullthrows(NativeLinkingManager)
         : undefined,
     );

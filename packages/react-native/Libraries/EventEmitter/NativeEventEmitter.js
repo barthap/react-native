@@ -15,7 +15,7 @@ import type {
   IEventEmitter,
 } from '../vendor/emitter/EventEmitter';
 
-import Platform from '../Utilities/Platform';
+import {nativeEventEmitterNeedsModule} from '../Utilities/PlatformTraits';
 import RCTDeviceEventEmitter from './RCTDeviceEventEmitter';
 import invariant from 'invariant';
 
@@ -69,8 +69,7 @@ export default class NativeEventEmitter<
    *      an invariant error if undefined.
    */
   constructor(nativeModule?: ?NativeModule) {
-    if (Platform.OS === 'ios' || Platform.OS === 'macos') {
-      // [macOS]
+    if (nativeEventEmitterNeedsModule) {
       invariant(
         nativeModule != null,
         '`new NativeEventEmitter()` requires a non-null argument.',

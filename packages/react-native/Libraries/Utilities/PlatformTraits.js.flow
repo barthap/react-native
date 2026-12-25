@@ -1,0 +1,42 @@
+/**
+ * Copyright (c) Meta Platforms, Inc. and affiliates.
+ *
+ * This source code is licensed under the MIT license found in the
+ * LICENSE file in the root directory of this source tree.
+ *
+ * @flow strict
+ * @format
+ */
+
+// What a platform does. Shared code uses these answers instead of the name of the
+// platform, so that a new platform does not have to change shared code.
+
+/** `Button` uses `color` for the title. If false, it uses it for the background. */
+declare export const buttonColorIsTitleColor: boolean;
+
+/** The native module `RedBox` closes the error screen. If false, `ExceptionsManager` closes it. */
+declare export const hasRedBoxModule: boolean;
+
+/** The platform has a pointer, so hover states are always on. */
+declare export const isHoverAlwaysEnabled: boolean;
+
+/** What to check when the app cannot connect to Metro. One line for each check. */
+declare export const metroConnectionHelp: string;
+
+/** A native module counts its listeners, so `NativeEventEmitter` must know the module. */
+declare export const nativeEventEmitterNeedsModule: boolean;
+
+/** The native scroll view has the command `zoomToRect`. */
+declare export const supportsZoomToRect: boolean;
+
+/** A text input can lose the focus before JavaScript gets its blur event. */
+declare export const textInputCanLoseFocusSilently: boolean;
+
+/** Another view can take over a press on a text input. */
+declare export const textInputPressIsCancelable: boolean;
+
+/** The constants of `UIManager` contain the configuration of each view manager. */
+declare export const uiManagerConstantsHaveViewManagers: boolean;
+
+/** Native view configurations list the event handlers in `validAttributes`. */
+declare export const viewConfigsHaveEventAttributes: boolean;

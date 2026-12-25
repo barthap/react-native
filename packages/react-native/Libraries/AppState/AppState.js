@@ -10,7 +10,7 @@
 
 import NativeEventEmitter from '../EventEmitter/NativeEventEmitter';
 import logError from '../Utilities/logError';
-import Platform from '../Utilities/Platform';
+import {nativeEventEmitterNeedsModule} from '../Utilities/PlatformTraits';
 import {type EventSubscription} from '../vendor/emitter/EventEmitter';
 import NativeAppState from './NativeAppState';
 
@@ -84,9 +84,7 @@ class AppStateImpl {
         new NativeEventEmitter(
           // T88715063: NativeEventEmitter only used this parameter on iOS. Now it uses it on all platforms, so this code was modified automatically to preserve its behavior
           // If you want to use the native module on other platforms, please remove this condition and test its behavior
-          Platform.OS !== 'ios' && Platform.OS !== 'macos' // [macOS] Also use this parameter on macOS
-            ? null
-            : NativeAppState,
+          nativeEventEmitterNeedsModule ? NativeAppState : null,
         );
       this._emitter = emitter;
 
