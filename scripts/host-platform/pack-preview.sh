@@ -14,6 +14,10 @@ mkdir -p "${1:?Usage: pack-preview.sh <output folder>}"
 OUTPUT=$(cd "$1" && pwd)
 cd "$(dirname "$0")/../.."
 
+# The core package has headers that codegen creates. Build codegen, because an old build in lib/
+# creates headers for another version.
+yarn --cwd packages/react-native-codegen build
+
 # The TypeScript types are not in git. The release build also creates them.
 node scripts/js-api/build-types --skip-snapshot
 
