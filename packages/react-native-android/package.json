@@ -26,6 +26,9 @@
   "dependencies": {
     "nullthrows": "^1.1.1"
   },
+  "peerDependencies": {
+    "react": "^19.3.0"
+  },
   "reactNative": {
     "platform": {
       "name": "android",

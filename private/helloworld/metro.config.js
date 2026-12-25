@@ -14,6 +14,7 @@ import type {InputConfigT} from 'metro-config';
 
 const {getDefaultConfig, mergeConfig} = require('@react-native/metro-config');
 const path = require('node:path');
+const {withHostPlatforms} = require('react-native/scripts/host-platform/metro');
 
 function repositoryPath(relativePath /*: string */) {
   return path.join(__dirname, '..', '..', relativePath);
@@ -33,6 +34,8 @@ const config = {
     repositoryPath('packages/normalize-color'),
     repositoryPath('packages/polyfills'),
     repositoryPath('packages/react-native'),
+    repositoryPath('packages/react-native-android'),
+    repositoryPath('packages/react-native-ios'),
     repositoryPath('packages/virtualized-lists'),
   ],
   resolver: {
@@ -43,9 +46,8 @@ const config = {
   },
 };
 
-const mergedConfig /*: Readonly<InputConfigT> */ = mergeConfig(
-  getDefaultConfig(__dirname),
-  config,
+const mergedConfig /*: Readonly<InputConfigT> */ = withHostPlatforms(
+  mergeConfig(getDefaultConfig(__dirname), config),
 );
 
 module.exports = mergedConfig;

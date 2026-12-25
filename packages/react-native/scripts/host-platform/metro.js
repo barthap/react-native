@@ -23,12 +23,8 @@ const MODULE_PREFIX = '@rn-agnostic/hostplatform/';
 // A file of the core. Only platform packages use it.
 const CORE_PREFIX = '@rn-agnostic/core/';
 
-function resolvePackage(name, from) {
-  return path.dirname(
-    require.resolve(`${name}/package.json`, {
-      paths: [from],
-    }),
-  );
+function resolvePackage(name, paths) {
+  return path.dirname(require.resolve(`${name}/package.json`, {paths}));
 }
 
 function readPlatform(packageRoot) {
@@ -39,15 +35,16 @@ function readPlatform(packageRoot) {
 
 /**
  * The folders with the JavaScript modules of a platform: its own folder, and
- * then the folders of the platforms that it extends.
+ * then the folders of the platforms that it extends. `paths` are the folders
+ * where the search for the package starts.
  */
-function getModuleFolders(packageName, from) {
-  const packageRoot = resolvePackage(packageName, from);
+function getModuleFolders(packageName, paths) {
+  const packageRoot = resolvePackage(packageName, paths);
   const platform = readPlatform(packageRoot);
   return [
     ...(platform.js != null ? [path.join(packageRoot, platform.js)] : []),
     ...(platform.extends != null
-      ? getModuleFolders(platform.extends, packageRoot)
+      ? getModuleFolders(platform.extends, [packageRoot, ...paths])
       : []),
   ];
 }
@@ -65,7 +62,13 @@ function withHostPlatforms(config, options = {}) {
   const foldersByPlatform = new Map();
 
   function getReactNative() {
-    return resolvePackage('react-native', projectRoot);
+    return resolvePackage('react-native', [projectRoot]);
+  }
+
+  // The iOS and Android packages are dependencies of `react-native`. With pnpm,
+  // the app folder does not have them.
+  function getPaths() {
+    return [projectRoot, getReactNative()];
   }
 
   function getPackageName(platform) {
@@ -79,7 +82,7 @@ function withHostPlatforms(config, options = {}) {
 
   // React Native Windows has its own copy of the shared JavaScript.
   function getCore(platform) {
-    const packageRoot = resolvePackage(getPackageName(platform), projectRoot);
+    const packageRoot = resolvePackage(getPackageName(platform), getPaths());
     const {core} = readPlatform(packageRoot);
     return core != null ? path.join(packageRoot, core) : getReactNative();
   }
@@ -87,7 +90,7 @@ function withHostPlatforms(config, options = {}) {
   function getFolders(platform) {
     if (!foldersByPlatform.has(platform)) {
       foldersByPlatform.set(platform, [
-        ...getModuleFolders(getPackageName(platform), projectRoot),
+        ...getModuleFolders(getPackageName(platform), getPaths()),
         path.join(getReactNative(), 'hostplatform', 'unavailable'),
       ]);
     }
@@ -96,10 +99,13 @@ function withHostPlatforms(config, options = {}) {
 
   function resolveRequest(context, moduleName, platform) {
     if (moduleName.startsWith(CORE_PREFIX)) {
-      const file = `${moduleName.slice(CORE_PREFIX.length)}.js`;
-      const filePath = path.join(getCore(platform), file);
-      if (!fs.existsSync(filePath)) {
-        throw new Error(`The core has no file ${file}.`);
+      const name = moduleName.slice(CORE_PREFIX.length);
+      const core = getCore(platform);
+      const filePath = [`${name}.${platform}.js`, `${name}.js`]
+        .map(file => path.join(core, file))
+        .find(file => fs.existsSync(file));
+      if (filePath == null) {
+        throw new Error(`The core has no file ${name}.js.`);
       }
       return {type: 'sourceFile', filePath};
     }

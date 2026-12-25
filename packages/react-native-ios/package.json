@@ -24,6 +24,9 @@
   "dependencies": {
     "invariant": "^2.2.4"
   },
+  "peerDependencies": {
+    "react": "^19.3.0"
+  },
   "reactNative": {
     "platform": {
       "name": "ios",

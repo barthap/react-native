@@ -152,7 +152,8 @@ The contract of a required module is the `.js.flow` file next to the shared modu
 
 A platform module imports a file of the core as `@rn-agnostic/core/<path>`. App code must not use
 this path. A platform package with its own copy of the shared JavaScript names the folder of the
-copy in the manifest field `core`, and then the path leads to that copy. The RFC uses the name `react-native/hostplatform/<Module>`. The published Babel preset
+copy in the manifest field `core`, and then the path leads to that copy. There, `<path>.<platform>.js`
+wins over `<path>.js`. The RFC uses the name `react-native/hostplatform/<Module>`. The published Babel preset
 shows a warning for each import from `react-native/`, so this fork uses another name.
 
 Use the resolver in `metro.config.js`:
@@ -165,7 +166,16 @@ module.exports = withHostPlatforms(config, {
 });
 ```
 
-iOS and Android need no entry in `platforms`. Jest always uses the iOS modules, and it needs the
+iOS and Android need no entry in `platforms`. A platform without an entry, for example `web`, cannot
+import a file of `react-native` that uses a platform module.
+
+A platform that replaces `Alert`, such as Windows, does not need `RCTAlertManager`. An app that builds
+Hermes from source must set `react { hermesCommand = ... }` in Gradle, because the published Gradle
+plugin looks for the compiler in `react-native/ReactAndroid`.
+
+`check-contract.js` fails if iOS, Android, or macOS loses one of its own optional modules.
+
+ Jest always uses the iOS modules, and it needs the
 `jest-preset` package of this repository.
 
 `PlatformTraits` says what a platform does, for example `nativeEventEmitterNeedsModule`. Use it in
