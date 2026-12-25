@@ -14,7 +14,7 @@ const path = require('node:path');
 
 // Package directories whose sources must be transformed rather than ignored.
 const RN = '(jest-)?react-native';
-const RN_SCOPE = '@react-native(-community)?';
+const RN_SCOPE = '(@react-native(-community)?|@rn-agnostic)';
 
 // Yarn pnpm-mode names every store entry `<flat-name>-<protocol>-<hash>`,
 // where `<protocol>` is how the package was resolved. `npm` is the only one
@@ -79,6 +79,12 @@ module.exports = {
     '^react-native/react-private-interface$': `${path.dirname(require.resolve('react-native'))}/src/react-private-interface.js`,
     '^react-native/setup-env$': `${path.dirname(require.resolve('react-native'))}/src/setup-env.js`,
     '^react-native/unstable-internals-do-not-use$': `${path.dirname(require.resolve('react-native'))}/src/unstable-internals-do-not-use.js`,
+    // Metro has a resolver for the modules of the platform. Jest uses iOS.
+    '^@rn-agnostic/hostplatform/(.*)$': [
+      '@rn-agnostic/ios/js/$1',
+      `${path.dirname(require.resolve('react-native'))}/hostplatform/unavailable/$1`,
+    ],
+    '^@rn-agnostic/core/(.*)$': `${path.dirname(require.resolve('react-native'))}/$1`,
     '^react-native($|/.*)': `${path.dirname(require.resolve('react-native'))}/$1`,
   },
   resolver: require.resolve('./jest/resolver.js'),

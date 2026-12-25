@@ -19,7 +19,8 @@ import type {
 import type {
   AccessibilityActionEvent,
   AccessibilityActionInfo,
-  AccessibilityRole, // [macOS]
+  AccessibilityRole,
+  // [macOS]
   AccessibilityState,
 } from './View/ViewAccessibility';
 

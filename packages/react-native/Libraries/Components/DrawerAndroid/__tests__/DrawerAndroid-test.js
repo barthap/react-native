@@ -16,7 +16,8 @@ const View = require('../../View/View').default;
  * comment suppresses an error found when Flow v0.99 was deployed. To see the
  * error, delete this comment and run Flow. */
 // $FlowFixMe[missing-platform-support]
-const DrawerLayoutAndroid = require('../DrawerLayoutAndroid.android').default;
+const DrawerLayoutAndroid =
+  require('@rn-agnostic/android/js/DrawerLayoutAndroid').default;
 const React = require('react');
 
 describe('<DrawerLayoutAndroid />', () => {

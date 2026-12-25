@@ -11,16 +11,16 @@
 import '@react-native/fantom/src/setUpDefaultReactNativeEnvironment';
 
 const {OS} = require('../../Utilities/Platform').default;
+const processColorArray = require('../processColorArray').default;
 const PlatformColorAndroid =
   // $FlowFixMe[missing-platform-support]
-  require('../PlatformColorValueTypes.android').PlatformColor;
+  require('@rn-agnostic/android/js/PlatformColorValueTypes').PlatformColor;
 const PlatformColorIOS =
   // $FlowFixMe[missing-platform-support]
-  require('../PlatformColorValueTypes.ios').PlatformColor;
+  require('@rn-agnostic/ios/js/PlatformColorValueTypes').PlatformColor;
 const DynamicColorIOS =
   // $FlowFixMe[missing-platform-support]
-  require('../PlatformColorValueTypesIOS.ios').DynamicColorIOS;
-const processColorArray = require('../processColorArray').default;
+  require('@rn-agnostic/ios/js/PlatformColorValueTypesIOS').DynamicColorIOS;
 
 const platformSpecific =
   OS === 'android'

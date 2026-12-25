@@ -72,6 +72,7 @@
     "flow",
     "gradle.properties",
     "gradle/libs.versions.toml",
+    "hostplatform",
     "index.js",
     "index.js.flow",
     "Libraries",

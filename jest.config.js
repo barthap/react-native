@@ -30,6 +30,12 @@ module.exports = {
     // `resolver.js` strips `exports`, so alias these subpaths to their `src/` impl.
     '^react-native/react-private-interface$':
       '<rootDir>/packages/react-native/src/react-private-interface.js',
+    // Metro has a resolver for the modules of the platform. Jest uses iOS.
+    '^@rn-agnostic/hostplatform/(.*)$': [
+      '<rootDir>/packages/react-native-ios/js/$1',
+      '<rootDir>/packages/react-native/hostplatform/unavailable/$1',
+    ],
+    '^@rn-agnostic/core/(.*)$': '<rootDir>/packages/react-native/$1',
     '^react-native/setup-env$':
       '<rootDir>/packages/react-native/src/setup-env.js',
     '^react-native/unstable-internals-do-not-use$':

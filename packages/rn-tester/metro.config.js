@@ -13,6 +13,9 @@
 const {getDefaultConfig} = require('@react-native/metro-config');
 const {mergeConfig} = require('metro-config');
 const path = require('node:path');
+const {
+  withHostPlatforms,
+} = require('react-native/scripts/host-platform/metro');
 
 /**
  * This cli config is needed for development purposes, e.g. for running
@@ -31,6 +34,8 @@ const config = {
     path.resolve(__dirname, '../normalize-color'),
     path.resolve(__dirname, '../polyfills'),
     path.resolve(__dirname, '../react-native'),
+    path.resolve(__dirname, '../react-native-android'),
+    path.resolve(__dirname, '../react-native-ios'),
     path.resolve(__dirname, '../virtualized-lists'),
     path.resolve(__dirname, '../react-native-popup-menu-android'),
     path.resolve(__dirname, '../react-native-test-library/apple'),
@@ -44,4 +49,6 @@ const config = {
   },
 };
 
-module.exports = mergeConfig(getDefaultConfig(__dirname), config);
+module.exports = withHostPlatforms(
+  mergeConfig(getDefaultConfig(__dirname), config),
+);

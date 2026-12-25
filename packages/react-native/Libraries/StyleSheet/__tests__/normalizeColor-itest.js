@@ -23,10 +23,10 @@ describe('iOS', () => {
   if (OS === 'ios') {
     const PlatformColor =
       // $FlowFixMe[missing-platform-support]
-      require('../PlatformColorValueTypes.ios').PlatformColor;
+      require('@rn-agnostic/ios/js/PlatformColorValueTypes').PlatformColor;
     const DynamicColorIOS =
       // $FlowFixMe[missing-platform-support]
-      require('../PlatformColorValueTypesIOS.ios').DynamicColorIOS;
+      require('@rn-agnostic/ios/js/PlatformColorValueTypesIOS').DynamicColorIOS;
 
     it('should normalize iOS PlatformColor colors', () => {
       const color = PlatformColor('systemRedColor');
@@ -87,7 +87,7 @@ describe('Android', () => {
   if (OS === 'android') {
     const PlatformColor =
       // $FlowFixMe[missing-platform-support]
-      require('../PlatformColorValueTypes.android').PlatformColor;
+      require('@rn-agnostic/android/js/PlatformColorValueTypes').PlatformColor;
 
     it('should normalize Android PlatformColor colors', () => {
       const color = PlatformColor('?attr/colorPrimary');

@@ -13,13 +13,13 @@ import '@react-native/fantom/src/setUpDefaultReactNativeEnvironment';
 import type {PlatformSelectSpec} from '../PlatformTypes';
 
 // $FlowFixMe[missing-platform-support]
-import PlatformAndroid from '../Platform.android';
+import PlatformAndroid from '@rn-agnostic/android/js/Platform';
 // $FlowFixMe[missing-platform-support]
-import PlatformIOS from '../Platform.ios';
+import PlatformIOS from '@rn-agnostic/ios/js/Platform';
 // [macOS
 // $FlowFixMe[missing-platform-support]
 // $FlowFixMe[cannot-resolve-module]
-import PlatformMacOS from '../Platform.macos';
+import PlatformMacOS from 'react-native-macos/js/Platform';
 // macOS]
 
 describe('Platform', () => {

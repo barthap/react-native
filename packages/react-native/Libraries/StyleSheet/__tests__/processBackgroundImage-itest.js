@@ -15,16 +15,16 @@ import type {BackgroundImageValue} from '../StyleSheetTypes';
 import processBackgroundImage from '../processBackgroundImage';
 
 const {OS} = require('../../Utilities/Platform').default;
+const processColor = require('../processColor').default;
 const PlatformColorAndroid =
   // $FlowFixMe[missing-platform-support]
-  require('../PlatformColorValueTypes.android').PlatformColor;
+  require('@rn-agnostic/android/js/PlatformColorValueTypes').PlatformColor;
 const PlatformColorIOS =
   // $FlowFixMe[missing-platform-support]
-  require('../PlatformColorValueTypes.ios').PlatformColor;
+  require('@rn-agnostic/ios/js/PlatformColorValueTypes').PlatformColor;
 const DynamicColorIOS =
   // $FlowFixMe[missing-platform-support]
-  require('../PlatformColorValueTypesIOS.ios').DynamicColorIOS;
-const processColor = require('../processColor').default;
+  require('@rn-agnostic/ios/js/PlatformColorValueTypesIOS').DynamicColorIOS;
 
 describe('processBackgroundImage', () => {
   it('should process a simple linear gradient string', () => {

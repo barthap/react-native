@@ -17,6 +17,10 @@ import type {ConfigT, InputConfigT} from 'metro-config';
 const {getDefaultConfig} = require('@react-native/metro-config');
 const {mergeConfig} = require('metro-config');
 const path = require('node:path');
+const {
+  withHostPlatforms,
+  // $FlowExpectedError[untyped-import]
+} = require('react-native/scripts/host-platform/metro');
 
 const rnTesterConfig = getDefaultConfig(
   path.resolve('../../../packages/rn-tester'),
@@ -74,6 +78,8 @@ const config /*: InputConfigT */ = {
       : [],
 };
 
-const mergedConfig /*: ConfigT */ = mergeConfig(rnTesterConfig, config);
+const mergedConfig /*: ConfigT */ = withHostPlatforms(
+  mergeConfig(rnTesterConfig, config),
+);
 
 module.exports = mergedConfig;

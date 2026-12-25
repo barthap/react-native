@@ -6,6 +6,7 @@
   "license": "MIT",
   "files": [
     "hostplatform",
+    "js",
     "ReactAndroid",
     "!ReactAndroid/.cxx",
     "!ReactAndroid/build",
@@ -22,10 +23,14 @@
     "!**/__tests__/**",
     "!**/__typetests__/**"
   ],
+  "dependencies": {
+    "nullthrows": "^1.1.1"
+  },
   "reactNative": {
     "platform": {
       "name": "android",
       "hostPlatform": "./hostplatform",
+      "js": "./js",
       "libraries": {
         "hermes/executor": {
           "links": [

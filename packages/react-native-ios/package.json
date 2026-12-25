@@ -6,6 +6,7 @@
   "license": "MIT",
   "files": [
     "hostplatform",
+    "js",
     "Libraries",
     "React",
     "!React/Fabric/RCTThirdPartyFabricComponentsProvider.*",
@@ -20,10 +21,14 @@
     "!**/__tests__/**",
     "!**/__typetests__/**"
   ],
+  "dependencies": {
+    "invariant": "^2.2.4"
+  },
   "reactNative": {
     "platform": {
       "name": "ios",
       "hostPlatform": "./hostplatform",
+      "js": "./js",
       "base": "./ReactApple",
       "libraries": {
         "react/nativemodule/samples": {

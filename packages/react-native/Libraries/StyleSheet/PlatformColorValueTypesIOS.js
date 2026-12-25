@@ -10,6 +10,9 @@
 
 import type {ColorValue} from './StyleSheet';
 
+// $FlowFixMe[cannot-resolve-module] Metro finds the module of the platform.
+import * as HostPlatformColor from '@rn-agnostic/hostplatform/PlatformColorValueTypesIOS';
+
 export type DynamicColorIOSTuple = {
   light: ColorValue,
   dark: ColorValue,
@@ -23,6 +26,5 @@ export type DynamicColorIOSTuple = {
  * @param tuple Colors you want to use for "light mode" and "dark mode"
  * @platform ios
  */
-export const DynamicColorIOS = (tuple: DynamicColorIOSTuple): ColorValue => {
-  throw new Error('DynamicColorIOS is not available on this platform.');
-};
+export const DynamicColorIOS: (tuple: DynamicColorIOSTuple) => ColorValue =
+  HostPlatformColor.DynamicColorIOS;

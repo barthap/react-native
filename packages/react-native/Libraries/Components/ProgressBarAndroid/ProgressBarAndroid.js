@@ -13,7 +13,8 @@
 import type {HostInstance} from '../../../src/private/types/HostInstance';
 import type {ProgressBarAndroidProps} from './ProgressBarAndroidTypes';
 
-import Platform from '../../Utilities/Platform';
+// $FlowFixMe[cannot-resolve-module] Metro finds the module of the platform.
+import HostProgressBarAndroid from '@rn-agnostic/hostplatform/ProgressBarAndroid';
 
 export type ProgressBarAndroidInstance = HostInstance;
 
@@ -31,16 +32,9 @@ type Omit<T, K> = T extends any ? Pick<T, Exclude<keyof T, K>> : T;
  * @see https://github.com/react-native-community/progress-bar-android
  * @deprecated
  */
-let ProgressBarAndroid: component(
+const ProgressBarAndroid: component(
   ref?: React.RefSetter<ProgressBarAndroidInstance>,
   ...props: Omit<ProgressBarAndroidProps, empty>
-);
-
-if (Platform.OS === 'android') {
-  ProgressBarAndroid = require('./ProgressBarAndroid').default;
-} else {
-  ProgressBarAndroid = require('../UnimplementedViews/UnimplementedView')
-    .default as $FlowFixMe;
-}
+) = HostProgressBarAndroid;
 
 export default ProgressBarAndroid;

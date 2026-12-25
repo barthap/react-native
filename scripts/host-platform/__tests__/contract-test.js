@@ -14,6 +14,7 @@ const {
   BINDINGS_DIRS,
   REACT_COMMON,
   findBypasses,
+  findMissingModules,
   findPlatformChecks,
   findPoints,
 } = require('../check-contract');
@@ -425,5 +426,27 @@ test('a bypass is reported with its file and line', () => {
     'react/a/Shared.h:3: react/renderer/graphics/HostFloatBindings.h',
     'react/a/Shared.h:4: react/renderer/components/view/HostPlatformViewProps.h',
     'react/a/Shared.h:5: Float.h',
+  ]);
+});
+
+test('every platform has the JavaScript modules that shared code imports', () => {
+  expect(findMissingModules()).toEqual([]);
+});
+
+test('a missing JavaScript module is reported with its platform', () => {
+  write(
+    'Libraries/Clock.js',
+    "import Clock from '@rn-agnostic/hostplatform/Clock';\n",
+  );
+  write(
+    'Libraries/Light.js',
+    "export * from '@rn-agnostic/hostplatform/Light';\n",
+  );
+  write('hostplatform/unavailable/Light.js', '');
+
+  expect(findMissingModules(dir)).toEqual([
+    'ios has no js/Clock.js',
+    'macos has no js/Clock.js',
+    'android has no js/Clock.js',
   ]);
 });

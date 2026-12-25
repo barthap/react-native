@@ -8,20 +8,15 @@
  * @format
  */
 
-import Platform from '../Utilities/Platform';
+// $FlowFixMe[cannot-resolve-module] Metro finds the module of the platform.
+import HostSettings from '@rn-agnostic/hostplatform/Settings';
 
-let Settings: {
+const Settings: {
   get<T = unknown>(key: string): ?T,
   set(settings: {[string]: unknown, ...}): void,
   watchKeys(keys: string | Array<string>, callback: () => void): number,
   clearWatch(watchId: number): void,
   ...
-};
-
-if (Platform.OS === 'ios') {
-  Settings = require('./Settings').default;
-} else {
-  Settings = require('./SettingsFallback').default;
-}
+} = HostSettings;
 
 export default Settings;

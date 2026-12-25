@@ -11,6 +11,8 @@
     "platform": {
       "name": "macos",
       "hostPlatform": "./hostplatform",
+      "js": "./js",
+      "extends": "@rn-agnostic/ios",
       "base": "@rn-agnostic/ios/ReactApple",
       "libraries": {
         "react/nativemodule/samples": {
