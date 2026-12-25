@@ -169,14 +169,17 @@ module.exports = withHostPlatforms(config, {
 iOS and Android need no entry in `platforms`. A platform without an entry, for example `web`, cannot
 import a file of `react-native` that uses a platform module.
 
-A platform that replaces `Alert`, such as Windows, does not need `RCTAlertManager`. An app that builds
+A platform that replaces `Alert`, such as Windows, does not need `RCTAlertManager`, if `react-native`
+leads to the package of that platform. An app that builds
 Hermes from source must set `react { hermesCommand = ... }` in Gradle, because the published Gradle
 plugin looks for the compiler in `react-native/ReactAndroid`.
 
 `check-contract.js` fails if iOS, Android, or macOS loses one of its own optional modules.
 
  Jest always uses the iOS modules, and it needs the
-`jest-preset` package of this repository.
+`jest-preset` package of this repository. `pack-preview.sh` packs it. A platform that runs its own
+Jest tests maps `@rn-agnostic/hostplatform/*` to its `js` folder, and then to
+`react-native/hostplatform/unavailable`.
 
 `PlatformTraits` says what a platform does, for example `nativeEventEmitterNeedsModule`. Use it in
 shared code instead of a list of platform names. A platform must export every trait. Nothing
