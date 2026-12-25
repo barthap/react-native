@@ -17,6 +17,7 @@ import type {ConfigT} from 'metro-config';
 const {getDefaultConfig} = require('@react-native/metro-config');
 const {mergeConfig} = require('metro-config');
 const path = require('node:path');
+// $FlowFixMe[untyped-import] The apps load this file without a build step.
 const {withHostPlatforms} = require('./scripts/host-platform/metro');
 
 /**
