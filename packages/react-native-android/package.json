@@ -14,7 +14,13 @@
     "!ReactAndroid/hermes-engine/.cxx",
     "!ReactAndroid/hermes-engine/build",
     "!ReactAndroid/src/main/third-party",
-    "!ReactAndroid/src/test"
+    "!ReactAndroid/src/test",
+    "!**/__docs__/**",
+    "!**/__fixtures__/**",
+    "!**/__flowtests__/**",
+    "!**/__mocks__/**",
+    "!**/__tests__/**",
+    "!**/__typetests__/**"
   ],
   "reactNative": {
     "platform": {

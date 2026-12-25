@@ -12,7 +12,13 @@
     "ReactApple",
     "React-Core.podspec",
     "React-hostplatform.podspec",
-    "react-native.config.js"
+    "react-native.config.js",
+    "!**/__docs__/**",
+    "!**/__fixtures__/**",
+    "!**/__flowtests__/**",
+    "!**/__mocks__/**",
+    "!**/__tests__/**",
+    "!**/__typetests__/**"
   ],
   "reactNative": {
     "platform": {
