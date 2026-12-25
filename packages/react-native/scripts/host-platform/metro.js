@@ -31,15 +31,19 @@ function resolvePackage(name, from) {
   );
 }
 
+function readPlatform(packageRoot) {
+  return JSON.parse(
+    fs.readFileSync(path.join(packageRoot, 'package.json'), 'utf8'),
+  ).reactNative.platform;
+}
+
 /**
  * The folders with the JavaScript modules of a platform: its own folder, and
  * then the folders of the platforms that it extends.
  */
 function getModuleFolders(packageName, from) {
   const packageRoot = resolvePackage(packageName, from);
-  const {platform} = JSON.parse(
-    fs.readFileSync(path.join(packageRoot, 'package.json'), 'utf8'),
-  ).reactNative;
+  const platform = readPlatform(packageRoot);
   return [
     ...(platform.js != null ? [path.join(packageRoot, platform.js)] : []),
     ...(platform.extends != null
@@ -64,15 +68,26 @@ function withHostPlatforms(config, options = {}) {
     return resolvePackage('react-native', projectRoot);
   }
 
-  function getFolders(platform) {
+  function getPackageName(platform) {
     if (platforms[platform] == null) {
       throw new Error(
         `No host platform package for "${platform}". Add it to the platforms of withHostPlatforms in metro.config.js.`,
       );
     }
+    return platforms[platform];
+  }
+
+  // React Native Windows has its own copy of the shared JavaScript.
+  function getCore(platform) {
+    const packageRoot = resolvePackage(getPackageName(platform), projectRoot);
+    const {core} = readPlatform(packageRoot);
+    return core != null ? path.join(packageRoot, core) : getReactNative();
+  }
+
+  function getFolders(platform) {
     if (!foldersByPlatform.has(platform)) {
       foldersByPlatform.set(platform, [
-        ...getModuleFolders(platforms[platform], projectRoot),
+        ...getModuleFolders(getPackageName(platform), projectRoot),
         path.join(getReactNative(), 'hostplatform', 'unavailable'),
       ]);
     }
@@ -82,9 +97,9 @@ function withHostPlatforms(config, options = {}) {
   function resolveRequest(context, moduleName, platform) {
     if (moduleName.startsWith(CORE_PREFIX)) {
       const file = `${moduleName.slice(CORE_PREFIX.length)}.js`;
-      const filePath = path.join(getReactNative(), file);
+      const filePath = path.join(getCore(platform), file);
       if (!fs.existsSync(filePath)) {
-        throw new Error(`react-native has no file ${file}.`);
+        throw new Error(`The core has no file ${file}.`);
       }
       return {type: 'sourceFile', filePath};
     }

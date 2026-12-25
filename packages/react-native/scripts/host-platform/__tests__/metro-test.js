@@ -120,7 +120,24 @@ describe('withHostPlatforms', () => {
       resolve('@rn-agnostic/core/Libraries/Image/ImageTypes.flow', 'ios'),
     ).toBe('node_modules/react-native/Libraries/Image/ImageTypes.flow.js');
     expect(() => resolve('@rn-agnostic/core/Libraries/Missing', 'ios')).toThrow(
-      'react-native has no file Libraries/Missing.js.',
+      'The core has no file Libraries/Missing.js.',
+    );
+  });
+
+  it('uses the copy of the core that a platform package has', () => {
+    writePlatform('react-native-windows', {name: 'windows', core: '.'}, []);
+    write('node_modules/react-native-windows/Libraries/View.js');
+    write('node_modules/react-native/Libraries/View.js');
+    const options = {
+      platforms: {macos: 'react-native-macos', windows: 'react-native-windows'},
+    };
+    const request = '@rn-agnostic/core/Libraries/View';
+
+    expect(resolve(request, 'windows', {options})).toBe(
+      'node_modules/react-native-windows/Libraries/View.js',
+    );
+    expect(resolve(request, 'macos', {options})).toBe(
+      'node_modules/react-native/Libraries/View.js',
     );
   });
 

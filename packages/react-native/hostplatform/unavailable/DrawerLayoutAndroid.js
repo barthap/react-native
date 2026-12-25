@@ -8,6 +8,6 @@
  * @format
  */
 
-import DrawerLayoutAndroidFallback from '../../Libraries/Components/DrawerAndroid/DrawerLayoutAndroidFallback';
+import DrawerLayoutAndroidFallback from '@rn-agnostic/core/Libraries/Components/DrawerAndroid/DrawerLayoutAndroidFallback';
 
 export default DrawerLayoutAndroidFallback;

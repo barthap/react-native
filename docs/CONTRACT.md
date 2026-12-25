@@ -129,6 +129,47 @@ Limits of this layout:
 - `Package.swift` and the scripts in `scripts/ios-prebuild` and `scripts/swiftpm` still expect
   the old Apple folders. Build the core from source (`RCT_USE_PREBUILT_RNCORE=0`).
 
+## JavaScript modules
+
+`react-native` has no `.ios.js`, `.android.js`, or `.macos.js` file. Shared code imports
+`@rn-agnostic/hostplatform/<Module>`, and a Metro resolver finds the module of the platform:
+
+1. `js/<Module>.js` in the package of the platform. `js` in the manifest is this folder.
+2. The same file in the platform that `extends` in the manifest names. macOS extends iOS.
+3. `react-native/hostplatform/unavailable/<Module>.js`, for an optional module.
+
+If no file exists, the bundle fails, and the error names the platform and the module.
+
+- Required modules: `BackHandler`, `BaseViewConfig`, `Image`, `Platform`,
+  `PlatformColorValueTypes`, `RCTAlertManager`, `RCTNetworking`,
+  `ReactDevToolsSettingsManager`, `legacySendAccessibilityEvent`.
+- Optional modules: `DrawerLayoutAndroid`, `PlatformColorValueTypesIOS`,
+  `PlatformColorValueTypesMacOS`, `ProgressBarAndroid`, `Settings`, `ToastAndroid`.
+
+The contract of a required module is the `.js.flow` file next to the shared module, for example
+`Libraries/Utilities/Platform.js.flow`. Flow compares the iOS and Android modules with it in
+`scripts/host-platform/js-contract.js`. Flow does not check the macOS modules.
+
+A platform module imports a file of the core as `@rn-agnostic/core/<path>`. App code must not use
+this path. A platform package with its own copy of the shared JavaScript names the folder of the
+copy in the manifest field `core`, and then the path leads to that copy. The RFC uses the name `react-native/hostplatform/<Module>`. The published Babel preset
+shows a warning for each import from `react-native/`, so this fork uses another name.
+
+Use the resolver in `metro.config.js`:
+
+```js
+const {withHostPlatforms} = require('react-native/scripts/host-platform/metro');
+
+module.exports = withHostPlatforms(config, {
+  platforms: {macos: 'react-native-macos'},
+});
+```
+
+iOS and Android need no entry in `platforms`. Jest always uses the iOS modules, and it needs the
+`jest-preset` package of this repository.
+
+`Platform.OS` checks in shared JavaScript are not host points yet.
+
 ## Select a platform
 
 - CMake: pass `-DRN_HOST_PLATFORM_MANIFEST=<package.json>`. There is no default.

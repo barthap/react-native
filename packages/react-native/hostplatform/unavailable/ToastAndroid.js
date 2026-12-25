@@ -8,6 +8,6 @@
  * @format
  */
 
-import ToastAndroidFallback from '../../Libraries/Components/ToastAndroid/ToastAndroidFallback';
+import ToastAndroidFallback from '@rn-agnostic/core/Libraries/Components/ToastAndroid/ToastAndroidFallback';
 
 export default ToastAndroidFallback;

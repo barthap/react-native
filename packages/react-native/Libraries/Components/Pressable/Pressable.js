@@ -31,8 +31,8 @@ import type {ViewProps} from '../View/ViewPropTypes';
 import {PressabilityDebugView} from '../../Pressability/PressabilityDebug';
 import usePressability from '../../Pressability/usePressability';
 import {type RectOrSize} from '../../StyleSheet/Rect';
-import Platform from '../../Utilities/Platform'; // [macOS]
 import useMergeRefs from '../../Utilities/useMergeRefs';
+import Platform from '../../Utilities/Platform'; // [macOS]
 import View from '../View/View';
 import useAndroidRippleForView, {
   type PressableAndroidRippleConfig,

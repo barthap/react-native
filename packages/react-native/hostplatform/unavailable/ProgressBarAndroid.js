@@ -8,6 +8,6 @@
  * @format
  */
 
-import UnimplementedView from '../../Libraries/Components/UnimplementedViews/UnimplementedView';
+import UnimplementedView from '@rn-agnostic/core/Libraries/Components/UnimplementedViews/UnimplementedView';
 
 export default UnimplementedView;

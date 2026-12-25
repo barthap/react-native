@@ -8,6 +8,6 @@
  * @format
  */
 
-import SettingsFallback from '../../Libraries/Settings/SettingsFallback';
+import SettingsFallback from '@rn-agnostic/core/Libraries/Settings/SettingsFallback';
 
 export default SettingsFallback;
