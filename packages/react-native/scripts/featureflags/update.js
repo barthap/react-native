@@ -39,6 +39,8 @@ export default function update(verifyUnchanged: boolean): void {
       ),
       androidPath: path.join(
         REACT_NATIVE_PACKAGE_ROOT,
+        '..',
+        'react-native-android',
         'ReactAndroid',
         'src',
         'main',
@@ -51,6 +53,8 @@ export default function update(verifyUnchanged: boolean): void {
       ),
       androidJniPath: path.join(
         REACT_NATIVE_PACKAGE_ROOT,
+        '..',
+        'react-native-android',
         'ReactAndroid',
         'src',
         'main',

@@ -23,6 +23,18 @@ include(
     ":private:react-native-fantom",
 )
 
+// The Android platform package has the ReactAndroid project. The project path stays the same,
+// because apps and libraries use it.
+val reactAndroidDir = file("packages/react-native-android/ReactAndroid")
+
+project(":packages:react-native:ReactAndroid").projectDir = reactAndroidDir
+
+project(":packages:react-native:ReactAndroid:hermes-engine").projectDir =
+    File(reactAndroidDir, "hermes-engine")
+
+project(":packages:react-native:ReactAndroid:external-artifacts").projectDir =
+    File(reactAndroidDir, "external-artifacts")
+
 includeBuild("packages/gradle-plugin/")
 
 dependencyResolutionManagement {

@@ -4,6 +4,18 @@
   "private": true,
   "description": "Android host platform for React Native",
   "license": "MIT",
+  "files": [
+    "hostplatform",
+    "ReactAndroid",
+    "!ReactAndroid/.cxx",
+    "!ReactAndroid/build",
+    "!ReactAndroid/external-artifacts/artifacts",
+    "!ReactAndroid/external-artifacts/build",
+    "!ReactAndroid/hermes-engine/.cxx",
+    "!ReactAndroid/hermes-engine/build",
+    "!ReactAndroid/src/main/third-party",
+    "!ReactAndroid/src/test"
+  ],
   "reactNative": {
     "platform": {
       "name": "android",

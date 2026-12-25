@@ -19,10 +19,11 @@ const {promises: fs} = require('node:fs');
 const path = require('node:path');
 const {parseArgs} = require('node:util');
 
-const GRADLE_FILE_PATH = path.join(
-  REPO_ROOT,
+// Apps and libraries read the first file. The Android build reads the second file.
+const GRADLE_FILE_PATHS = [
   'packages/react-native/ReactAndroid/gradle.properties',
-);
+  'packages/react-native-android/ReactAndroid/gradle.properties',
+].map(file => path.join(REPO_ROOT, file));
 
 const config = {
   options: {
@@ -93,7 +94,7 @@ function updateSourceFiles(
     fs.writeFile(
       path.join(
         REPO_ROOT,
-        'packages/react-native/ReactAndroid/src/main/java/com/facebook/react/modules/systeminfo/ReactNativeVersion.kt',
+        'packages/react-native-android/ReactAndroid/src/main/java/com/facebook/react/modules/systeminfo/ReactNativeVersion.kt',
       ),
       require('./templates/ReactNativeVersion.kt-template')(templateData),
     ),
@@ -153,12 +154,13 @@ function updateTestFiles(
 }
 
 async function updateGradleFile(version /*: string */) /*: Promise<void> */ {
-  const contents = await fs.readFile(GRADLE_FILE_PATH, 'utf-8');
-
-  return fs.writeFile(
-    GRADLE_FILE_PATH,
-    contents.replace(/^VERSION_NAME=.*/, `VERSION_NAME=${version}`),
-  );
+  for (const file of GRADLE_FILE_PATHS) {
+    const contents = await fs.readFile(file, 'utf-8');
+    await fs.writeFile(
+      file,
+      contents.replace(/^VERSION_NAME=.*/m, `VERSION_NAME=${version}`),
+    );
+  }
 }
 
 module.exports = {

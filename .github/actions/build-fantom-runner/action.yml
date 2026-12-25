@@ -31,9 +31,9 @@ runs:
       with:
         path: /github/home/.cache/ccache
         key: v2-ccache-fantom-${{ github.job }}-${{ github.ref }}-${{ hashFiles(
-          'packages/react-native/ReactAndroid/**/*.cpp',
-          'packages/react-native/ReactAndroid/**/*.h',
-          'packages/react-native/ReactAndroid/**/CMakeLists.txt',
+          'packages/react-native-android/ReactAndroid/**/*.cpp',
+          'packages/react-native-android/ReactAndroid/**/*.h',
+          'packages/react-native-android/ReactAndroid/**/CMakeLists.txt',
           'packages/react-native/ReactCommon/**/*.cpp',
           'packages/react-native/ReactCommon/**/*.h',
           'packages/react-native/ReactCommon/**/CMakeLists.txt',
@@ -68,9 +68,9 @@ runs:
       with:
         path: /github/home/.cache/ccache
         key: v2-ccache-fantom-${{ github.job }}-${{ github.ref }}-${{ hashFiles(
-          'packages/react-native/ReactAndroid/**/*.cpp',
-          'packages/react-native/ReactAndroid/**/*.h',
-          'packages/react-native/ReactAndroid/**/CMakeLists.txt',
+          'packages/react-native-android/ReactAndroid/**/*.cpp',
+          'packages/react-native-android/ReactAndroid/**/*.h',
+          'packages/react-native-android/ReactAndroid/**/CMakeLists.txt',
           'packages/react-native/ReactCommon/**/*.cpp',
           'packages/react-native/ReactCommon/**/*.h',
           'packages/react-native/ReactCommon/**/CMakeLists.txt',
@@ -83,7 +83,7 @@ runs:
       run: ccache -s -v
     - name: Copy shared libraries
       shell: bash
-      run: cp packages/react-native/ReactAndroid/hermes-engine/build/hermes/lib/libhermesvm.so private/react-native-fantom/build/tester/
+      run: cp packages/react-native-android/ReactAndroid/hermes-engine/build/hermes/lib/libhermesvm.so private/react-native-fantom/build/tester/
     - name: Upload Fantom Runner binary
       uses: ./.github/actions/upload-artifact
       with:

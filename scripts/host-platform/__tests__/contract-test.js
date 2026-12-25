@@ -91,7 +91,7 @@ function compile(point) {
 function includeDirs(manifest, {without = []} = {}) {
   const thirdParty = path.join(
     ROOT,
-    'packages/react-native/ReactAndroid/build/third-party-ndk',
+    'packages/react-native-android/ReactAndroid/build/third-party-ndk',
   );
   const folders = [
     path.join(ROOT, 'private/react-native-fantom/build/third-party/folly'),

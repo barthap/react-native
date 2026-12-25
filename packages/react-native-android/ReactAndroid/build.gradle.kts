@@ -37,20 +37,17 @@ val downloadsDir =
       File("$buildDir/downloads")
     }
 val thirdPartyNdkDir = File("$buildDir/third-party-ndk")
-val reactNativeRootDir = projectDir.parent
+
+// The core package. An app builds it as the root project, this repository has it in packages/.
+val reactNativeRootDir =
+    if (rootProject.name == "react-native-build-from-source") rootDir.canonicalPath
+    else File(rootDir, "packages/react-native").canonicalPath
+
+extra["react_native_root_dir"] = reactNativeRootDir
 
 // The package.json of the host platform. It lists what the platform supplies for each
 // ReactCommon library. See ReactCommon/cmake-utils/react-native-host-platform.cmake.
-val hostPlatformManifest =
-    providers
-        .exec {
-          workingDir(File(reactNativeRootDir).canonicalFile)
-          commandLine("node", "-p", "require.resolve('@rn-agnostic/android/package.json')")
-        }
-        .standardOutput
-        .asText
-        .get()
-        .trim()
+val hostPlatformManifest = File(projectDir.parentFile, "package.json").canonicalPath
 
 @Suppress("UNCHECKED_CAST")
 fun hostPlatformHeaders(library: String): Array<Pair<String, String>> {
@@ -61,7 +58,7 @@ fun hostPlatformHeaders(library: String): Array<Pair<String, String>> {
   return entry
       .getOrDefault("includeDirs", emptyList())
       .filterNot { it.startsWith("./") }
-      .map { Pair("../ReactCommon/$library/$it/", "") }
+      .map { Pair("$reactNativeRootDir/ReactCommon/$library/$it/", "") }
       .toTypedArray()
 }
 
@@ -114,13 +111,13 @@ val preparePrefab by
       // migrate one library at a time.
       input.set(
           listOf(
-              PrefabPreprocessingEntry("jsi", Pair("../ReactCommon/jsi/", "")),
+              PrefabPreprocessingEntry("jsi", Pair("$reactNativeRootDir/ReactCommon/jsi/", "")),
               PrefabPreprocessingEntry(
                   "reactnative",
                   listOf(
                       // hermes_executor
                       // This prefab targets is used by Expo & Reanimated
-                      Pair("../ReactCommon/hermes/inspector-modern/", "hermes/inspector-modern/"),
+                      Pair("$reactNativeRootDir/ReactCommon/hermes/inspector-modern/", "hermes/inspector-modern/"),
                       // fabricjni
                       Pair("src/main/jni/react/fabric", "react/fabric/"),
                       Pair(
@@ -132,9 +129,9 @@ val preparePrefab by
                       // glog
                       Pair(File(buildDir, "third-party-ndk/glog/exported/").absolutePath, ""),
                       // jsiinpsector
-                      Pair("../ReactCommon/jsinspector-modern/", "jsinspector-modern/"),
+                      Pair("$reactNativeRootDir/ReactCommon/jsinspector-modern/", "jsinspector-modern/"),
                       // jsitooling
-                      Pair("../ReactCommon/jsitooling/", ""),
+                      Pair("$reactNativeRootDir/ReactCommon/jsitooling/", ""),
                       // mapbufferjni
                       Pair("src/main/jni/react/mapbuffer", ""),
                       // turbomodulejsijni
@@ -143,111 +140,111 @@ val preparePrefab by
                       Pair(File(buildDir, "generated/source/codegen/jni/").absolutePath, ""),
                       // reactnativejni
                       Pair("src/main/jni/react/jni", "react/jni/"),
-                      Pair("../ReactCommon/cxxreact/", "cxxreact/"),
-                      Pair("../ReactCommon/cxxreact/React/", "React/"),
+                      Pair("$reactNativeRootDir/ReactCommon/cxxreact/", "cxxreact/"),
+                      Pair("$reactNativeRootDir/ReactCommon/cxxreact/React/", "React/"),
                       // react_featureflags
-                      Pair("../ReactCommon/react/featureflags/", "react/featureflags/"),
+                      Pair("$reactNativeRootDir/ReactCommon/react/featureflags/", "react/featureflags/"),
                       // react_devtoolsruntimesettings
                       Pair(
-                          "../ReactCommon/react/devtoolsruntimesettings/",
+                          "$reactNativeRootDir/ReactCommon/react/devtoolsruntimesettings/",
                           "react/devtoolsruntimesettings/",
                       ),
                       // react_renderer_animations
                       Pair(
-                          "../ReactCommon/react/renderer/animations/",
+                          "$reactNativeRootDir/ReactCommon/react/renderer/animations/",
                           "react/renderer/animations/",
                       ),
                       // react_renderer_bridging
-                      Pair("../ReactCommon/react/renderer/bridging/", "react/renderer/bridging/"),
+                      Pair("$reactNativeRootDir/ReactCommon/react/renderer/bridging/", "react/renderer/bridging/"),
                       // react_renderer_componentregistry
                       Pair(
-                          "../ReactCommon/react/renderer/componentregistry/",
+                          "$reactNativeRootDir/ReactCommon/react/renderer/componentregistry/",
                           "react/renderer/componentregistry/",
                       ),
-                      Pair("../ReactCommon/react/renderer/componentregistry/React/", "React/"),
+                      Pair("$reactNativeRootDir/ReactCommon/react/renderer/componentregistry/React/", "React/"),
                       // react_renderer_consistency
                       Pair(
-                          "../ReactCommon/react/renderer/consistency/",
+                          "$reactNativeRootDir/ReactCommon/react/renderer/consistency/",
                           "react/renderer/consistency/",
                       ),
                       // react_renderer_core
-                      Pair("../ReactCommon/react/renderer/core/", "react/renderer/core/"),
-                      Pair("../ReactCommon/react/renderer/core/React/", "React/"),
+                      Pair("$reactNativeRootDir/ReactCommon/react/renderer/core/", "react/renderer/core/"),
+                      Pair("$reactNativeRootDir/ReactCommon/react/renderer/core/React/", "React/"),
                       // react_renderer_css
-                      Pair("../ReactCommon/react/renderer/css/", "react/renderer/css/"),
+                      Pair("$reactNativeRootDir/ReactCommon/react/renderer/css/", "react/renderer/css/"),
                       // react_debug
-                      Pair("../ReactCommon/react/debug/", "react/debug/"),
-                      Pair("../ReactCommon/react/debug/React/", "React/"),
+                      Pair("$reactNativeRootDir/ReactCommon/react/debug/", "react/debug/"),
+                      Pair("$reactNativeRootDir/ReactCommon/react/debug/React/", "React/"),
                       // react_renderer_debug
-                      Pair("../ReactCommon/react/renderer/debug/", "react/renderer/debug/"),
-                      Pair("../ReactCommon/react/renderer/debug/React/", "React/"),
+                      Pair("$reactNativeRootDir/ReactCommon/react/renderer/debug/", "react/renderer/debug/"),
+                      Pair("$reactNativeRootDir/ReactCommon/react/renderer/debug/React/", "React/"),
                       // react_renderer_graphics
-                      Pair("../ReactCommon/react/renderer/graphics/", "react/renderer/graphics/"),
-                      Pair("../ReactCommon/react/renderer/graphics/React/", "React/"),
+                      Pair("$reactNativeRootDir/ReactCommon/react/renderer/graphics/", "react/renderer/graphics/"),
+                      Pair("$reactNativeRootDir/ReactCommon/react/renderer/graphics/React/", "React/"),
                       *hostPlatformHeaders("react/renderer/graphics"),
                       // react_renderer_imagemanager
                       Pair(
-                          "../ReactCommon/react/renderer/imagemanager/",
+                          "$reactNativeRootDir/ReactCommon/react/renderer/imagemanager/",
                           "react/renderer/imagemanager/",
                       ),
-                      Pair("../ReactCommon/react/renderer/imagemanager/React/", "React/"),
+                      Pair("$reactNativeRootDir/ReactCommon/react/renderer/imagemanager/React/", "React/"),
                       *hostPlatformHeaders("react/renderer/imagemanager"),
                       // react_renderer_mounting
-                      Pair("../ReactCommon/react/renderer/mounting/", "react/renderer/mounting/"),
+                      Pair("$reactNativeRootDir/ReactCommon/react/renderer/mounting/", "react/renderer/mounting/"),
                       // react_renderer_scheduler
-                      Pair("../ReactCommon/react/renderer/scheduler/", "react/renderer/scheduler/"),
+                      Pair("$reactNativeRootDir/ReactCommon/react/renderer/scheduler/", "react/renderer/scheduler/"),
                       // react_renderer_uimanager
-                      Pair("../ReactCommon/react/renderer/uimanager/", "react/renderer/uimanager/"),
+                      Pair("$reactNativeRootDir/ReactCommon/react/renderer/uimanager/", "react/renderer/uimanager/"),
                       // react_utils
-                      Pair("../ReactCommon/react/utils/", "react/utils/"),
+                      Pair("$reactNativeRootDir/ReactCommon/react/utils/", "react/utils/"),
                       *hostPlatformHeaders("react/utils"),
-                      Pair("../ReactCommon/react/utils/React/", "React/"),
+                      Pair("$reactNativeRootDir/ReactCommon/react/utils/React/", "React/"),
                       // rrc_image
                       Pair(
-                          "../ReactCommon/react/renderer/components/image/",
+                          "$reactNativeRootDir/ReactCommon/react/renderer/components/image/",
                           "react/renderer/components/image/",
                       ),
-                      Pair("../ReactCommon/react/renderer/components/image/React/", "React/"),
+                      Pair("$reactNativeRootDir/ReactCommon/react/renderer/components/image/React/", "React/"),
                       // rrc_view
                       Pair(
-                          "../ReactCommon/react/renderer/components/view/",
+                          "$reactNativeRootDir/ReactCommon/react/renderer/components/view/",
                           "react/renderer/components/view/",
                       ),
                       Pair(
-                          "../ReactCommon/react/renderer/components/view/React/",
+                          "$reactNativeRootDir/ReactCommon/react/renderer/components/view/React/",
                           "React/",
                       ),
                       *hostPlatformHeaders("react/renderer/components/view"),
                       // rrc_root
                       Pair(
-                          "../ReactCommon/react/renderer/components/root/",
+                          "$reactNativeRootDir/ReactCommon/react/renderer/components/root/",
                           "react/renderer/components/root/",
                       ),
                       // runtimeexecutor
-                      Pair("../ReactCommon/runtimeexecutor/", ""),
+                      Pair("$reactNativeRootDir/ReactCommon/runtimeexecutor/", ""),
                       *hostPlatformHeaders("runtimeexecutor"),
                       // bindings of the host platform
                       Pair(File(File(hostPlatformManifest).parentFile, "hostplatform/").absolutePath, ""),
-                      Pair("../ReactCommon/runtimeexecutor/React/", "React/"),
+                      Pair("$reactNativeRootDir/ReactCommon/runtimeexecutor/React/", "React/"),
                       // react_renderer_textlayoutmanager
                       Pair(
-                          "../ReactCommon/react/renderer/textlayoutmanager/",
+                          "$reactNativeRootDir/ReactCommon/react/renderer/textlayoutmanager/",
                           "react/renderer/textlayoutmanager/",
                       ),
                       *hostPlatformHeaders("react/renderer/textlayoutmanager"),
                       // rrc_text
                       Pair(
-                          "../ReactCommon/react/renderer/components/text/",
+                          "$reactNativeRootDir/ReactCommon/react/renderer/components/text/",
                           "react/renderer/components/text/",
                       ),
                       *hostPlatformHeaders("react/renderer/components/text"),
                       Pair(
-                          "../ReactCommon/react/renderer/attributedstring",
+                          "$reactNativeRootDir/ReactCommon/react/renderer/attributedstring",
                           "react/renderer/attributedstring",
                       ),
                       // rrc_textinput
                       Pair(
-                          "../ReactCommon/react/renderer/components/textinput/",
+                          "$reactNativeRootDir/ReactCommon/react/renderer/components/textinput/",
                           "react/renderer/components/textinput/",
                       ),
                       // react_newarchdefaults
@@ -259,78 +256,78 @@ val preparePrefab by
                       Pair(File(buildDir, "third-party-ndk/fmt/include/").absolutePath, ""),
                       Pair(File(buildDir, "third-party-ndk/folly/").absolutePath, ""),
                       Pair(File(buildDir, "third-party-ndk/glog/exported/").absolutePath, ""),
-                      Pair("../ReactCommon/callinvoker/", ""),
-                      Pair("../ReactCommon/callinvoker/React/", "React/"),
-                      Pair("../ReactCommon/cxxreact/", "cxxreact/"),
+                      Pair("$reactNativeRootDir/ReactCommon/callinvoker/", ""),
+                      Pair("$reactNativeRootDir/ReactCommon/callinvoker/React/", "React/"),
+                      Pair("$reactNativeRootDir/ReactCommon/cxxreact/", "cxxreact/"),
                       // Exported because the deprecated cxxreact/ErrorUtils.h shim includes it
-                      Pair("../ReactCommon/jserrorhandler/", "jserrorhandler/"),
-                      Pair("../ReactCommon/react/bridging/", "react/bridging/"),
-                      Pair("../ReactCommon/react/bridging/React/", "React/"),
-                      Pair("../ReactCommon/react/nativemodule/core/", ""),
-                      Pair("../ReactCommon/react/nativemodule/core/React/", "React/"),
+                      Pair("$reactNativeRootDir/ReactCommon/jserrorhandler/", "jserrorhandler/"),
+                      Pair("$reactNativeRootDir/ReactCommon/react/bridging/", "react/bridging/"),
+                      Pair("$reactNativeRootDir/ReactCommon/react/bridging/React/", "React/"),
+                      Pair("$reactNativeRootDir/ReactCommon/react/nativemodule/core/", ""),
+                      Pair("$reactNativeRootDir/ReactCommon/react/nativemodule/core/React/", "React/"),
                       *hostPlatformHeaders("react/nativemodule/core"),
                       Pair(
-                          "../ReactCommon/react/renderer/componentregistry/",
+                          "$reactNativeRootDir/ReactCommon/react/renderer/componentregistry/",
                           "react/renderer/componentregistry/",
                       ),
                       Pair(
-                          "../ReactCommon/react/renderer/components/root/",
+                          "$reactNativeRootDir/ReactCommon/react/renderer/components/root/",
                           "react/renderer/components/root/",
                       ),
-                      Pair("../ReactCommon/react/renderer/core/", "react/renderer/core/"),
-                      Pair("../ReactCommon/react/renderer/debug/", "react/renderer/debug/"),
+                      Pair("$reactNativeRootDir/ReactCommon/react/renderer/core/", "react/renderer/core/"),
+                      Pair("$reactNativeRootDir/ReactCommon/react/renderer/debug/", "react/renderer/debug/"),
                       Pair(
-                          "../ReactCommon/react/renderer/leakchecker/",
+                          "$reactNativeRootDir/ReactCommon/react/renderer/leakchecker/",
                           "react/renderer/leakchecker/",
                       ),
-                      Pair("../ReactCommon/react/renderer/mapbuffer/", "react/renderer/mapbuffer/"),
-                      Pair("../ReactCommon/react/renderer/mapbuffer/React/", "React/"),
-                      Pair("../ReactCommon/react/renderer/mounting/", "react/renderer/mounting/"),
+                      Pair("$reactNativeRootDir/ReactCommon/react/renderer/mapbuffer/", "react/renderer/mapbuffer/"),
+                      Pair("$reactNativeRootDir/ReactCommon/react/renderer/mapbuffer/React/", "React/"),
+                      Pair("$reactNativeRootDir/ReactCommon/react/renderer/mounting/", "react/renderer/mounting/"),
                       Pair(
-                          "../ReactCommon/react/renderer/runtimescheduler/",
+                          "$reactNativeRootDir/ReactCommon/react/renderer/runtimescheduler/",
                           "react/renderer/runtimescheduler/",
                       ),
-                      Pair("../ReactCommon/react/renderer/scheduler/", "react/renderer/scheduler/"),
-                      Pair("../ReactCommon/react/renderer/telemetry/", "react/renderer/telemetry/"),
-                      Pair("../ReactCommon/react/renderer/uimanager/", "react/renderer/uimanager/"),
-                      Pair("../ReactCommon/react/debug/", "react/debug/"),
-                      Pair("../ReactCommon/react/debug/React/", "React/"),
-                      Pair("../ReactCommon/react/cxxstableapi/", "react/cxxstableapi/"),
-                      Pair("../ReactCommon/react/utils/", "react/utils/"),
+                      Pair("$reactNativeRootDir/ReactCommon/react/renderer/scheduler/", "react/renderer/scheduler/"),
+                      Pair("$reactNativeRootDir/ReactCommon/react/renderer/telemetry/", "react/renderer/telemetry/"),
+                      Pair("$reactNativeRootDir/ReactCommon/react/renderer/uimanager/", "react/renderer/uimanager/"),
+                      Pair("$reactNativeRootDir/ReactCommon/react/debug/", "react/debug/"),
+                      Pair("$reactNativeRootDir/ReactCommon/react/debug/React/", "React/"),
+                      Pair("$reactNativeRootDir/ReactCommon/react/cxxstableapi/", "react/cxxstableapi/"),
+                      Pair("$reactNativeRootDir/ReactCommon/react/utils/", "react/utils/"),
                       Pair("src/main/jni/react/jni", "react/jni/"),
                       // react_cxxreactpackage
                       Pair("src/main/jni/react/runtime/cxxreactpackage", ""),
                       // react_performance_timeline
                       Pair(
-                          "../ReactCommon/react/performance/timeline/",
+                          "$reactNativeRootDir/ReactCommon/react/performance/timeline/",
                           "react/performance/timeline/",
                       ),
                       // react_performance_cdpmetrics
                       Pair(
-                          "../ReactCommon/react/performance/cdpmetrics/",
+                          "$reactNativeRootDir/ReactCommon/react/performance/cdpmetrics/",
                           "react/performance/cdpmetrics/",
                       ),
                       // react_renderer_observers_events
                       Pair(
-                          "../ReactCommon/react/renderer/observers/events/",
+                          "$reactNativeRootDir/ReactCommon/react/renderer/observers/events/",
                           "react/renderer/observers/events/",
                       ),
                       // react_timing
-                      Pair("../ReactCommon/react/timing/", "react/timing/"),
-                      Pair("../ReactCommon/react/timing/React/", "React/"),
+                      Pair("$reactNativeRootDir/ReactCommon/react/timing/", "react/timing/"),
+                      Pair("$reactNativeRootDir/ReactCommon/react/timing/React/", "React/"),
                       // yoga
-                      Pair("../ReactCommon/yoga/", ""),
+                      Pair("$reactNativeRootDir/ReactCommon/yoga/", ""),
                       Pair("src/main/jni/first-party/yogajni/jni", ""),
                       // oscompat
-                      Pair("../ReactCommon/oscompat/", "oscompat/"),
+                      Pair("$reactNativeRootDir/ReactCommon/oscompat/", "oscompat/"),
                       // react_renderer_animationbackend
                       Pair(
-                          "../ReactCommon/react/renderer/animationbackend/",
+                          "$reactNativeRootDir/ReactCommon/react/renderer/animationbackend/",
                           "react/renderer/animationbackend/",
                       ),
                       // react_renderer_viewtransition
                       Pair(
-                          "../ReactCommon/react/renderer/viewtransition/",
+                          "$reactNativeRootDir/ReactCommon/react/renderer/viewtransition/",
                           "react/renderer/viewtransition/",
                       ),
                   ),
@@ -338,7 +335,7 @@ val preparePrefab by
               PrefabPreprocessingEntry(
                   "hermestooling",
                   // hermes_executor
-                  Pair("../ReactCommon/hermes/inspector-modern/", "hermes/inspector-modern/"),
+                  Pair("$reactNativeRootDir/ReactCommon/hermes/inspector-modern/", "hermes/inspector-modern/"),
               ),
           ),
       )
@@ -799,7 +796,7 @@ dependencies {
 
 react {
   libraryName = "FBReactNativeSpec"
-  jsRootDir = file("../src")
+  jsRootDir = file("$reactNativeRootDir/src")
 }
 
 // For build from source, we need to override the privateReact extension.

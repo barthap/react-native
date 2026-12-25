@@ -67,7 +67,7 @@ react {
                   true
       )
           "$rootDir/node_modules/hermes-compiler/hermesc/%OS-BIN%/hermesc"
-      else "$reactNativeDirPath/ReactAndroid/hermes-engine/build/hermes/bin/hermesc"
+      else "$rootDir/packages/react-native-android/ReactAndroid/hermes-engine/build/hermes/bin/hermesc"
 
   autolinkLibrariesWithApp()
 }

@@ -93,30 +93,6 @@ exports[`updateReactNativeArtifacts should set nightly version: packages/react-n
 "
 `;
 
-exports[`updateReactNativeArtifacts should set nightly version: packages/react-native/ReactAndroid/src/main/java/com/facebook/react/modules/systeminfo/ReactNativeVersion.kt 1`] = `
-"/**
- * Copyright (c) Meta Platforms, Inc. and affiliates.
- *
- * This source code is licensed under the MIT license found in the
- * LICENSE file in the root directory of this source tree.
- *
- * << GENERATED >>
- */
-
-package com.facebook.react.modules.systeminfo
-
-public object ReactNativeVersion {
-  @JvmField
-  public val VERSION: Map<String, Any?> = mapOf(
-    \\"major\\" to 0,
-    \\"minor\\" to 81,
-    \\"patch\\" to 0,
-    \\"prerelease\\" to \\"nightly-29282302-abcd1234\\"
-  )
-}
-"
-`;
-
 exports[`updateReactNativeArtifacts should set nightly version: packages/react-native/ReactCommon/react/utils/ReactNativeVersion.h 1`] = `
 "/**
  * Copyright (c) Meta Platforms, Inc. and affiliates.
@@ -157,6 +133,35 @@ exports[`updateReactNativeArtifacts should set nightly version: packages/react-n
 "version = \\"0.81.0-nightly-29282302-abcd1234\\\\
 other text
 version = \\"0.81.0-nightly-29282302-abcd1234\\\\"
+`;
+
+exports[`updateReactNativeArtifacts should set nightly version: packages/react-native-android/ReactAndroid/gradle.properties 1`] = `
+"VERSION_NAME=0.81.0-nightly-29282302-abcd1234
+"
+`;
+
+exports[`updateReactNativeArtifacts should set nightly version: packages/react-native-android/ReactAndroid/src/main/java/com/facebook/react/modules/systeminfo/ReactNativeVersion.kt 1`] = `
+"/**
+ * Copyright (c) Meta Platforms, Inc. and affiliates.
+ *
+ * This source code is licensed under the MIT license found in the
+ * LICENSE file in the root directory of this source tree.
+ *
+ * << GENERATED >>
+ */
+
+package com.facebook.react.modules.systeminfo
+
+public object ReactNativeVersion {
+  @JvmField
+  public val VERSION: Map<String, Any?> = mapOf(
+    \\"major\\" to 0,
+    \\"minor\\" to 81,
+    \\"patch\\" to 0,
+    \\"prerelease\\" to \\"nightly-29282302-abcd1234\\"
+  )
+}
+"
 `;
 
 exports[`updateReactNativeArtifacts should set release version: packages/react-native/Libraries/Core/ReactNativeVersion.js 1`] = `
@@ -252,30 +257,6 @@ exports[`updateReactNativeArtifacts should set release version: packages/react-n
 "
 `;
 
-exports[`updateReactNativeArtifacts should set release version: packages/react-native/ReactAndroid/src/main/java/com/facebook/react/modules/systeminfo/ReactNativeVersion.kt 1`] = `
-"/**
- * Copyright (c) Meta Platforms, Inc. and affiliates.
- *
- * This source code is licensed under the MIT license found in the
- * LICENSE file in the root directory of this source tree.
- *
- * << GENERATED >>
- */
-
-package com.facebook.react.modules.systeminfo
-
-public object ReactNativeVersion {
-  @JvmField
-  public val VERSION: Map<String, Any?> = mapOf(
-    \\"major\\" to 0,
-    \\"minor\\" to 81,
-    \\"patch\\" to 0,
-    \\"prerelease\\" to null
-  )
-}
-"
-`;
-
 exports[`updateReactNativeArtifacts should set release version: packages/react-native/ReactCommon/react/utils/ReactNativeVersion.h 1`] = `
 "/**
  * Copyright (c) Meta Platforms, Inc. and affiliates.
@@ -316,4 +297,33 @@ exports[`updateReactNativeArtifacts should set release version: packages/react-n
 "version = \\"0.81.0\\\\
 other text
 version = \\"0.81.0\\\\"
+`;
+
+exports[`updateReactNativeArtifacts should set release version: packages/react-native-android/ReactAndroid/gradle.properties 1`] = `
+"VERSION_NAME=0.81.0
+"
+`;
+
+exports[`updateReactNativeArtifacts should set release version: packages/react-native-android/ReactAndroid/src/main/java/com/facebook/react/modules/systeminfo/ReactNativeVersion.kt 1`] = `
+"/**
+ * Copyright (c) Meta Platforms, Inc. and affiliates.
+ *
+ * This source code is licensed under the MIT license found in the
+ * LICENSE file in the root directory of this source tree.
+ *
+ * << GENERATED >>
+ */
+
+package com.facebook.react.modules.systeminfo
+
+public object ReactNativeVersion {
+  @JvmField
+  public val VERSION: Map<String, Any?> = mapOf(
+    \\"major\\" to 0,
+    \\"minor\\" to 81,
+    \\"patch\\" to 0,
+    \\"prerelease\\" to null
+  )
+}
+"
 `;

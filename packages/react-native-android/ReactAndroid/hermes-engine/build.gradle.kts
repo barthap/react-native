@@ -49,7 +49,7 @@ fun getSDKManagerPath(): String {
   }
 }
 
-val reactNativeRootDir = project(":packages:react-native:ReactAndroid").projectDir.parent
+val reactNativeRootDir = parent?.properties?.get("react_native_root_dir")?.toString()!!
 val customDownloadDir = System.getenv("REACT_NATIVE_DOWNLOADS_DIR")
 val downloadsDir =
     if (customDownloadDir != null) {

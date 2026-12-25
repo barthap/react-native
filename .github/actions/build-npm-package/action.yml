@@ -22,14 +22,14 @@ runs:
       uses: ./.github/actions/download-artifact
       with:
         pattern: ReactNativeDependencies*
-        path: ./packages/react-native/ReactAndroid/external-artifacts/artifacts
+        path: ./packages/react-native-android/ReactAndroid/external-artifacts/artifacts
         merge-multiple: true
     - name: Download ReactCore artifacts
       if: ${{ inputs.skip-apple-prebuilts != 'true' }}
       uses: ./.github/actions/download-artifact
       with:
         pattern: ReactCore*
-        path: ./packages/react-native/ReactAndroid/external-artifacts/artifacts
+        path: ./packages/react-native-android/ReactAndroid/external-artifacts/artifacts
         merge-multiple: true
     # ReactNativeDependenciesHeaders* is already covered by the
     # ReactNativeDependencies* pattern above; ReactNativeHeaders* needs its own.
@@ -38,12 +38,12 @@ runs:
       uses: ./.github/actions/download-artifact
       with:
         pattern: ReactNativeHeaders*
-        path: ./packages/react-native/ReactAndroid/external-artifacts/artifacts
+        path: ./packages/react-native-android/ReactAndroid/external-artifacts/artifacts
         merge-multiple: true
     - name: Print Artifacts Directory
       if: ${{ inputs.skip-apple-prebuilts != 'true' }}
       shell: bash
-      run: ls -lR ./packages/react-native/ReactAndroid/external-artifacts/artifacts/
+      run: ls -lR ./packages/react-native-android/ReactAndroid/external-artifacts/artifacts/
     - name: Setup gradle
       uses: ./.github/actions/setup-gradle
       with:

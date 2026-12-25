@@ -31,15 +31,15 @@ project.xcworkspace
 /packages/rn-tester/android/app/gradlew
 /packages/rn-tester/android/app/gradlew.bat
 /packages/react-native/build/
-/packages/react-native/ReactAndroid/build/
-/packages/react-native/ReactAndroid/.cxx/
-/packages/react-native/ReactAndroid/gradle/
-/packages/react-native/ReactAndroid/gradlew
-/packages/react-native/ReactAndroid/gradlew.bat
-/packages/react-native/ReactAndroid/external-artifacts/build/
-/packages/react-native/ReactAndroid/external-artifacts/artifacts/
-/packages/react-native/ReactAndroid/hermes-engine/build/
-/packages/react-native/ReactAndroid/hermes-engine/.cxx/
+/packages/react-native-android/ReactAndroid/build/
+/packages/react-native-android/ReactAndroid/.cxx/
+/packages/react-native-android/ReactAndroid/gradle/
+/packages/react-native-android/ReactAndroid/gradlew
+/packages/react-native-android/ReactAndroid/gradlew.bat
+/packages/react-native-android/ReactAndroid/external-artifacts/build/
+/packages/react-native-android/ReactAndroid/external-artifacts/artifacts/
+/packages/react-native-android/ReactAndroid/hermes-engine/build/
+/packages/react-native-android/ReactAndroid/hermes-engine/.cxx/
 /private/helloworld/android/app/build/
 /private/helloworld/android/build/
 /packages/react-native-popup-menu-android/android/build/
@@ -49,8 +49,8 @@ project.xcworkspace
 buck-out
 /.lsp.buckd
 /.lsp-buck-out
-/packages/react-native/ReactAndroid/src/main/jni/prebuilt/lib/
-/packages/react-native/ReactAndroid/src/main/gen
+/packages/react-native-android/ReactAndroid/src/main/jni/prebuilt/lib/
+/packages/react-native-android/ReactAndroid/src/main/gen
 /.cpplsp.buckd
 
 # Android Studio

@@ -5,7 +5,7 @@ on:
   pull_request:
     paths:
       - 'packages/react-native/ReactCommon/**'
-      - 'packages/react-native/ReactAndroid/**'
+      - 'packages/react-native-android/ReactAndroid/**'
       - 'packages/react-native/React/**'
       - 'packages/react-native/ReactApple/**'
       - 'packages/react-native/Libraries/**'
@@ -18,7 +18,7 @@ on:
       - '*-stable'
     paths:
       - 'packages/react-native/ReactCommon/**'
-      - 'packages/react-native/ReactAndroid/**'
+      - 'packages/react-native-android/ReactAndroid/**'
       - 'packages/react-native/React/**'
       - 'packages/react-native/ReactApple/**'
       - 'packages/react-native/Libraries/**'

@@ -23,12 +23,27 @@ rootProject.name = "react-native-build-from-source"
 
 include(":packages:react-native:ReactAndroid")
 
-project(":packages:react-native:ReactAndroid").projectDir = file("ReactAndroid/")
+// The Android platform package has the ReactAndroid project.
+val androidPackageDir =
+    File(
+        providers
+            .exec {
+              workingDir(rootDir.canonicalFile)
+              commandLine("node", "-p", "require.resolve('@rn-agnostic/android/package.json')")
+            }
+            .standardOutput
+            .asText
+            .get()
+            .trim(),
+    )
+        .parentFile
+
+project(":packages:react-native:ReactAndroid").projectDir = File(androidPackageDir, "ReactAndroid")
 
 include(":packages:react-native:ReactAndroid:hermes-engine")
 
 project(":packages:react-native:ReactAndroid:hermes-engine").projectDir =
-    file("ReactAndroid/hermes-engine/")
+    File(androidPackageDir, "ReactAndroid/hermes-engine")
 
 // Since Gradle 9.0, all the projects in the path must have an existing folder.
 // As we build :packages:react-native:ReactAndroid, we need to declare the folders

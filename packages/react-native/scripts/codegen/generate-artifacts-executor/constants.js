@@ -39,6 +39,8 @@ const CORE_LIBRARIES_WITH_OUTPUT_FOLDER /*: {[string]: $FlowFixMe} */ = {
     ) /*:: as string */,
     android: path.join(
       REACT_NATIVE_PACKAGE_ROOT_FOLDER,
+      '..',
+      'react-native-android',
       'ReactAndroid',
       'build',
       'generated',

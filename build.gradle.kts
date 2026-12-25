@@ -17,7 +17,7 @@ plugins {
 
 val reactAndroidProperties = java.util.Properties()
 
-File("$rootDir/packages/react-native/ReactAndroid/gradle.properties").inputStream().use {
+File("$rootDir/packages/react-native-android/ReactAndroid/gradle.properties").inputStream().use {
   reactAndroidProperties.load(it)
 }
 
@@ -80,20 +80,20 @@ tasks.register("clean", Delete::class.java) {
     }
   }
   delete(allprojects.map { it.layout.buildDirectory.asFile })
-  delete(rootProject.file("./packages/react-native/ReactAndroid/.cxx"))
-  delete(rootProject.file("./packages/react-native/ReactAndroid/hermes-engine/.cxx"))
+  delete(rootProject.file("./packages/react-native-android/ReactAndroid/.cxx"))
+  delete(rootProject.file("./packages/react-native-android/ReactAndroid/hermes-engine/.cxx"))
   delete(rootProject.file("./packages/react-native/sdks/download/"))
   delete(rootProject.file("./packages/react-native/sdks/hermes/"))
   delete(
-      rootProject.file("./packages/react-native/ReactAndroid/src/main/jni/prebuilt/lib/arm64-v8a/"),
+      rootProject.file("./packages/react-native-android/ReactAndroid/src/main/jni/prebuilt/lib/arm64-v8a/"),
   )
   delete(
       rootProject.file(
-          "./packages/react-native/ReactAndroid/src/main/jni/prebuilt/lib/armeabi-v7a/",
+          "./packages/react-native-android/ReactAndroid/src/main/jni/prebuilt/lib/armeabi-v7a/",
       ),
   )
-  delete(rootProject.file("./packages/react-native/ReactAndroid/src/main/jni/prebuilt/lib/x86/"))
-  delete(rootProject.file("./packages/react-native/ReactAndroid/src/main/jni/prebuilt/lib/x86_64/"))
+  delete(rootProject.file("./packages/react-native-android/ReactAndroid/src/main/jni/prebuilt/lib/x86/"))
+  delete(rootProject.file("./packages/react-native-android/ReactAndroid/src/main/jni/prebuilt/lib/x86_64/"))
   delete(rootProject.file("./packages/react-native-codegen/lib"))
   delete(rootProject.file("./node_modules/@react-native/codegen/lib"))
   delete(rootProject.file("./packages/rn-tester/android/app/.cxx"))
