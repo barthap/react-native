@@ -17,6 +17,7 @@ import type {ConfigT} from 'metro-config';
 const {getDefaultConfig} = require('@react-native/metro-config');
 const {mergeConfig} = require('metro-config');
 const path = require('node:path');
+const {withHostPlatforms} = require('./scripts/host-platform/metro');
 
 /**
  * This cli config is needed for development purposes, e.g. for running
@@ -29,6 +30,9 @@ const config = {
     path.resolve(__dirname, '../asset-utils'),
     path.resolve(__dirname, '../normalize-color'),
     path.resolve(__dirname, '../polyfills'),
+    path.resolve(__dirname, '../react-native-android'),
+    path.resolve(__dirname, '../react-native-ios'),
+    path.resolve(__dirname, '../react-native-macos'),
     path.resolve(__dirname, '../virtualized-lists'),
   ],
   resolver: {
@@ -40,9 +44,9 @@ const config = {
   },
 };
 
-const mergedConfig /*: ConfigT */ = mergeConfig(
-  getDefaultConfig(__dirname),
-  config,
+const mergedConfig /*: ConfigT */ = withHostPlatforms(
+  mergeConfig(getDefaultConfig(__dirname), config),
+  {platforms: {macos: 'react-native-macos'}},
 );
 
 module.exports = mergedConfig;

@@ -13,7 +13,7 @@
 import type {
   Platform as PlatformType,
   PlatformSelectSpec,
-} from '@rn-agnostic/core/Libraries/Utilities/Platform.flow';
+} from '@rn-agnostic/core/Libraries/Utilities/PlatformTypes';
 
 import NativePlatformConstantsMacOS from '@rn-agnostic/core/Libraries/Utilities/NativePlatformConstantsMacOS';
 

@@ -14,6 +14,7 @@ const {
   BINDINGS_DIRS,
   REACT_COMMON,
   findBypasses,
+  findMissingCoreFiles,
   findMissingModules,
   findPlatformChecks,
   findPoints,
@@ -442,11 +443,37 @@ test('a missing JavaScript module is reported with its platform', () => {
     'Libraries/Light.js',
     "export * from '@rn-agnostic/hostplatform/Light';\n",
   );
+  write('index.js', "require('@rn-agnostic/hostplatform/time/Zone');\n");
   write('hostplatform/unavailable/Light.js', '');
 
   expect(findMissingModules(dir)).toEqual([
     'ios has no js/Clock.js',
+    'ios has no js/time/Zone.js',
     'macos has no js/Clock.js',
+    'macos has no js/time/Zone.js',
     'android has no js/Clock.js',
+    'android has no js/time/Zone.js',
+  ]);
+});
+
+test('a stub does not replace a module that the platform must have', () => {
+  write(
+    'Libraries/Toast.js',
+    "import '@rn-agnostic/hostplatform/ToastAndroid';\n",
+  );
+  write('hostplatform/unavailable/ToastAndroid.js', '');
+  const folders = {ios: [], macos: [], android: []};
+
+  expect(findMissingModules(dir, folders)).toEqual([
+    'android has no js/ToastAndroid.js',
+  ]);
+});
+
+test('the JavaScript modules import only files that the core has', () => {
+  expect(findMissingCoreFiles()).toEqual([]);
+
+  write('js/Clock.js', "import type {Time} from '@rn-agnostic/core/Gone';\n");
+  expect(findMissingCoreFiles({ios: [path.join(dir, 'js')]})).toEqual([
+    'ios: js/Clock.js imports Gone.js, and the core has no such file',
   ]);
 });

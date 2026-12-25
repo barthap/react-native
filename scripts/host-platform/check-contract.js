@@ -15,7 +15,8 @@
  * - every platform binds every host point;
  * - shared code reaches platform code only through the declaring headers;
  * - shared code does not select a platform with the preprocessor;
- * - every platform has the JavaScript modules that shared code imports.
+ * - every platform has the JavaScript modules that shared code imports;
+ * - the JavaScript modules import only files that the core has.
  *
  * Usage: node scripts/host-platform/check-contract.js [<package.json> ...]
  * Each package.json is the manifest of a platform that is not in this repository.
@@ -185,43 +186,81 @@ function findPlatformChecks(reactCommon = REACT_COMMON) {
   return checks;
 }
 
-const JS_PLATFORMS = {
-  ios: '@rn-agnostic/ios',
-  macos: 'react-native-macos',
-  android: '@rn-agnostic/android',
+// The JavaScript modules of each platform.
+const JS_FOLDERS = {
+  ios: getModuleFolders('@rn-agnostic/ios', [ROOT]),
+  macos: getModuleFolders('react-native-macos', [ROOT]),
+  android: getModuleFolders('@rn-agnostic/android', [ROOT]),
 };
 
-function findMissingModules(reactNative = REACT_NATIVE) {
-  const modules = new Set(
-    ['Libraries', 'src']
-      .map(folder => path.join(reactNative, folder))
-      .filter(folder => fs.existsSync(folder))
-      .flatMap(folder =>
-        fs
-          .readdirSync(folder, {recursive: true})
-          .filter(file => file.endsWith('.js'))
-          .flatMap(file => [
-            ...fs
-              .readFileSync(path.join(folder, file), 'utf8')
-              .matchAll(/'@rn-agnostic\/hostplatform\/(\w+)'/g),
-          ]),
-      )
-      .map(match => match[1]),
+// These modules have a stub in the core. Without this list, a platform that
+// loses its module gets the stub, and no build fails.
+const OWN_MODULES = {
+  ios: ['PlatformColorValueTypesIOS', 'Settings'],
+  macos: ['PlatformColorValueTypesMacOS'],
+  android: ['DrawerLayoutAndroid', 'ProgressBarAndroid', 'ToastAndroid'],
+};
+
+function findImports(files, prefix) {
+  return files.flatMap(file =>
+    [
+      ...fs
+        .readFileSync(file, 'utf8')
+        .matchAll(new RegExp(`['"]@rn-agnostic/${prefix}/([^'"]+)['"]`, 'g')),
+    ].map(match => ({file, name: match[1]})),
   );
-  return Object.entries(JS_PLATFORMS).flatMap(([platform, packageName]) => {
-    const folders = [
-      ...getModuleFolders(packageName, ROOT),
-      path.join(reactNative, 'hostplatform/unavailable'),
-    ];
-    return [...modules]
-      .filter(
-        name =>
-          !folders.some(folder =>
-            fs.existsSync(path.join(folder, `${name}.js`)),
-          ),
+}
+
+function listFiles(folder) {
+  return fs.existsSync(folder)
+    ? fs
+        .readdirSync(folder, {recursive: true})
+        .filter(file => file.endsWith('.js'))
+        .map(file => path.join(folder, file))
+    : [];
+}
+
+function findMissingModules(
+  reactNative = REACT_NATIVE,
+  foldersByPlatform = JS_FOLDERS,
+) {
+  const files = [
+    ...['Libraries', 'src'].flatMap(folder =>
+      listFiles(path.join(reactNative, folder)),
+    ),
+    path.join(reactNative, 'index.js'),
+  ].filter(file => fs.existsSync(file));
+  const modules = new Set(
+    findImports(files, 'hostplatform').map(({name}) => name),
+  );
+  const stubs = path.join(reactNative, 'hostplatform/unavailable');
+  const has = (folders, name) =>
+    folders.some(folder => fs.existsSync(path.join(folder, `${name}.js`)));
+
+  return Object.entries(foldersByPlatform).flatMap(([platform, folders]) =>
+    [...modules]
+      .filter(name =>
+        OWN_MODULES[platform].includes(name)
+          ? !has(folders, name)
+          : !has([...folders, stubs], name),
       )
-      .map(name => `${platform} has no js/${name}.js`);
-  });
+      .map(name => `${platform} has no js/${name}.js`),
+  );
+}
+
+function findMissingCoreFiles(foldersByPlatform = JS_FOLDERS) {
+  return Object.entries(foldersByPlatform).flatMap(([platform, folders]) =>
+    folders.flatMap(folder =>
+      findImports(listFiles(folder), 'core')
+        .filter(
+          ({name}) => !fs.existsSync(path.join(REACT_NATIVE, `${name}.js`)),
+        )
+        .map(
+          ({file, name}) =>
+            `${platform}: ${path.relative(path.dirname(folder), file)} imports ${name}.js, and the core has no such file`,
+        ),
+    ),
+  );
 }
 
 function readPlatform(manifest) {
@@ -235,6 +274,7 @@ function main(manifests) {
     ...findBypasses().map(bypass => `Bypass: ${bypass}`),
     ...findPlatformChecks().map(check => `Platform check: ${check}`),
     ...findMissingModules(),
+    ...findMissingCoreFiles(),
   ];
   const platforms = [
     ...Object.entries(BINDINGS_DIRS),
@@ -259,6 +299,7 @@ module.exports = {
   BINDINGS_DIRS,
   REACT_COMMON,
   findBypasses,
+  findMissingCoreFiles,
   findMissingModules,
   findPlatformChecks,
   findPoints,

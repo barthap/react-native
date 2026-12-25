@@ -46,7 +46,9 @@ function resolve(request, platform, {config = {}, options = {}} = {}) {
     }),
   };
   const {filePath} = resolver.resolveRequest(context, request, platform);
-  return path.isAbsolute(filePath) ? path.relative(root, filePath) : filePath;
+  return path.isAbsolute(filePath)
+    ? path.relative(root, filePath).replaceAll(path.sep, '/')
+    : filePath;
 }
 
 beforeEach(() => {
@@ -89,6 +91,25 @@ describe('withHostPlatforms', () => {
     );
     expect(resolve('@rn-agnostic/hostplatform/BackHandler', 'macos')).toBe(
       'node_modules/@rn-agnostic/ios/js/BackHandler.js',
+    );
+  });
+
+  // pnpm does this: the platform package is a dependency of react-native, and
+  // the app folder does not have it.
+  it('finds a platform package that only react-native can see', () => {
+    fs.mkdirSync(path.join(root, 'node_modules/react-native/node_modules'));
+    fs.renameSync(
+      path.join(root, 'node_modules/@rn-agnostic'),
+      path.join(root, 'node_modules/react-native/node_modules/@rn-agnostic'),
+    );
+    const folder = 'node_modules/react-native/node_modules/@rn-agnostic';
+
+    expect(resolve('@rn-agnostic/hostplatform/Platform', 'ios')).toBe(
+      `${folder}/ios/js/Platform.js`,
+    );
+    // `extends` of a platform package has the same problem.
+    expect(resolve('@rn-agnostic/hostplatform/BackHandler', 'macos')).toBe(
+      `${folder}/ios/js/BackHandler.js`,
     );
   });
 
@@ -139,6 +160,18 @@ describe('withHostPlatforms', () => {
     expect(resolve(request, 'macos', {options})).toBe(
       'node_modules/react-native/Libraries/View.js',
     );
+  });
+
+  it('prefers the file of the platform in the copy of the core', () => {
+    writePlatform('react-native-windows', {name: 'windows', core: '.'}, []);
+    write('node_modules/react-native-windows/Libraries/View.js');
+    write('node_modules/react-native-windows/Libraries/View.windows.js');
+
+    expect(
+      resolve('@rn-agnostic/core/Libraries/View', 'windows', {
+        options: {platforms: {windows: 'react-native-windows'}},
+      }),
+    ).toBe('node_modules/react-native-windows/Libraries/View.windows.js');
   });
 
   it('does not change other modules', () => {

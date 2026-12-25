@@ -12,7 +12,7 @@ React Native is a monorepo: the `react-native` package, the packages published a
 | `packages/react-native/src/private` | JavaScript source (Flow) |
 | `packages/react-native/ReactCommon` | Shared C++ — Fabric renderer, TurboModules, JSI, Yoga, `jsinspector-modern` |
 | `packages/react-native-android/ReactAndroid` | Android runtime (Kotlin, Java, JNI) |
-| `packages/react-native/{React,ReactApple}` | Apple runtime (Objective-C++, Swift) |
+| `packages/react-native-ios/{React,ReactApple}` | Apple runtime (Objective-C++, Swift) |
 | `packages/rn-tester` | RNTester — test app showcasing each core component and API, plus a `Playground` scratch surface |
 | `packages/*` | Other published packages — Metro config, Codegen, ESLint config, dev-middleware, React Native DevTools frontend |
 | `private/*` | Unpublished — the `helloworld` sample app, the `react-native-fantom` test runner |
