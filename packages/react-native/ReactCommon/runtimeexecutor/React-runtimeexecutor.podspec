@@ -41,7 +41,10 @@ Pod::Spec.new do |s|
     ]
   end
 
-  resolve_use_frameworks(s, header_mappings_dir: ".")
+  # Without platform sources this pod has only headers, and CocoaPods makes no framework from it.
+  unless ReactNativeHostPlatform.local_sources("runtimeexecutor").empty?
+    resolve_use_frameworks(s, header_mappings_dir: ".")
+  end
 
   s.pod_target_xcconfig    = { "USE_HEADERMAP" => "NO",
                                "CLANG_CXX_LANGUAGE_STANDARD" => rct_cxx_language_standard(),
