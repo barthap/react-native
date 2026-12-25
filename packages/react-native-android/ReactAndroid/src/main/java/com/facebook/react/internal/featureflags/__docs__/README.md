@@ -9,4 +9,4 @@ feature flags system.
 
 ### Part of
 
-- [Feature Flags system](../../../../../../../../../../src/private/featureflags/__docs__/README.md)
+- [Feature Flags system](../../../../../../../../../../../react-native/src/private/featureflags/__docs__/README.md)

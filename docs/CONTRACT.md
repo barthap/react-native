@@ -91,7 +91,7 @@ A platform for CocoaPods also needs:
   cannot compile files outside `ReactCommon` through the manifest, so a path with `./` is an
   error there. This pod can depend on
   core pods such as `React-Fabric`; `React-hostplatform` cannot. `use_react_native!` installs
-  every podspec in the package folder.
+  every podspec in the package folder, except `React-Core`, which it always installs.
 
 The base of iOS and macOS is `ReactApple/` in the iOS package:
 
@@ -107,10 +107,25 @@ The base of iOS and macOS is `ReactApple/` in the iOS package:
 `ReactCommon` has no platform code, except the test modules in `react/nativemodule/samples` and
 the test folders `iostests` and `test_utils/ios`. A test checks this.
 
+The platform packages also have the runtime of the platform:
+
+- `packages/react-native-android/ReactAndroid`: the Gradle project. Its Gradle path is still
+  `:packages:react-native:ReactAndroid`, because apps and libraries use that path.
+- `packages/react-native-ios`: `React/`, `ReactApple/`, `React-Core.podspec`, and the native
+  files of `Libraries/`. The JavaScript files of `Libraries/` stay in `react-native`.
+- `react-native/ReactAndroid` has only the files that apps and libraries read: `cmake-utils` and
+  a `gradle.properties` with the version. The release script writes the version in both files.
+
+A library that uses the include folder `react-native/ReactAndroid/src/main/jni` must take the
+headers from the prefab package `ReactAndroid`.
+
+When you merge upstream, use `git -c merge.directoryRenames=true merge`. Then Git moves new
+upstream files into the platform packages. Without it, each new file is a conflict.
+
 Limits of this layout:
 
 - The core pods and `React-hostplatform-apple` use symbols of each other, so the app must link
-  them statically. Dynamic frameworks do not work. Static frameworks are not tested.
+  them statically. Static frameworks work. Dynamic frameworks do not work.
 - `Package.swift` and the scripts in `scripts/ios-prebuild` and `scripts/swiftpm` still expect
   the old Apple folders. Build the core from source (`RCT_USE_PREBUILT_RNCORE=0`).
 

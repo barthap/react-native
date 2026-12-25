@@ -45,4 +45,4 @@ which opens a WebSocket to:
 > connection (see [Build modes](./BuildModes.md)).
 
 The protocol on this socket is described in
-[InspectorPackagerConnection](../../../ReactCommon/jsinspector-modern/__docs__/InspectorPackagerConnection.md).
+[InspectorPackagerConnection](../../../../react-native/ReactCommon/jsinspector-modern/__docs__/InspectorPackagerConnection.md).

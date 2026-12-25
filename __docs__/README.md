@@ -72,13 +72,13 @@ TODO: Explain the different components of React Native at a high level.
     - Host Platform Interface
   - Android
     - UI
-      - [Events](../packages/react-native/ReactAndroid/src/main/java/com/facebook/react/fabric/events/__docs__/README.md)
+      - [Events](../packages/react-native-android/ReactAndroid/src/main/java/com/facebook/react/fabric/events/__docs__/README.md)
       - Mounting
   - iOS
     - UI
       - Events
       - Mounting
-    - [Bundler Connection](../packages/react-native/React/DevSupport/__docs__/README.md)
+    - [Bundler Connection](../packages/react-native-ios/React/DevSupport/__docs__/README.md)
 - Build system
   - Android
   - iOS
